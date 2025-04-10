@@ -16,7 +16,7 @@
 
 //Utils of the Server
 
-ypedef enum
+typedef enum
 {
 	MENSAJE,
 	PAQUETE
