@@ -51,7 +51,7 @@ int handshakeWITHconnection (char *ip, char *puerto, ID MODULO, ){
 
 }
 
-int recibir_operacion(int socket_cliente)
+int recive_operation(int socket_client)
 {
 	int cod_op;
 	if(recv(socket_client, &cod_op, sizeof(int), MSG_WAITALL) > 0)
