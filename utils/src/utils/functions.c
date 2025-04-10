@@ -2,8 +2,6 @@
 
 t_log* logger;
 
-
-
 int start_server(char *ip, char *port)
 {
 	int socket_server;
