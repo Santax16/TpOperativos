@@ -73,15 +73,8 @@ int handshakeWITHconnection (char *ip, char *port, ID module, char *dest, t_log 
     return server_fd;
 }
 
-
-
-
-int handshakeWITHconnection (char *ip, char *port, ID MODULE, ){
-
-
-}
 int recive_operation(int socket_client)
->>>>>>> e8d0bdade96ddc064cbd3d94c3eec4d2b6013610
+
 {
 	int cod_op;
 	if(recv(socket_client, &cod_op, sizeof(int), MSG_WAITALL) > 0)
