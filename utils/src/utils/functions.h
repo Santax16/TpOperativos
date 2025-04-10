@@ -11,6 +11,7 @@
 #include<netdb.h>
 #include<string.h>
 #include<utils/log.h>
+#include <utils/constants.h>
 
 #define PORT "4444"
 
@@ -27,7 +28,7 @@ extern t_log* logger;
 void* recive_buffer(int*, int);
 
 int start_server(void);
-int wait_client(int);
+Handshake wait_client(int);
 t_list* recive_package(int);
 void recive_message(int);
 int recive_operation(int);

@@ -2,6 +2,29 @@
 
 t_log *logger;
 
+t_log *iniciar_logger_kernel(char *path, char *process_name)
+{
+    t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
+    if (nuevo_logger == NULL)
+    {
+        perror("Hubo error a intentar inciar el logger");
+        exit(EXIT_FAILURE);
+    }
+    return nuevo_logger;
+}
+
+t_config *iniciar_config(char *path)
+{
+    t_config *nuevo_config = config_create(path);
+    if (nuevo_config == NULL)
+    {
+        perror("Hubo error a intentar inciar la configuracion");
+        exit(EXIT_FAILURE);
+    }
+    return nuevo_config;
+}
+
+//Iniciamos el servidor
 int start_server(void)
 {
     int socket_server;
@@ -26,20 +49,9 @@ int start_server(void)
     return fd_listen;
 }
 
-int wait_client(int socket_servidor)
-{
-
-    // Aceptamos un nuevo cliente
-    int socket_client = accept(socket_server, NULL, NULL);
-    log_info(logger, "Se conecto un cliente! %d", socket_server);
-
-    return socket_client;
-}
-
 // Crea el Handshake y la conexion entre los modulos
 int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *logger)
 {
-
     int server_fd = start_server(ip, port);
     log_info(logger, "CONNECTION & HANDSHAKE EN PUERTO %s", port);
 
@@ -70,6 +82,33 @@ int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *
 
     return server_fd;
 }
+
+//Esperamos que el cliente se conecte
+Handshake wait_client(int socket_servidor, t_log *logger) {
+    // Aceptamos un nuevo cliente
+    int socket_cliente;
+    socket_cliente = accept(socket_servidor, NULL, NULL);
+
+    uint32_t handshake;
+    uint32_t resultOk = 0;
+    uint32_t resultError = -1;
+    Handshake handshakeCliente;
+    recv(socket_cliente, &handshake, sizeof(uint32_t), MSG_WAITALL);
+
+    if (socket_cliente == -1) {
+        log_error(logger, "Error al aceptar un nuevo cliente");
+        send(socket_cliente, &resultError, sizeof(uint32_t), 0);
+    } else {
+        log_info(logger, "Se conecto un cliente!");
+        send(socket_cliente, &resultOk, sizeof(uint32_t), 0);
+    }
+
+    handshakeCliente.modulo = handshake;
+    handshakeCliente.socket = socket_cliente;
+
+    return handshakeCliente;
+}
+
 
 int recive_operation(int socket_client)
 {
