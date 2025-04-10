@@ -2,6 +2,8 @@
 
 t_log* logger;
 
+
+
 int start_server(void)
 {
 	int socket_server;
@@ -29,13 +31,24 @@ int start_server(void)
 
 int wait_client(int socket_servidor)
 {
-    
+
 	// Aceptamos un nuevo cliente
 	int socket_cliente = accept(socket_servidor, NULL, NULL );
 	log_info(logger, "Se conecto un cliente! %d",socket_servidor);
 	
 
 	return socket_cliente;
+}
+
+//Crea el Handshake y la conexion entre los modulos
+int handshakeWITHconnection (char *ip, char *puerto, ID MODULO, ){
+
+    logger = log_create("log.log", "Kernel", 1, LOG_LEVEL_DEBUG);
+    int server_fd = start_server();
+    log_info (logger,"CONNECTION & HANDSHAKE OK");
+
+
+
 }
 
 int recibir_operacion(int socket_cliente)
