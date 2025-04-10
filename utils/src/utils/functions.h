@@ -1,5 +1,7 @@
 #ifndef UTILS_H_
 #define UTILS_H_
+#ifndef CONFIG_GLOBAL_H
+#define CONFIG_GLOBAL_H
 
 #include<stdio.h>
 #include<stdlib.h>
@@ -64,3 +66,4 @@ int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *
 
 
 #endif /* UTILS_H_ */
+#endif /* CONFIG_GLOBAL_H_ */

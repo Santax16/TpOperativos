@@ -52,7 +52,7 @@ int start_server(char *port, t_log *logger)
 // Crea el Handshake y la conexion entre los modulos
 int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *logger)
 {
-    int server_fd = start_server(ip, port);
+    int server_fd = start_server(port,logger);
     log_info(logger, "CONNECTION & HANDSHAKE EN PUERTO %s", port);
 
     if (server_fd == -1)
@@ -104,7 +104,7 @@ Handshake wait_client(int socket_servidor, t_log *logger){
         send(socket_cliente, &resultOk, sizeof(uint32_t), 0);
     }
 
-    handshakeCliente.modulo = handshake;
+    handshakeCliente.module = handshake;
     handshakeCliente.socket = socket_cliente;
 
     return handshakeCliente;
@@ -189,7 +189,7 @@ int create_conexion(char *ip, char *port)
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_PASSIVE;
+    hints.ai_flags = 0;
 
     getaddrinfo(ip, port, &hints, &server_info);
 
