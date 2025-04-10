@@ -1,6 +1,11 @@
 #include <utils/hello.h>
+#include <utils/functions.h>
+
+
 
 int main(int argc, char* argv[]) {
-    saludar("kernel");
-    return 0;
+    
+    
+    start_server()=
+
 }
