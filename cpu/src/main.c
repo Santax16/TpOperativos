@@ -1,33 +1,39 @@
-#include <utils/hello.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <utils/functions.h>
-#include <utils/log.h>
 
-char *ip_memoria;
-char *ip_cpu;
-char *puerto_memoria;
-char *puerto_escucha;
-char *puerto_cpu_dispatch;
-char *puerto_cpu_interrupt;
-int resultHandshakeMemoria;
-int resultHandshakeDispatch;
-int resultHandshakeInterrupt;
+int main(){
 
-//Conexiones
-int fd_client1;
-t_config* config;
+//Creamos el Socket
 
-void read_configs(t_config *config) {
-    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    ip_cpu = config_get_string_value(config, "IP_CPU");
-    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    puerto_cpu_dispatch = config_get_string_value(config, "PUERTO_CPU_DISPATCH");
-    puerto_cpu_interrupt = config_get_string_value(config, "PUERTO_CPU_INTERRUPT");
-    puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
-}
+int client_socket;
+client_socket = socket (AF_INET,SOCK_STREAM, 0);
 
-int main() {
- int logger = log_create("client.log", "client", true, LOG_LEVEL_INFO);
- fd_client1 = create_conexion(ip_cpu,puerto_escucha);
- log_info(logger, "Me conecte a KERNEL %d");
+//Especificamos una direccion
+
+struct sockaddr_in server_address;
+server_address.sin_family = AF_INET;
+server_address.sin_port = htons(8082);
+server_address.sin_addr.s_addr = INADDR_ANY;
+
+//Realizo conexion
+
+int status = connect(client_socket, (struct sockaddr *)&server_address, sizeof(server_address));
+
+if (status == -1 ){
+
+printf("No se pudo conectar a %s ",server_address.sin_port, "intentalo devuelta");
+return -1;
 
 }
+
+//Envio String
+
+char server_response[256];
+recv(client_socket, &server_response, sizeof(server_response),0);
+printf("El server envio esto: %s\n", server_response);
+
+
+
+}
+

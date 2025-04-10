@@ -1,51 +1,38 @@
-#include <utils/hello.h>
-#include <utils/functions.h>
-#include <commons/log.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <utils/log.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+
+int main(){
+
+char server_message[256] = "Llegaste al KERNEL desde CPU";
 
 
-char *ip_memoria;
-char *ip_cpu;
-char *puerto_memoria;
-char *puerto_escucha;
-char *puerto_cpu_dispatch;
-char *puerto_cpu_interrupt;
-int resultHandshakeMemoria;
-int resultHandshakeDispatch;
-int resultHandshakeInterrupt;
+//Creo el socket
+int server_socket;
+server_socket = socket(AF_INET, SOCK_STREAM, 0);
 
-//Conexiones
-int fd_server;
-Handshake fd_client;
-t_config* config;
+//Le seteo la direccion
 
-void read_configs(t_config *config) {
-    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    ip_cpu = config_get_string_value(config, "IP_CPU");
-    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    puerto_cpu_dispatch = config_get_string_value(config, "PUERTO_CPU_DISPATCH");
-    puerto_cpu_interrupt = config_get_string_value(config, "PUERTO_CPU_INTERRUPT");
-    puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
-}
+struct sockaddr_in server_address;
+server_address.sin_family = AF_INET;
+server_address.sin_port = htons(8082);
+server_address.sin_addr.s_addr = INADDR_ANY;
 
-int main() {
- 
- logger = log_create("log.log", "Servidor", 1, LOG_LEVEL_DEBUG);
- fd_server = start_server(puerto_escucha, logger);
- log_info(logger, "Servidor listo para recibir al cliente %d", fd_server);
-  Handshake fd_client = wait_client(fd_server,logger);
-log_info(logger, "Esperando conexion de: %d", (fd_client.module));
+//Espero recibir cliente
 
+bind(server_socket, (struct sockaddr_in *)&server_address, sizeof(server_address));
+listen(server_socket, 5);
+printf ("Esperando conexion con el cliente");
 
-/*
-    logger = start_logger_kernel("kernel.log", "Kernel");
-    config = start_config("kernel.config");
-    read_configs(config);
-    log_info(logger, "[KERNEL] Escuchando en puerto %s",puerto_escucha);
+//Inicio el intercambio
 
-//resultHandshakeDispatch = handshakeWITHconnection(ip_cpu, puerto_cpu_dispatch , KERNEL , "cpu",logger);
-//resultHandshakeInterrupt =handshakeWITHconnection(ip_cpu, puerto_cpu_interrupt, KERNEL, "cpu", logger);
-
- fd_server = start_server(puerto_escucha, logger);
- wait_client(fd_server, logger);
- */
+printf ("Se conecto un cliente");
+int client_socket;
+client_socket = accept(server_socket, NULL, NULL);
+send (client_socket, &server_message, sizeof(server_message), 0);
+close(server_socket);
 }
