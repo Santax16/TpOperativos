@@ -32,8 +32,6 @@ t_list* recibir_paquete(int);
 void recibir_mensaje(int);
 int recibir_operacion(int);
 
-#endif /* UTILS_H_ */
-
 //Utils of the Client
 typedef enum
 {
