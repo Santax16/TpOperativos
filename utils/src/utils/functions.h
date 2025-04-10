@@ -20,16 +20,16 @@
 
 typedef enum
 {
-	MENSAJE,
-	PAQUETE
+	MESSAGE,
+	PACKAGE
 }op_code;
 
 extern t_log* logger;
+extern t_config* config;
 
 void* recive_buffer(int*, int);
-
-int start_server(void);
-Handshake wait_client(int);
+int start_server(char *port, t_log *logger);
+Handshake wait_client(int socket_servidor, t_log *logger);
 t_list* recive_package(int);
 void recive_message(int);
 int recive_operation(int);

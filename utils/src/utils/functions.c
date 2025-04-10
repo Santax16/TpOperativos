@@ -28,7 +28,6 @@ t_config *start_config(char *path)
 //Iniciamos el servidor
 int start_server(char *port, t_log *logger)
 {
-    int socket_server;
     struct addrinfo hints, *servinfo, *p;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
@@ -59,21 +58,21 @@ int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *
     if (server_fd == -1)
     {
 
-        log_error(logger, "No se pudo crear la conexion a %s", port, "intentalo devuelta");
+        log_error(logger,"No se pudo crear la conexion a %s", port);
         return -1;
     }
 
     int handshake = module;
     int result;
 
-    send(server_fd, &handshake, sizeof(handshake), 0);
+    send(server_fd, &handshake, sizeof(handshake),0);
     recv(server_fd, &result, sizeof(result), MSG_WAITALL);
 
     if (result < 0)
     {
 
         log_error(logger, "No se pudo conectar al puerto %s", dest, "intentalo devuelta");
-        return -1
+        return -1;
     }
     else
     {
@@ -86,7 +85,7 @@ int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *
 
 //Esperamos que el cliente se conecte
 Handshake wait_client(int socket_servidor, t_log *logger){
-    
+
     // Aceptamos un nuevo cliente
     int socket_cliente;
     socket_cliente = accept(socket_servidor, NULL, NULL);
