@@ -139,6 +139,8 @@ void *serialize_package(t_package *package, int bytes)
     return magic;
 }
 
+//------------------------------ACA ARRANCAN LAS FUNCIONES DE CLIENTE------------------------------//
+
 int create_conexion(char *ip, char *port)
 {
     struct addrinfo hints;
