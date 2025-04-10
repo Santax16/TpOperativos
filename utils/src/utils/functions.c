@@ -41,7 +41,6 @@ int wait_client(int socket_servidor)
 }
 
 //Crea el Handshake y la conexion entre los modulos
-<<<<<<< HEAD
 int handshakeWITHconnection (char *ip, char *port, ID module, char *dest, t_log * logger){
 
     log_info (logger,"CONNECTION & HANDSHAKE EN PUERTO: %s", port);
@@ -77,18 +76,10 @@ int handshakeWITHconnection (char *ip, char *port, ID module, char *dest, t_log 
 
 
 
-=======
 int handshakeWITHconnection (char *ip, char *port, ID MODULE, ){
->>>>>>> e8d0bdade96ddc064cbd3d94c3eec4d2b6013610
-
-
 
 
 }
-
-int recibir_operacion(int socket_cliente)
-<<<<<<< HEAD
-=======
 int recive_operation(int socket_client)
 >>>>>>> e8d0bdade96ddc064cbd3d94c3eec4d2b6013610
 {
