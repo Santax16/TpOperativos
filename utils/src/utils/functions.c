@@ -40,9 +40,8 @@ int wait_client(int socket_servidor)
 	return socket_client;
 }
 
-<<<<<<< HEAD
 //Crea el Handshake y la conexion entre los modulos
-int handshakeWITHconnection (char *ip, char *puerto, ID MODULO, ){
+int handshakeWITHconnection (char *ip, char *port, ID MODULE, ){
 
     logger = log_create("log.log", "Kernel", 1, LOG_LEVEL_DEBUG);
     int server_fd = start_server();
@@ -53,9 +52,7 @@ int handshakeWITHconnection (char *ip, char *puerto, ID MODULO, ){
 }
 
 int recibir_operacion(int socket_cliente)
-=======
 int recive_operation(int socket_client)
->>>>>>> 6521553afb19d399b25676434370988d8926f9ed
 {
 	int cod_op;
 	if(recv(socket_client, &cod_op, sizeof(int), MSG_WAITALL) > 0)
