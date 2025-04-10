@@ -1,31 +1,32 @@
 #include "functions.h"
+#include <commons/config.h>
 
 t_log *logger;
 
-t_log *iniciar_logger_kernel(char *path, char *process_name)
+t_log *start_logger_kernel(char *path, char *process_name)
 {
-    t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
-    if (nuevo_logger == NULL)
+    t_log *new_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
+    if (new_logger == NULL)
     {
         perror("Hubo error a intentar inciar el logger");
         exit(EXIT_FAILURE);
     }
-    return nuevo_logger;
+    return new_logger;
 }
 
-t_config *iniciar_config(char *path)
+t_config *start_config(char *path)
 {
-    t_config *nuevo_config = config_create(path);
-    if (nuevo_config == NULL)
+    t_config *new_config = config_create(path);
+    if (new_config == NULL)
     {
         perror("Hubo error a intentar inciar la configuracion");
         exit(EXIT_FAILURE);
     }
-    return nuevo_config;
+    return new_config;
 }
 
 //Iniciamos el servidor
-int start_server(void)
+int start_server(char *port, t_log *logger)
 {
     int socket_server;
     struct addrinfo hints, *servinfo, *p;
@@ -84,7 +85,8 @@ int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *
 }
 
 //Esperamos que el cliente se conecte
-Handshake wait_client(int socket_servidor, t_log *logger) {
+Handshake wait_client(int socket_servidor, t_log *logger){
+    
     // Aceptamos un nuevo cliente
     int socket_cliente;
     socket_cliente = accept(socket_servidor, NULL, NULL);
@@ -193,7 +195,6 @@ int create_conexion(char *ip, char *port)
     getaddrinfo(ip, port, &hints, &server_info);
 
     // Ahora vamos a crear el socket.
-    int socket_client = 0;
     int fd_conexion = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
 
     // Ahora que tenemos el socket, vamos a conectarlo

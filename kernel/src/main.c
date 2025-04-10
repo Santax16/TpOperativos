@@ -1,6 +1,7 @@
 #include <utils/hello.h>
 #include <utils/functions.h>
 
+
 char *ip_memoria;
 char *ip_cpu;
 char *puerto_memoria;
@@ -21,8 +22,10 @@ void leer_configs(t_config *config) {
 }
 
 int main(int argc, char* argv[]) {
-    
 
+    t_log * logger;
     
+    int server_socket = handshakeWITHconnection(ip_cpu, puerto_cpu_dispatch , KERNEL , "cpu",logger);
+    wait_client(server_socket,logger);
 
 }

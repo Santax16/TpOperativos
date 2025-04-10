@@ -1,6 +1,7 @@
-#ifndef CONSTANTS_H
+
 #define CONSTANTS_H
 #include <stddef.h>
+
 
 
 
@@ -16,7 +17,7 @@ typedef enum{
 typedef struct {
 	ID modulo;
 	int socket;
-} Handshake;
+}Handshake;
 
 //Kernel
 

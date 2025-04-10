@@ -12,6 +12,7 @@
 #include<string.h>
 #include<utils/log.h>
 #include <utils/constants.h>
+#include <commons/config.h>
 
 #define PORT "4444"
 
@@ -34,12 +35,6 @@ void recive_message(int);
 int recive_operation(int);
 
 //Utils of the Client
-typedef enum
-{
-	MESSAGE,
-	PACKAGE
-}op_code;
-
 typedef struct
 {
 	int size;
@@ -61,5 +56,11 @@ void agregate_to_package(t_package* package, void* value, int tamanio);
 void send_package(t_package* package, int socket_client);
 void release_conexion(int socket_client);
 void delete_package(t_package* package);
+t_log *start_logger_kernel(char *path, char *process_name);
+t_config *start_config(char *path);
+int handshakeWITHconnection(char *ip, char *port, ID module, char *dest, t_log *logger);
+
+
+
 
 #endif /* UTILS_H_ */
