@@ -15,7 +15,7 @@ typedef enum{
 }ID;
 
 typedef struct {
-	ID modulo;
+	ID module;
 	int socket;
 }Handshake;
 
