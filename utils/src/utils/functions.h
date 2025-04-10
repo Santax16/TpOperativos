@@ -12,7 +12,7 @@
 #include<string.h>
 #include<utils/log.h>
 
-#define PUERTO "4444"
+#define PORT "4444"
 
 //Utils of the Server
 
@@ -24,19 +24,19 @@ typedef enum
 
 extern t_log* logger;
 
-void* recibir_buffer(int*, int);
+void* recive_buffer(int*, int);
 
 int start_server(void);
 int wait_client(int);
-t_list* recibir_paquete(int);
-void recibir_mensaje(int);
-int recibir_operacion(int);
+t_list* recive_package(int);
+void recive_message(int);
+int recive_operation(int);
 
 //Utils of the Client
 typedef enum
 {
-	MENSAJE,
-	PAQUETE
+	MESSAGE,
+	PACKAGE
 }op_code;
 
 typedef struct
@@ -47,18 +47,18 @@ typedef struct
 
 typedef struct
 {
-	op_code codigo_operacion;
+	op_code code_operation;
 	t_buffer* buffer;
-} t_paquete;
+} t_package;
 
 
 
-int crear_conexion(char* ip, char* puerto);
-void enviar_mensaje(char* mensaje, int socket_cliente);
-t_paquete* crear_paquete(void);
-void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
-void enviar_paquete(t_paquete* paquete, int socket_cliente);
-void liberar_conexion(int socket_cliente);
-void eliminar_paquete(t_paquete* paquete);
+int create_conexion(char* ip, char* port);
+void send_message(char* message, int socket_client);
+t_package* create_package(void);
+void agregate_to_package(t_package* package, void* value, int tamanio);
+void send_package(t_package* package, int socket_client);
+void release_conexion(int socket_client);
+void delete_package(t_package* package);
 
 #endif /* UTILS_H_ */
