@@ -5,11 +5,36 @@
 #include<stdlib.h>
 #include<signal.h>
 #include<unistd.h>
+#include<commons/collections/list.h>
+#include<assert.h>
 #include<sys/socket.h>
 #include<netdb.h>
 #include<string.h>
 #include<commons/log.h>
 
+#define PUERTO "4444"
+
+//Utils of the Server
+
+ypedef enum
+{
+	MENSAJE,
+	PAQUETE
+}op_code;
+
+extern t_log* logger;
+
+void* recibir_buffer(int*, int);
+
+int iniciar_servidor(void);
+int esperar_cliente(int);
+t_list* recibir_paquete(int);
+void recibir_mensaje(int);
+int recibir_operacion(int);
+
+#endif /* UTILS_H_ */
+
+//Utils of the Client
 typedef enum
 {
 	MENSAJE,
