@@ -4,7 +4,7 @@ t_log* logger;
 
 
 
-int start_server(void)
+int start_server(char *ip, char *port)
 {
 	int socket_server;
 	struct addrinfo hints, *servinfo, *p;
@@ -40,22 +40,49 @@ int wait_client(int socket_servidor)
 	return socket_client;
 }
 
-<<<<<<< HEAD
 //Crea el Handshake y la conexion entre los modulos
-int handshakeWITHconnection (char *ip, char *puerto, ID MODULO, ){
+int handshakeWITHconnection (char *ip, char *port, ID module, char *dest, t_log * logger){
 
-    logger = log_create("log.log", "Kernel", 1, LOG_LEVEL_DEBUG);
-    int server_fd = start_server();
-    log_info (logger,"CONNECTION & HANDSHAKE OK");
+    log_info (logger,"CONNECTION & HANDSHAKE EN PUERTO: %s", port);
+    int server_fd = start_server(ip,port);
+
+    if(server_fd < 0){
+
+    log_error(logger, "No se pudo conectar a %s ", dest , "intentalo devuelta");
+    return -1;
+
+    }
+
+    int handshake = module;
+    int result;
+
+    send(server_fd, &handshake, sizeof(handshake), 0);
+    recv(server_fd, &result, sizeof(result), MSG_WAITALL);
+
+    if (result == -1){
+
+        log_error (logger, "No se pudo conectar a %s", dest);
+        return -1;
+
+    }else{
+
+        log_info (logger, "Conectado a %s", port);
+        
+    }
+
+    return server_fd;
+}
+
+
+
+
+
 
 
 
 }
 
 int recibir_operacion(int socket_cliente)
-=======
-int recive_operation(int socket_client)
->>>>>>> 6521553afb19d399b25676434370988d8926f9ed
 {
 	int cod_op;
 	if(recv(socket_client, &cod_op, sizeof(int), MSG_WAITALL) > 0)
