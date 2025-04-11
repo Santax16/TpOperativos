@@ -41,7 +41,9 @@ log_level = config_get_string_value(config, "LOG_LEVEL");
 }
 
 void connect_cpu(void){
+	
 
+t_log * logger =
 t_config * config = iniciar_config("cpu.config");
     read_configs_cpu(config);
 
