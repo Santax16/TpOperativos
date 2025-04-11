@@ -1,4 +1,18 @@
 #include "utilsClient.h"
+#include <utils/functions.h>
+
+//CONFIG_CPU
+char * ip_memoria; 
+char * puerto_memoria;
+char * ip_kernel;
+char * puerto_kernel_dispatch;
+char * puerto_kernel_interrupt;
+char * entradas_TLB;
+char * reemplazo_TLB;
+char * entradas_cache;
+char * reemplazo_cache;
+char * retardo_cache;
+char * log_level;
 
 t_config *iniciar_config(char *path)
 {
@@ -9,6 +23,43 @@ t_config *iniciar_config(char *path)
         exit(EXIT_FAILURE);
     }
     return nuevo_config;
+}
+
+void read_configs_cpu(t_config * config){
+
+ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+ip_kernel = config_get_string_value(config, "IP_KERNEL");
+puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
+puerto_kernel_interrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
+entradas_TLB = config_get_string_value(config, "ENTRADAS_TLB");
+reemplazo_TLB = config_get_string_value(config, "REEMPLAZO_TLB");
+entradas_cache = config_get_string_value(config, "ENTRADAS_CACHE");
+reemplazo_cache = config_get_string_value(config, "REEMPLAZO_CACHE");
+retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
+log_level = config_get_string_value(config, "LOG_LEVEL");
+}
+
+void connect_cpu(void){
+
+t_config * config = iniciar_config("cpu.config");
+    read_configs_cpu(config);
+
+    int socket_kernel = crear_conexion(ip_kernel , "8002");
+
+    if (socket_kernel == -1) {
+        printf("No se pudo conectar al Kernel\n");
+        return 1;
+    }
+
+    op_code1 handshake = HANDSHAKE_CPU;
+    send(socket_kernel, &handshake, sizeof(op_code1), 0);
+
+    printf("Handshake CPU enviado al Kernel\n");
+
+    close(socket_kernel);
+    return 0;
+
 }
 
 void *serializar_paquete(t_paquete *paquete, int bytes)

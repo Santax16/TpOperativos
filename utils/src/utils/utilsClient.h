@@ -30,15 +30,17 @@ typedef struct
 } t_paquete;
 
 
-
+t_config *iniciar_config(char *path);
+void read_configs_cpu(t_config * config);
+void connect_cpu(void);
+void *serializar_paquete(t_paquete *paquete, int bytes);
 int crear_conexion(char* ip, char* puerto);
 void enviar_mensaje(char* mensaje, int socket_cliente);
+void crear_buffer(t_paquete *paquete);
 t_paquete* crear_paquete(void);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
 void enviar_paquete(t_paquete* paquete, int socket_cliente);
-void liberar_conexion(int socket_cliente);
 void eliminar_paquete(t_paquete* paquete);
-void read_configs_kernel(t_config * config);
-t_config *iniciar_config(char *path);
+void liberar_conexion(int socket_cliente);
 
 #endif /* UTILS_H_ */

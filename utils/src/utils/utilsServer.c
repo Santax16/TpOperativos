@@ -1,5 +1,6 @@
 #include"utilsServer.h"
 #include <commons/config.h>
+#include <utils/functions.h>
 
 t_log* logger;
 char *ip_memoria;
@@ -20,32 +21,46 @@ void read_configs_kernel(t_config * config){
 
 }
 
-int iniciar_servidor(void)
+int start_kernel_as_server(void)
 {
 	
-	int socket_servidor;
+	int server_socket = socket(AF_INET, SOCK_STREAM, 0);
 
-	struct addrinfo hints, *servinfo, *p;
+    struct sockaddr_in direccion_servidor;
+    direccion_servidor.sin_family = AF_INET;
+    direccion_servidor.sin_port = htons(8002);
+    direccion_servidor.sin_addr.s_addr = INADDR_ANY;
 
-	memset(&hints, 0, sizeof(hints));
-	hints.ai_family = AF_INET;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_flags = AI_PASSIVE;
+    bind(server_socket, (void*)&direccion_servidor, sizeof(direccion_servidor));
+    listen(server_socket, 10);
 
-	getaddrinfo(NULL, PUERTO, &hints, &servinfo);
+    printf("Kernel esperando conexiones...\n");
 
-	// Creamos el socket de escucha del servidor
-     int fd_escucha = socket(servinfo->ai_family,servinfo->ai_socktype, servinfo->ai_protocol);
-	// Asociamos el socket a un puerto
-     bind(fd_escucha, servinfo->ai_addr, servinfo->ai_addrlen);
-	// Escuchamos las conexiones entrantes
-     listen(fd_escucha, SOMAXCONN);
+    while (1) {
+        int cliente_socket = accept(server_socket, NULL, NULL);
 
+        op_code codigo;
+        recv(cliente_socket, &codigo, sizeof(op_code), 0);
 
-	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente");
+        switch (codigo) {
+            case HANDSHAKE_IO:
+                printf("Se conectó IO\n");
+                break;
+            case HANDSHAKE_CPU:
+                printf("Se conectó CPU\n");
+                break;
+            case HANDSHAKE_CONSOLA:
+                printf("Se conectó Consola\n");
+                break;
+            default:
+                printf("Código desconocido\n");
+        }
 
-	return fd_escucha;
+        close(cliente_socket);
+    }
+
+    close(server_socket);
+    return 0;
 }
 
 int esperar_cliente(int socket_servidor)
