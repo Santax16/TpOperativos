@@ -9,7 +9,8 @@
 
 int main() {
 
-connect_cpu();
+connect_cpu_kernel();
+connect_cpu_memory();
 }
 
 

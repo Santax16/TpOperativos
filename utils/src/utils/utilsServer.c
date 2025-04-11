@@ -21,6 +21,43 @@ void read_configs_kernel(t_config * config){
 
 }
 
+int start_memoria_as_server(void){
+    int server_socketM = socket(AF_INET, SOCK_STREAM, 0);
+
+    struct sockaddr_in direccion_servidor;
+    direccion_servidor.sin_family = AF_INET;
+    direccion_servidor.sin_port = htons(8003);
+    direccion_servidor.sin_addr.s_addr = INADDR_ANY;
+
+    bind(server_socketM, (void*) &direccion_servidor, sizeof(direccion_servidor));
+    listen(server_socketM, 10);
+
+    printf("Memoria esperando conexiones...\n");
+
+    while(1){
+        int cliente_socket1 = accept(server_socketM, NULL, NULL);
+
+        op_code code; 
+        recv(cliente_socket1, &code, sizeof(op_code), 0);
+
+        switch (code){
+            case HANDSHAKE_CPU:
+            printf("Se conecto CPU \n");
+            break;
+
+            case HANDSHAKE_KERNEL:
+            printf("Se conecto KERNEL \n");
+            break;
+
+            default: 
+            printf("Código desconocido\n");
+        }
+        close (cliente_socket1);
+    }
+    close(server_socketM);
+    return 0; 
+}
+
 int start_kernel_as_server(void)
 {
 	

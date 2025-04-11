@@ -52,7 +52,29 @@ t_log* create_logger(char *path, char *process_name ){
     return nuevo_logger;
 }
 
-void connect_cpu(void){
+
+void connect_cpu_memory(void){
+
+t_log * logger = create_logger("memoria.log", "memoria");
+t_config * config = iniciar_config("cpu.config");
+    read_configs_cpu(config);
+
+    int socket_memoria = crear_conexion(ip_memoria , "8003");
+
+    if (socket_memoria == -1) {
+       log_info(logger, "No se pudo conectar a Memoria\n");
+        return 1;
+    }
+    op_code1 handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(op_code1), 0);
+
+    log_info(logger, "Handshake CPU enviado a Memoria\n");
+
+    close(socket_memoria);
+    return 0;
+}
+
+void connect_cpu_kernel(void){
 
 t_log * logger = create_logger("kernel.log", "Kernel");
 t_config * config = iniciar_config("cpu.config");
