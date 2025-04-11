@@ -49,8 +49,14 @@ int start_kernel_as_server(void)
             case HANDSHAKE_CPU:
                 printf("Se conectó CPU\n");
                 break;
-            case HANDSHAKE_CONSOLA:
-                printf("Se conectó Consola\n");
+            // case HANDSHAKE_CONSOLA:
+            //    printf("Se conectó Consola\n");
+            //   break;
+			case HANDSHAKE_KERNEL:
+                printf("Se conectó KERNEL\n");
+                break;
+			case HANDSHAKE_MEMORIA:
+                printf("Se conectó MEMORIA\n");
                 break;
             default:
                 printf("Código desconocido\n");
