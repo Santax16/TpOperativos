@@ -1,9 +1,37 @@
 
-#include <main.h>
-#include <utils/utilsKernel.h>
+#include <utilsKernel.h>
+
+char *ip_memoria;
+char *puerto_memoria;
+char *puerto_escucha_dispatch;
+char *puerto_escucha_interrupt;
+char *puerto_escucha_io;
+char *algoritmo_planificacion;
+char *algoritmo_cola_new;
+char *alfa;
+char *tiempo_suspension;
+char *log_level;
+
+void read_configs_kernel(t_config * config){
+
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    algoritmo_planificacion = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
+    algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
+    alfa = config_get_string_value(config, "ALFA");
+    tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
+    log_level = config_get_string_value(config,"LOG_LEVEL");
+
+}
 
 int main() {
-    start_kernel_as_server();
+
+    t_config *config = config_create("kernel.config");
+    read_configs_kernel(config);
+    start_kernel_as_server(puerto_escucha_dispatch);
 }
 
 

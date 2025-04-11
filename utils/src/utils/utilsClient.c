@@ -1,18 +1,4 @@
 #include "utilsClient.h"
-#include <utils/functions.h>
-
-//CONFIG_CPU
-char * ip_memoria; 
-char * puerto_memoria;
-char * ip_kernel;
-char * puerto_kernel_dispatch;
-char * puerto_kernel_interrupt;
-char * entradas_TLB;
-char * reemplazo_TLB;
-char * entradas_cache;
-char * reemplazo_cache;
-char * retardo_cache;
-char * log_level;
 
 t_config *iniciar_config(char *path)
 {
@@ -25,21 +11,6 @@ t_config *iniciar_config(char *path)
     return nuevo_config;
 }
 
-void read_configs_cpu(t_config * config){
-
-ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-ip_kernel = config_get_string_value(config, "IP_KERNEL");
-puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
-puerto_kernel_interrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
-entradas_TLB = config_get_string_value(config, "ENTRADAS_TLB");
-reemplazo_TLB = config_get_string_value(config, "REEMPLAZO_TLB");
-entradas_cache = config_get_string_value(config, "ENTRADAS_CACHE");
-reemplazo_cache = config_get_string_value(config, "REEMPLAZO_CACHE");
-retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
-log_level = config_get_string_value(config, "LOG_LEVEL");
-}
-
 t_log* create_logger(char *path, char *process_name ){
 
   t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
@@ -50,51 +21,6 @@ t_log* create_logger(char *path, char *process_name ){
         exit(EXIT_FAILURE);
     }
     return nuevo_logger;
-}
-
-
-void connect_cpu_memory(void){
-
-t_log * logger = create_logger("memoria.log", "memoria");
-t_config * config = iniciar_config("cpu.config");
-    read_configs_cpu(config);
-
-    int socket_memoria = crear_conexion(ip_memoria , "8003");
-
-    if (socket_memoria == -1) {
-       log_info(logger, "No se pudo conectar a Memoria\n");
-        return 1;
-    }
-    ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
-
-    log_info(logger, "Handshake CPU enviado a Memoria\n");
-
-    close(socket_memoria);
-    return 0;
-}
-
-void connect_cpu_kernel(void){
-
-t_log * logger = create_logger("kernel.log", "Kernel");
-t_config * config = iniciar_config("cpu.config");
-    read_configs_cpu(config);
-
-    int socket_kernel = crear_conexion(ip_kernel , "8002");
-
-    if (socket_kernel == -1) {
-       log_info(logger, "No se pudo conectar al Kernel\n");
-        return 1;
-    }
-
-    op_code1 handshake = HANDSHAKE_CPU;
-    send(socket_kernel, &handshake, sizeof(op_code1), 0);
-
-    log_info(logger, "Handshake CPU enviado al Kernel\n");
-
-    close(socket_kernel);
-    return 0;
-
 }
 
 void *serializar_paquete(t_paquete *paquete, int bytes)
