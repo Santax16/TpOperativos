@@ -5,6 +5,17 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 
+#ifndef PROTOCOLO_H
+#define PROTOCOLO_H
+
+typedef enum {
+    HANDSHAKE_IO,
+    HANDSHAKE_CPU,
+    HANDSHAKE_CONSOLA
+} op_code;
+
+#endif
+
 
 
 

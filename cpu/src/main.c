@@ -1,5 +1,34 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <utils/functions.h> // donde tengas los op_code
+#include "utils/sockets.h"          // tu función crear_conexion
+
+int main() {
+    int socket_kernel = crear_conexion("127.0.0.1", "8002");
+
+    if (socket_kernel == -1) {
+        printf("No se pudo conectar al Kernel\n");
+        return 1;
+    }
+
+    op_code handshake = HANDSHAKE_CPU;
+    send(socket_kernel, &handshake, sizeof(op_code), 0);
+
+    printf("Handshake CPU enviado al Kernel\n");
+
+    // Acá podrías seguir con la lógica de recibir instrucciones, enviar estado, etc.
+
+    close(socket_kernel);
+    return 0;
+}
+
+
+/*
+
+#include <stdio.h>
+#include <stdlib.h>
 #include <utils/functions.h>
 
 int main(){
@@ -36,4 +65,4 @@ printf("El server envio esto: %s\n", server_response);
 
 
 }
-
+*/
