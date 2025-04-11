@@ -33,6 +33,7 @@ typedef struct
 t_config *iniciar_config(char *path);
 void read_configs_cpu(t_config * config);
 void connect_cpu(void);
+t_log* create_logger(char *path, char *process_name );
 void *serializar_paquete(t_paquete *paquete, int bytes);
 int crear_conexion(char* ip, char* puerto);
 void enviar_mensaje(char* mensaje, int socket_cliente);

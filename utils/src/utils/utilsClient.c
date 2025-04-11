@@ -40,24 +40,35 @@ retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
 log_level = config_get_string_value(config, "LOG_LEVEL");
 }
 
-void connect_cpu(void){
-	
+t_log* create_logger(char *path, char *process_name ){
 
-t_log * logger =
+  t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
+    
+	if (nuevo_logger == NULL)
+    {
+        perror("Hubo error a intentar inciar el logger");
+        exit(EXIT_FAILURE);
+    }
+    return nuevo_logger;
+}
+
+void connect_cpu(void){
+
+t_log * logger = create_logger("kernel.log", "Kernel");
 t_config * config = iniciar_config("cpu.config");
     read_configs_cpu(config);
 
     int socket_kernel = crear_conexion(ip_kernel , "8002");
 
     if (socket_kernel == -1) {
-        printf("No se pudo conectar al Kernel\n");
+       log_info(logger, "No se pudo conectar al Kernel\n");
         return 1;
     }
 
     op_code1 handshake = HANDSHAKE_CPU;
     send(socket_kernel, &handshake, sizeof(op_code1), 0);
 
-    printf("Handshake CPU enviado al Kernel\n");
+    log_info(logger, "Handshake CPU enviado al Kernel\n");
 
     close(socket_kernel);
     return 0;

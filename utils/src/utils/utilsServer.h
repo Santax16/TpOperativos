@@ -23,6 +23,7 @@ typedef enum
 extern t_log* logger;
 
 void read_configs_kernel(t_config * config);
+t_log* create_logger(char *path, char *process_name );
 int start_kernel_as_server(void);
 int esperar_cliente(int socket_servidor);
 int recibir_operacion(int);

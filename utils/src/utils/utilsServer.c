@@ -81,6 +81,19 @@ int esperar_cliente(int socket_servidor)
 	return socket_cliente;
 }
 
+t_log* create_logger(char *path, char *process_name ){
+
+  t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
+    
+	if (nuevo_logger == NULL)
+    {
+        perror("Hubo error a intentar inciar el logger");
+        exit(EXIT_FAILURE);
+    }
+    return nuevo_logger;
+}
+
+
 int recibir_operacion(int socket_cliente)
 {
 	int cod_op;
