@@ -1,10 +1,6 @@
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <netinet/in.h>
-#include "utils/functions.h"
+#include <main.h>
+#include <utils/utilsKernel.h>
 
 int main() {
     start_kernel_as_server();

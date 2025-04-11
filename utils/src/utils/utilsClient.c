@@ -65,8 +65,8 @@ t_config * config = iniciar_config("cpu.config");
        log_info(logger, "No se pudo conectar a Memoria\n");
         return 1;
     }
-    op_code1 handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(op_code1), 0);
+    ID handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(ID), 0);
 
     log_info(logger, "Handshake CPU enviado a Memoria\n");
 

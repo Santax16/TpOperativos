@@ -14,7 +14,7 @@ typedef enum {
     // HANDSHAKE_CONSOLA,
     HANDSHAKE_KERNEL,
     HANDSHAKE_MEMORIA
-} op_code;
+} ID;
 
 #endif
 

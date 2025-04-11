@@ -37,8 +37,8 @@ int start_memoria_as_server(void){
     while(1){
         int cliente_socket1 = accept(server_socketM, NULL, NULL);
 
-        op_code code; 
-        recv(cliente_socket1, &code, sizeof(op_code), 0);
+        ID code; 
+        recv(cliente_socket1, &code, sizeof(ID), 0);
 
         switch (code){
             case HANDSHAKE_CPU:
@@ -76,8 +76,8 @@ int start_kernel_as_server(void)
     while (1) {
         int cliente_socket = accept(server_socket, NULL, NULL);
 
-        op_code codigo;
-        recv(cliente_socket, &codigo, sizeof(op_code), 0);
+        ID codigo;
+        recv(cliente_socket, &codigo, sizeof(ID), 0);
 
         switch (codigo) {
             case HANDSHAKE_IO:
