@@ -1,23 +1,21 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include "utils/functions.h"
-#include "utils/sockets.h"
+#include <utilsIo.h>
 
-int main() {
-    int socket_kernel = crear_conexion("127.0.0.1", "8002");
+char* ip_kernel;
+char* puerto_kernel;
+char* log_level;
 
-    if (socket_kernel == -1) {
-        printf("Fallo al conectar con el Kernel\n");
-        return 1;
-    }
+void read_configs_io (t_config *config){
 
-    op_code handshake = HANDSHAKE_IO;
-    send(socket_kernel, &handshake, sizeof(op_code), 0);
+ip_kernel = config_get_string_value (config,"IP_KERNEL");
+puerto_kernel = config_get_string_value (config,"PUERTO_KERNEL");
+log_level = config_get_string_value (config,"LOG_LEVEL");
 
-    printf("Handshake IO enviado al Kernel\n");
+}
 
-    close(socket_kernel);
-    return 0;
+int main(){
+
+t_config * config = config_create("io.config");
+read_configs_io(config);
+connect_io_kernel(ip_kernel,puerto_kernel);
+
 }
