@@ -31,6 +31,7 @@ int main() {
 
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
+    connect_kernel_memory(ip_memoria,puerto_memoria);
     start_kernel_as_server(puerto_escucha_dispatch);
 }
 

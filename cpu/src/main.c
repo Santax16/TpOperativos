@@ -33,9 +33,6 @@ int main() {
 t_config * config = config_create("cpu.config");
 read_configs_cpu(config);
 connect_cpu_kernel(ip_kernel, puerto_kernel_dispatch);
-
-t_config * config1 = config_create("cpu.config");
-read_configs_cpu(config1);
 connect_cpu_memory(ip_memoria_cpu,puerto_memoria);
 
 }

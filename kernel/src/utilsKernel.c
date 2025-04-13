@@ -54,6 +54,23 @@ err = listen(server_socket, SOMAXCONN);
     return 0;
 }
 
+void connect_kernel_memory(char *ip, char *port){
+
+    int socket_memoria = crear_conexion(ip , port);
+
+    if (socket_memoria == -1) {
+       printf("No se pudo conectar a Memoria\n");
+        return 1;
+    }
+    ID handshake = HANDSHAKE_KERNEL;
+    send(socket_memoria, &handshake, sizeof(ID), 0);
+
+    printf("Handshake Kernel enviado a Memoria\n");
+
+    close(socket_memoria);
+    return 0;
+}
+
 int connect_cpu_kernel(char *ip, char *port){
 
     int socket_kernel = crear_conexion(ip , port);
