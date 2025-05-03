@@ -4,7 +4,7 @@
 #include <netdb.h>
 #include <unistd.h>
 
-int crear_conexion(char* ip, char* puerto) {
+int create_conection(char* ip, char* puerto) {
     struct addrinfo hints, *servinfo;
 
     memset(&hints, 0, sizeof(hints));

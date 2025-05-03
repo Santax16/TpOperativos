@@ -56,7 +56,7 @@ err = listen(server_socket, SOMAXCONN);
 
 void connect_kernel_memory(char *ip, char *port){
 
-    int socket_memoria = crear_conexion(ip , port);
+    int socket_memoria = create_conection(ip , port);
 
     if (socket_memoria == -1) {
        printf("No se pudo conectar a Memoria\n");
@@ -73,7 +73,7 @@ void connect_kernel_memory(char *ip, char *port){
 
 int connect_cpu_kernel(char *ip, char *port){
 
-    int socket_kernel = crear_conexion(ip , port);
+    int socket_kernel = create_conection(ip , port);
 
     if (socket_kernel == -1) {
        log_info(logger, "No se pudo conectar al Kernel\n");
@@ -90,20 +90,3 @@ int connect_cpu_kernel(char *ip, char *port){
 
 }
 
-t_status_process create_process(char pseudocode_file, int process_size){
-
-// 1.Crear PCB
-
-t_PCB newPCB;
-
-// 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
-
-//Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
-
-// 3.PSB new
-
-//Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
-//en el corto plazo. 
-
-
-}

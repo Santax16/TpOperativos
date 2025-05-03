@@ -1,6 +1,12 @@
+#ifndef PCB_H
+#define PCB_H
+#define ESTADO_CANTIDAD 7
+
 #include <stdlib.h>
 #include <stdio.h>
-
+#include <stdint.h>
+#include <commons/temporal.h>
+#include <commons/collections/list.h>
 typedef enum {
     NEW,
     READY, 
@@ -11,17 +17,18 @@ typedef enum {
     EXIT
 }t_status_process;
 
-
 typedef struct {
     int PID;
-    int PC;
+    uint32_t PC;
     int size;
     t_status_process status;
-
     // Hacer un temporal que contabiliza cuando un proceso entra a un estado. Cuando inicia temporal init y cuando finaliza temporal final, los resto
     // y me da el tiempo total que estuvo dentro de ese estado. 
-
-    t_status_process * ME;
-    t_status_process * MT;
-    //Duda con estos dos ultimos!
+    int ME[ESTADO_CANTIDAD];
+    uint64_t MT[ESTADO_CANTIDAD];
+    t_temporal *cronometro;
+    // t_list * ME;
+    // t_list * MT;
 }t_PCB;
+
+

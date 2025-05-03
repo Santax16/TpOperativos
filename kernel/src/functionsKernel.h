@@ -20,5 +20,5 @@ int start_kernel_as_server(char * port);
 int  connect_cpu_kernel(char *ip, char *port);
 void connect_kernel_memory(char *ip, char *port);
 int esperar_cliente(int socket_servidor);
-t_status_process create_process(char pseudocode_file, int process_size);
+void create_process(char pseudocode_file, int process_size);
 
