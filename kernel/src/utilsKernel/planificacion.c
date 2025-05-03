@@ -1,6 +1,7 @@
 #include <utilsKernel/planificacion.h>
 
 t_log * logger1;
+
 //Colas que vamos a usar
 t_list new_queue;
 t_queue ready_queue;
@@ -27,16 +28,14 @@ void create_process(char *pseudocode_file, int process_size, int num_pid){
     //en el corto plazo. 
 }
     
-/*
-    void iniciar_proceso(char *path){
-    log_info(logger, "Se crea el proceso del path %s, PID <%d> en NEW", path, PID);
-    enviar_instrucciones_memoria(path, PID);
-    t_PCB *new_PCB = crear_PCB(PID);
+void start_queues(){
+    new_queue = list_create();
+    ready_queue = queue_create();
+    exec_queue = queue_create();
+    block_queue = queue_create();
+    susp_block_queue = queue_create();
+    susp_ready_queue = queue_create();
+    exit_queue = queue_create();
+}
 
-    pthread_mutex_lock(&sem_q_new);
-    list_add(lista_new, new_PCB);
-    pthread_mutex_unlock(&sem_q_new);
-
-    PID++; 
-*/
-
+// Asi como creamos las colas, habria que liberarlas y destruirlas
