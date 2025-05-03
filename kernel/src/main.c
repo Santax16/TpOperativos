@@ -1,5 +1,5 @@
 
-#include <utilsKernel.h>
+#include "functionsKernel.h"
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -27,35 +27,22 @@ void read_configs_kernel(t_config * config){
 
 }
 
-int main() {
+int main(int argc, char *argv[]) {
+
+    if (argc < 2) {
+        fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    
+    char archivo_pseudocodigo = argv[1];
+    int tamanio_proceso = atoi(argv[2]);
 
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
-    connect_kernel_memory(ip_memoria,puerto_memoria);
+    connect_kernel_memory(ip_memoria, puerto_memoria);
     start_kernel_as_server(puerto_escucha_dispatch);
+    create_process(archivo_pseudocodigo, tamanio_proceso); 
+
+    return EXIT_SUCCESS;
 }
 
-
-/*
-void connect_kernel(void)
-{
-    t_log * logger = create_logger("kernel.log", "Kernel");
-    t_config * config = iniciar_config("cpu.config");
-    read_configs_cpu(config);
-
-    int socket_kernel = crear_conexion(ip_kernel , "8002");
-
-    if (socket_kernel == -1) {
-       log_info(logger, "No se pudo conectar al Kernel\n");
-        return 1;
-    }
-
-    op_code1 handshake = HANDSHAKE_CPU;
-    send(socket_kernel, &handshake, sizeof(op_code1), 0);
-
-    log_info(logger, "Handshake CPU enviado al Kernel\n");
-
-    close(socket_kernel);
-    return 0;
-}
-*/ 

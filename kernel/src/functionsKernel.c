@@ -1,4 +1,4 @@
-#include <utilsKernel.h>
+#include "functionsKernel.h"
 t_log* logger;
 
 int start_kernel_as_server(char * port)
@@ -87,5 +87,23 @@ int connect_cpu_kernel(char *ip, char *port){
 
     close(socket_kernel);
     return 0;
+
+}
+
+t_status_process create_process(char pseudocode_file, int process_size){
+
+// 1.Crear PCB
+
+t_PCB newPCB;
+
+// 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
+
+//Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
+
+// 3.PSB new
+
+//Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
+//en el corto plazo. 
+
 
 }
