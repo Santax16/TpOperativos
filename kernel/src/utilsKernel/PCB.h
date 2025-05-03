@@ -15,9 +15,9 @@ typedef enum {
 typedef struct {
     int PID;
     int PC;
-    int size;
+    int sizee;
     t_status_process status;
-    
+
     // Hacer un temporal que contabiliza cuando un proceso entra a un estado. Cuando inicia temporal init y cuando finaliza temporal final, los resto
     // y me da el tiempo total que estuvo dentro de ese estado. 
 
