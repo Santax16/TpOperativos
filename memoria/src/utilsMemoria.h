@@ -18,10 +18,6 @@ typedef enum {
     HANDSHAKE_MEMORIA
 } ID;
 
-typedef struct {
-    
-} 
-
 int start_memoria_as_server(char *port);
 void read_configs_memory(t_config * config);
 

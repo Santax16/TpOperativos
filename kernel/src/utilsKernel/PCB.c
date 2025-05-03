@@ -2,7 +2,7 @@
 
 int pid_global = 0;
 
-t_PCB createPCB (int num_pid){
+t_PCB *createPCB (int num_pid){
 
     t_PCB *newPCB = malloc(sizeof(t_PCB));
     newPCB->PID = num_pid;

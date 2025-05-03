@@ -56,7 +56,7 @@ err = listen(server_socket, SOMAXCONN);
 
 void connect_kernel_memory(char *ip, char *port){
 
-    int socket_memoria = create_conection(ip , port);
+    int socket_memoria = create_conection(ip ,port);
 
     if (socket_memoria == -1) {
        printf("No se pudo conectar a Memoria\n");

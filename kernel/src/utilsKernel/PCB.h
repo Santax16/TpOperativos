@@ -31,4 +31,4 @@ typedef struct {
     // t_list * MT;
 }t_PCB;
 
-
+#endif /* PCB_H */

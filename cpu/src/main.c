@@ -1,3 +1,5 @@
+#include <stdio.h>
+#include <stdlib.h>
 
 #include "utilsCpu.h"
 
@@ -29,12 +31,24 @@ log_level = config_get_string_value(config, "LOG_LEVEL");
 
 }
 
-int main() {
-t_config * config = config_create("cpu.config");
+int main(int argc, char * argv[] ) {
+    if (argc < 2) {
+        fprintf(stderr,"Error: No se pudo poner el identificador\n");
+        return EXIT_FAILURE;
+    }
+
+    char * id_cpu = argv[1];
+    printf("El identificador de la cpu es \n",id_cpu);
+    
+
+//crear funcion connect
+
+
+    t_config * config = config_create("cpu.config");
 read_configs_cpu(config);
 connect_cpu_kernel(ip_kernel, puerto_kernel_dispatch);
 connect_cpu_memory(ip_memoria_cpu,puerto_memoria);
-
+return EXIT_SUCCESS;
 }
 
 

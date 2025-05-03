@@ -29,7 +29,7 @@ void read_configs_kernel(t_config * config){
 
 int main(int argc, char *argv[]) {
 
-    if (argc < 2) {
+    if (argc < 0) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
