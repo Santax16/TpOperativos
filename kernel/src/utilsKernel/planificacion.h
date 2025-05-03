@@ -5,3 +5,4 @@
 #include <utils/log.h>
 
 void create_process(char *pseudocode_file, int process_size, int num_pid);
+void start_queues();
