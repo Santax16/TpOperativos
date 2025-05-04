@@ -1,5 +1,30 @@
-
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 #include "utilsCpu.h"
+
+void execute_cycle(pcb_t * pcb, char ** instructions)
+{
+    char * instruction;
+    while((instruction=instructions[pcb->programcounter])!= NULL)
+    {  // Mientras haya instrucciones el programa se sigue ejecutando
+    printf("PID %d ejecutando: %s \n",pcb->pid,instruction);
+    if(strcmp(instruction,"NO_OP") == 0 )
+    {
+        sleep(1);
+    } else if (strncmp(instruction,"IO",2) == 0)
+    {
+        printf("PID %d bloqueado por IO: %s\n",pcb->pid,instruction);
+        break;
+    }else if(strcmp(instruction,"EXIT") == 0)
+    {
+        printf("PID %d finalizo \n",pcb->pid);
+        break;
+    }
+    pcb->programcounter++;
+     }
+
+}
 
 void connect_cpu_kernel(char * ip, char *port){
 

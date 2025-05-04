@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-
 #include "utilsCpu.h"
 
 char * ip_memoria_cpu;
@@ -31,24 +30,26 @@ log_level = config_get_string_value(config, "LOG_LEVEL");
 
 }
 
-int main(int argc, char * argv[] ) {
-    if (argc < 2) {
-        fprintf(stderr,"Error: No se pudo poner el identificador\n");
-        return EXIT_FAILURE;
-    }
+int main() {
 
-    char * id_cpu = argv[1];
-    printf("El identificador de la cpu es \n",id_cpu);
-    
+     pcb_t pcb = { .pid = 1, .programcounter = 0 };
 
-//crear funcion connect
+    char* instructions[] = {
+        "NO_OP",
+        "NO_OP",
+        "IO DISCO 5",
+        "NO_OP",
+        "EXIT",
+        NULL
+    };
 
+    execute_cycle(&pcb, instructions);
 
-    t_config * config = config_create("cpu.config");
+t_config * config = config_create("cpu.config");
 read_configs_cpu(config);
 connect_cpu_kernel(ip_kernel, puerto_kernel_dispatch);
 connect_cpu_memory(ip_memoria_cpu,puerto_memoria);
-return EXIT_SUCCESS;
+
 }
 
 
