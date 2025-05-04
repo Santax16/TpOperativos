@@ -7,6 +7,7 @@
 #include <netdb.h>
 #include <sys/types.h>
 #include <utilsKernel/PCB.h>
+#include <utilsKernel/planificacion.h>
 
 typedef enum {
     HANDSHAKE_IO,

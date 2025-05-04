@@ -2,20 +2,18 @@
 
 t_log * logger1;
 
-
-//Semaforos
-
+//Semaforos 
 sem_t large_term_semaphore;
 
 //Colas que vamos a usar
 
-t_list new_queue;
-t_queue ready_queue;
-t_queue exec_queue;
-t_queue block_queue;
-t_queue susp_block_queue;
-t_queue susp_ready_queue;
-t_queue exit_queue;
+t_list *new_queue;
+t_queue *ready_queue;
+t_queue *exec_queue;
+t_queue *block_queue;
+t_queue *susp_block_queue;
+t_queue *susp_ready_queue;
+t_queue *exit_queue;
 
 //Inciamos las colas
 void start_queues(){
@@ -70,15 +68,40 @@ void create_process(char *pseudocode_file, int process_size, int num_pid){
     //en el corto plazo. 
 }
 
+
+
+void wait_enter(){
+
+    char line[100];
+
+    while (1) {
+        printf("Presione ENTER para continuar...\n");
+
+        if (fgets(line, sizeof(line), stdin)) {
+            // Si la línea es solo un salto de línea
+            if (strcmp(line, "\n") == 0) {
+                printf("¡Se presionó ENTER!\n");
+                sem_post(&large_term_semaphore);
+            } else {
+                printf("No se presionó ENTER. Inténtelo nuevamente.\n");
+            }
+        }
+    }
+}
+     
+
+
 // Esperamos el enter y comenzamos con la planificacion
 void wait_large_term_init(sem_t *large_term_semaphore) {
-    printf("Presione ENTER para iniciar el planificador de largo plazo...\n");
-    getchar();
-    sem_post(&large_term_semaphore);  
-    sem_wait(&large_term_semaphore);
+   
+    pthread_t large_term_wait_thread;
+    pthread_create(&large_term_wait_thread, NULL, wait_enter, NULL); 
+    pthread_detach(large_term_wait_thread);
+    sem_wait(large_term_semaphore); 
+    //sem_wait(&large_term_semaphore); 
     while(1) {
-
-    //logica del planificador 
+      
+    printf("Llegamos");
 
     } 
 }

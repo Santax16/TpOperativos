@@ -1,5 +1,4 @@
-
-#include "functionsKernel.h"
+#include <main.h>
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -36,13 +35,22 @@ int main(int argc, char *argv[]) {
     
     char archivo_pseudocodigo = argv[1];
     int tamanio_proceso = atoi(argv[2]);
+    int num_pid = argv[3];
 
+    //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
     connect_kernel_memory(ip_memoria, puerto_memoria);
     start_kernel_as_server(puerto_escucha_dispatch);
-    create_process(archivo_pseudocodigo, tamanio_proceso); 
+    start_kernel_as_server(puerto_escucha_interrupt);
+    
+    // Esperamos el enter y comenzamos con la planificacion
+    wait_large_term_init(&large_term_semaphore);
+    
+    //create_process(archivo_pseudocodigo, tamanio_proceso,num_pid); 
 
     return EXIT_SUCCESS;
+    
+
 }
 

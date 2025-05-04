@@ -4,6 +4,12 @@
 #include <commons/collections/list.h>
 #include <utils/log.h>
 #include <semaphore.h>
+#include <pthread.h>
 
 void create_process(char *pseudocode_file, int process_size, int num_pid);
 void start_queues();
+void destroy_queues();
+void start_semaphores();
+void destroy_semaphores();
+void wait_enter();
+void wait_large_term_init(sem_t *large_term_semaphore);
