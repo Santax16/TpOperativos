@@ -5,7 +5,7 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <unistd.h>
-#include "utils/sockets.h"          // tu función crear_conexion
+#include "../../utils/src/utils/sockets.h"        // tu función crear_conexion
 
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
@@ -17,6 +17,13 @@ typedef enum {
     HANDSHAKE_KERNEL,
     HANDSHAKE_MEMORIA
 } ID;
+
+typedef struct {
+    int pid;
+    int programcounter;
+}pcb_t;
+
+void execute_cycle(pcb_t* pcb, char ** instructions);
 
 void read_configs_cpu (t_config * config);
 void connect_cpu_memory(char *ip, char *port);
