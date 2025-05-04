@@ -16,8 +16,13 @@ typedef enum {
     HANDSHAKE_MEMORIA
 } ID;
 
+typedef struct {
+    char* puerto;
+    char* tipo; // "DISPATCH" o "INTERRUPT"
+} server_args_t;
+
 void read_configs_kernel(t_config * config);
-int start_kernel_as_server(char * port);
+int start_kernel_as_server(void *args);
 int  connect_cpu_kernel(char *ip, char *port);
 void connect_kernel_memory(char *ip, char *port);
 int esperar_cliente(int socket_servidor);

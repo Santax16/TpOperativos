@@ -1,7 +1,4 @@
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include "utilsCpu.h"
+#include "main.h"
 
 void execute_cycle(pcb_t * pcb, char ** instructions)
 {
@@ -23,26 +20,45 @@ void execute_cycle(pcb_t * pcb, char ** instructions)
     }
     pcb->programcounter++;
      }
+    }
 
-}
 
-void connect_cpu_kernel(char * ip, char *port){
+void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port){
 
-    int socket_kernel = create_conection(ip, port);
-    if (socket_kernel == -1) {
-       printf("No se pudo conectar al Kernel\n");
+    socket_dispatch = create_conection(ip_kernel, dispatch_port);
+    
+    if (socket_dispatch == -1) {
+       printf("No se pudo conectar al Kernel desde Dispatch \n");
         return 1;
     }
 
-    ID handshake = HANDSHAKE_CPU;
-    send(socket_kernel, &handshake, sizeof(ID), 0);
-
-    printf("Handshake CPU enviado al Kernel\n");
-
-    close(socket_kernel);
-    return 0;
-
+        ID handshakeDispatch = HANDSHAKE_CPU;
+        send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
+    
+        printf("Dispatch conectado al Kernel\n");
+    
+        close(socket_dispatch);
+        return 0;
 }
+
+void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port){
+
+     socket_interrupt = create_conection(ip_kernel, interrupt_port);
+    
+    if (socket_interrupt == -1) {
+       printf("No se pudo conectar al Kernel desde Interrupt \n");
+        return 1;
+    }
+
+        ID handshakeInterrupt = HANDSHAKE_CPU;
+        send(socket_interrupt, &handshakeInterrupt, sizeof(ID), 0);
+    
+        printf("Interrupt conectado al Kernel\n");
+    
+        close(socket_interrupt);
+        return 0;
+}
+
 
 void connect_cpu_memory(char *ip, char *port){
 

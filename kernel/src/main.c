@@ -1,4 +1,4 @@
-#include <main.h>
+#include "main.h"
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -33,24 +33,35 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
-    char archivo_pseudocodigo = argv[1];
+    char *archivo_pseudocodigo = argv[1];
     int tamanio_proceso = atoi(argv[2]);
-    int num_pid = argv[3];
+    int num_pid = atoi(argv[3]);
 
     //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
-    connect_kernel_memory(ip_memoria, puerto_memoria);
-    start_kernel_as_server(puerto_escucha_dispatch);
-    start_kernel_as_server(puerto_escucha_interrupt);
-    
+
+    //Asocio los respectivos argumentos al dispatch
+    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
+    dispatch_args->puerto = puerto_escucha_dispatch;
+    dispatch_args->tipo = "DISPATCH";
+
+    //Asocio los respectivos argumentos al interrupt
+    server_args_t *interrupt_args = malloc(sizeof(server_args_t));
+    interrupt_args->puerto = puerto_escucha_interrupt;
+    interrupt_args->tipo = "INTERRUPT";
+
+    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
+    pthread_t dispatch_thread, interrupt_thread;
+    pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
+    pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
+
     // Esperamos el enter y comenzamos con la planificacion
     wait_large_term_init(&large_term_semaphore);
     
     //create_process(archivo_pseudocodigo, tamanio_proceso,num_pid); 
-
-    return EXIT_SUCCESS;
     
+    return EXIT_SUCCESS;
 
 }
 

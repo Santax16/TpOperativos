@@ -1,92 +1,35 @@
 #include "functionsKernel.h"
+
 t_log* logger;
 
-int start_kernel_as_server(char * port)
+int start_kernel_as_server(void *args)
 {
-	int err;
+	server_args_t* server_args = (server_args_t*) args;
+    char* puerto = server_args->puerto;
+    char* tipo = server_args->tipo;
+
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
 
-err = getaddrinfo(NULL, port, &hints, &server_info);
+    getaddrinfo(NULL, puerto, &hints, &server_info);
 
-int server_socket = socket(server_info->ai_family,server_info->ai_socktype,server_info->ai_protocol);
+    int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
+    setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
+    bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
+    listen(server_socket, SOMAXCONN);
+    freeaddrinfo(server_info);
 
-freeaddrinfo(server_info);
-err = setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
-err = bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
-err = listen(server_socket, SOMAXCONN);
-
-    printf("Kernel esperando conexiones...\n");
+    printf("Servidor %s esperando conexiones en puerto %s...\n", tipo, puerto);
 
     while (1) {
         int cliente_socket = accept(server_socket, NULL, NULL);
-
-        ID codigo;
-        recv(cliente_socket, &codigo, sizeof(ID), 0);
-
-        switch (codigo) {
-            case HANDSHAKE_IO:
-                printf("Se conectó IO\n");
-                break;
-            case HANDSHAKE_CPU:
-                printf("Se conectó CPU\n");
-                break;
-            // case HANDSHAKE_CONSOLA:
-            //    printf("Se conectó Consola\n");
-            //   break;
-			case HANDSHAKE_KERNEL:
-                printf("Se conectó KERNEL\n");
-                break;
-			case HANDSHAKE_MEMORIA:
-                printf("Se conectó MEMORIA\n");
-                break;
-            default:
-                printf("Código desconocido\n");
-        }
-
-        close(cliente_socket);
+        printf("Nueva conexión en %s\n", tipo);
     }
 
     close(server_socket);
-    return 0;
-}
-
-void connect_kernel_memory(char *ip, char *port){
-
-    int socket_memoria = create_conection(ip ,port);
-
-    if (socket_memoria == -1) {
-       printf("No se pudo conectar a Memoria\n");
-        return 1;
-    }
-    ID handshake = HANDSHAKE_KERNEL;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
-
-    printf("Handshake Kernel enviado a Memoria\n");
-
-    close(socket_memoria);
-    return 0;
-}
-
-int connect_cpu_kernel(char *ip, char *port){
-
-    int socket_kernel = create_conection(ip , port);
-
-    if (socket_kernel == -1) {
-       log_info(logger, "No se pudo conectar al Kernel\n");
-        return 1;
-    }
-
-    ID handshake = HANDSHAKE_CPU;
-    send(socket_kernel, &handshake, sizeof(ID), 0);
-
-    printf("Handshake CPU enviado al Kernel\n");
-
-    close(socket_kernel);
-    return 0;
-
+    return NULL;
 }
 
