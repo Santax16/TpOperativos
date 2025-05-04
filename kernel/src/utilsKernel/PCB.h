@@ -1,13 +1,15 @@
 #ifndef PCB_H
 #define PCB_H
-#define ESTADO_CANTIDAD 7
+#define ESTADO_CANTIDAD 8
 
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <commons/temporal.h>
 #include <commons/collections/list.h>
+
 typedef enum {
+    STOP,
     NEW,
     READY, 
     BLOCKED,
