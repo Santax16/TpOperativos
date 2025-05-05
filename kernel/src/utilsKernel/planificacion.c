@@ -69,7 +69,7 @@ void create_process(char *pseudocode_file, int process_size, int num_pid){
 }
 
 
-
+//Espera del ENTER
 void wait_enter(){
 
     char line[100];
@@ -91,7 +91,7 @@ void wait_enter(){
      
 
 
-// Esperamos el enter y comenzamos con la planificacion
+//Esperamos el enter y comenzamos con la planificacion
 void wait_large_term_init(sem_t *large_term_semaphore) {
    
     pthread_t large_term_wait_thread;

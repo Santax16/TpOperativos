@@ -8,6 +8,7 @@
 #include <commons/temporal.h>
 #include <commons/collections/list.h>
 
+//Definicion de los estados de los procesos
 typedef enum {
     STOP,
     NEW,
@@ -19,6 +20,7 @@ typedef enum {
     EXIT
 }t_status_process;
 
+//Definicion de la estructura PCB
 typedef struct {
     int PID;
     uint32_t PC;
