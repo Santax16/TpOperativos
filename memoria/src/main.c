@@ -34,7 +34,9 @@ void read_configs_memory (t_config * config){
 
 int main(){
 
+    logger = log_create("memoria.log","MEMORIA",1,LOG_LEVEL_INFO);
     t_config * config = config_create("memoria.config");
     read_configs_memory(config);
     start_memoria_as_server(puerto_escucha);
+    log_destroy(logger);
 }

@@ -5,8 +5,11 @@
 #include <utils/log.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include "PCB.h"
 
-void create_process(char *pseudocode_file, int process_size, int num_pid);
+t_PCB *createPCB (int pid);
+t_list* read_instructions(const char* path);
+void create_process(char *pseudocode_file, int process_size);
 void start_queues();
 void destroy_queues();
 void start_semaphores();
