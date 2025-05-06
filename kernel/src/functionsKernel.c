@@ -33,3 +33,21 @@ int start_kernel_as_server(void *args)
     return NULL;
 }
 
+
+void connect_kernel_memory(char *ip, char *port){
+
+    int kernel_socket = create_conection(ip , port);
+
+    if (kernel_socket == -1) {
+       printf("No se pudo conectar a Memoria\n");
+        return 1;
+    }
+    ID handshake = HANDSHAKE_KERNEL;
+    send(kernel_socket, &handshake, sizeof(ID), 0);
+
+    printf("Necesito saber si te puedo pasar un proceso\n");
+
+    close(kernel_socket);
+    return 0;
+}
+

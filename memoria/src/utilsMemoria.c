@@ -1,5 +1,7 @@
 #include "utilsMemoria.h"
 
+t_log* logger;
+
 int start_memoria_as_server(char *port){
     int err;
     struct addrinfo hints, *server_info;
@@ -35,7 +37,7 @@ err = listen(server_socket, SOMAXCONN);
             //    printf("Se conectó Consola\n");
             //   break;
 			case HANDSHAKE_KERNEL:
-                printf("Se conectó KERNEL\n");
+                printf("Se conectó KERNEL, podes enviar procesos\n");
                 break;
 			case HANDSHAKE_MEMORIA:
                 printf("Se conectó MEMORIA\n");

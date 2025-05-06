@@ -80,11 +80,12 @@ t_list* read_instructions(const char* file) {
         printf("Error al abrir el archivo de pseudocódigo");
         return NULL;
     }
-
     t_list* instructions = list_create();
     char* line = NULL;
     long length = 0;
 
+   
+   // Preguntar a los ayudantes como podriamos hacerlo sin chatgpt
     while (getline(&line, &length, f) != -1) {
         line[strcspn(line, "\r\n")] = '\0';
         list_add(instructions, strdup(line));

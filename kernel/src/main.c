@@ -56,6 +56,8 @@ int main(int argc, char *argv[]) {
     pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
     pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
 
+    //Conectamos el kernel a la memoria
+    connect_kernel_memory(ip_memoria, puerto_memoria);
     // Esperamos el enter y comenzamos con la planificacion
     wait_large_term_init(&large_term_semaphore);
     

@@ -5,7 +5,7 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <unistd.h>
-#include "../../utils/src/utils/sockets.h"        // tu función crear_conexion
+#include <utils/utilsClient.h>
 
 
 #ifndef PROTOCOLO_H
