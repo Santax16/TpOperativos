@@ -6,8 +6,6 @@
 #include <netinet/in.h>
 #include "utilsMemoria.h"
 
-t_log *logger;
-t_config *config;
 int global_pid = 0;
 
 char* puerto_escucha;
@@ -45,6 +43,5 @@ int main(){
     read_configs_memory(config);
     start_memoria_as_server(puerto_escucha);
     config_destroy(config);
-
-
+    
 }

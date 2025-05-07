@@ -1,57 +1,82 @@
 #include "utilsServer.h"
-#include <commons/config.h>
 
 t_log* logger;
 
-int recibir_operacion(int socket_cliente)
+int receive_operation(int client_socket)
 {
-	int cod_op;
-	if(recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) > 0)
-		return cod_op;
+	int code_op;
+	if(recv(client_socket, &code_op, sizeof(int), MSG_WAITALL) > 0)
+		return code_op;
 	else
 	{
-		close(socket_cliente);
+		close(client_socket);
 		return -1;
 	}
 }
 
-void* recibir_buffer(int* size, int socket_cliente)
+void* receive_buffer(int* size, int client_socket)
 {
 	void * buffer;
-
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
+	recv(client_socket, size, sizeof(int), MSG_WAITALL);
 	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
+	recv(client_socket, buffer, *size, MSG_WAITALL);
 
 	return buffer;
 }
 
-void recibir_mensaje(int socket_cliente)
+void receive_message(int client_socket)
 {
 	int size;
-	char* buffer = recibir_buffer(&size, socket_cliente);
+	char* buffer = receive_buffer(&size, client_socket);
 	log_info(logger, "Me llego el mensaje %s", buffer);
 	free(buffer);
 }
 
-t_list* recibir_paquete(int socket_cliente)
+t_list* receive_package(int socket_cliente)
 {
 	int size;
-	int desplazamiento = 0;
+	int displacement = 0;
 	void * buffer;
-	t_list* valores = list_create();
-	int tamanio;
+	t_list* values = list_create();
+	int size1
 
-	buffer = recibir_buffer(&size, socket_cliente);
-	while(desplazamiento < size)
+	buffer = receive_buffer(&size, client_socket);
+	while(displacement < size)
 	{
-		memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
-		desplazamiento+=sizeof(int);
-		char* valor = malloc(tamanio);
-		memcpy(valor, buffer+desplazamiento, tamanio);
-		desplazamiento+=tamanio;
-		list_add(valores, valor);
+		memcpy(&size1, buffer + displacement, sizeof(int));
+		displacement+=sizeof(int);
+		char* value = malloc(size1);
+		memcpy(value, buffer+displacement, size1);
+		displacement+=size1;
+		list_add(values, value);
 	}
 	free(buffer);
-	return valores;
+	return values;
+}
+
+//Funcion para deserializar el paquete [ message_type ][ op_code ][ buffer_size ][ buffer_stream ]
+t_package* deserialize_package(void* stream) {
+    t_package* package = malloc(sizeof(t_package));
+    int offset = 0;
+
+    memcpy(&(package->message_type), stream + offset, sizeof(message_type));
+    offset += sizeof(message_type);
+
+    memcpy(&(package->op_code), stream + offset, sizeof(op_code));
+    offset += sizeof(op_code);
+
+    int buffer_size;
+    memcpy(&buffer_size, stream + offset, sizeof(int));
+    offset += sizeof(int);
+
+    if (package->message_type == PACKAGE && buffer_size > 0) {
+        package->buffer = malloc(sizeof(t_buffer));
+        package->buffer->size = buffer_size;
+        package->buffer->stream = malloc(buffer_size);
+        memcpy(paquete->buffer->stream, stream + offset, buffer_size);
+    } else {
+        package->buffer = NULL;
+    }
+
+    return package;
 }

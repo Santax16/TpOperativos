@@ -1,6 +1,6 @@
 #include "main.h"
 
-char * ip_memoria_cpu;
+char * ip_memoria;
 char * puerto_memoria;
 char * ip_kernel;
 char * puerto_kernel_dispatch;
@@ -17,7 +17,7 @@ int socket_interrupt;
 
 void read_configs_cpu (t_config * config){
 
-ip_memoria_cpu= config_get_string_value(config, "IP_MEMORIA_CPU");
+ip_memoria= config_get_string_value(config, "IP_MEMORIA");
 puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
 ip_kernel = config_get_string_value(config, "IP_KERNEL");
 puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
