@@ -6,6 +6,10 @@
 #include <netinet/in.h>
 #include "utilsMemoria.h"
 
+t_log *logger;
+t_config *config;
+int global_pid = 0;
+
 char* puerto_escucha;
 char* tam_memoria;
 char* tam_pagina;
@@ -37,7 +41,7 @@ void read_configs_memory (t_config * config){
 
 int main(){
 
-    t_config * config = config_create("memoria.config");
+    config = config_create("memoria.config");
     read_configs_memory(config);
     start_memoria_as_server(puerto_escucha);
     config_destroy(config);

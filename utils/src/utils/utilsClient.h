@@ -13,9 +13,18 @@
 
 typedef enum
 {
-	MENSAJE,
-	PAQUETE
-} op_code1;
+	MESSAGE,
+	PACKAGE
+} message_type;
+
+typedef enum
+{
+	INIT_PROCESS,
+	INIT_OK,
+	INIT_FAIL,
+	SUSPEND_PROCESS,
+	FINALIZE_PROCESS
+} op_code;
 
 typedef struct
 {
@@ -25,24 +34,21 @@ typedef struct
 
 typedef struct
 {
-	op_code1 codigo_operacion;
+	message_type message_type;
+	op_code op_code;
 	t_buffer* buffer;
 } t_package;
 
 
 t_config *iniciar_config(char *path);
-void read_configs_cpu(t_config * config);
-void connect_cpu_kernel(void);
-void connect_cpu_memory(void);
 t_log* create_logger(char *path, char *process_name );
 void *serialize_package(t_package *package, int bytes);
-int create_conection(char* ip, char* puerto);
-void enviar_mensaje(char* mensaje, int socket_cliente);
-void crear_buffer(t_paquete *paquete);
-t_package* crear_paquete(void);
-void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
-void enviar_paquete(t_paquete* paquete, int socket_cliente);
-void eliminar_paquete(t_paquete* paquete);
-void liberar_conexion(int socket_cliente);
+int create_conection(char* ip, char* port);
+void create_buffer(t_package* package);
+t_package* create_package(message_type message_type, op_code op_code);
+void add_to_package(t_package* package, void* value, int size);
+void send_package(t_package* package, int client_socket);
+void delete_package(t_package* package);
+void free_conection(int client_socket);
 
 #endif /* UTILS_H_ */

@@ -7,7 +7,8 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <unistd.h>
-#include "utils/sockets.h"  
+#include <pthread.h>
+#include <utils/utilsClient.h> 
 #include <netdb.h>
 
 typedef enum {
@@ -18,6 +19,8 @@ typedef enum {
     HANDSHAKE_MEMORIA
 } ID;
 
-int start_memoria_as_server(char *port);
+void wait_request_kernel();
+void wait_request_cpu();
 void read_configs_memory(t_config * config);
-
+int start_memoria_as_server(char *port);
+t_package* receive_package(int client_socket);

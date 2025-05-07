@@ -1,5 +1,7 @@
 #include "main.h"
 
+int global_pid = 0;
+
 char *ip_memoria;
 char *puerto_memoria;
 char *puerto_escucha_dispatch;
@@ -33,9 +35,8 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
-    char *archivo_pseudocodigo = argv[1];
-    int tamanio_proceso = atoi(argv[2]);
-    int num_pid = atoi(argv[3]);
+    char *pseudocode_file = argv[1];
+    int process_size = atoi(argv[2]);
 
     //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
@@ -43,13 +44,13 @@ int main(int argc, char *argv[]) {
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
-    dispatch_args->puerto = puerto_escucha_dispatch;
-    dispatch_args->tipo = "DISPATCH";
+    dispatch_args->port = puerto_escucha_dispatch;
+    dispatch_args->type = "DISPATCH";
 
     //Asocio los respectivos argumentos al interrupt
     server_args_t *interrupt_args = malloc(sizeof(server_args_t));
-    interrupt_args->puerto = puerto_escucha_interrupt;
-    interrupt_args->tipo = "INTERRUPT";
+    interrupt_args->port = puerto_escucha_interrupt;
+    interrupt_args->type = "INTERRUPT";
 
     //Creamos los hilos para levantar a la vez el dispatch y el interrupt
     pthread_t dispatch_thread, interrupt_thread;
@@ -57,11 +58,12 @@ int main(int argc, char *argv[]) {
     pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
 
     //Conectamos el kernel a la memoria
-    connect_kernel_memory(ip_memoria, puerto_memoria);
-    // Esperamos el enter y comenzamos con la planificacion
-    wait_large_term_init(&large_term_semaphore);
+    global_pid++;
+    create_process(archivo_pseudocodigo, tamanio_proceso,global_pid); 
+    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size);
     
-    //create_process(archivo_pseudocodigo, tamanio_proceso,num_pid); 
+    // Esperamos el enter y comenzamos con la planificacion
+    //wait_large_term_init(&large_term_semaphore);
     
     return EXIT_SUCCESS;
 

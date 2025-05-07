@@ -11,6 +11,7 @@ t_config *iniciar_config(char *path)
     return nuevo_config;
 }
 
+//Creamos el logger para usar en los log_level_info
 t_log* create_logger(char *path, char *process_name ){
 
   t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
@@ -23,29 +24,48 @@ t_log* create_logger(char *path, char *process_name ){
     return nuevo_logger;
 }
 
-void *serializar_paquete(t_paquete *paquete, int bytes)
+//Serializamos el paquete [message_type][op_code][buffer_size][buffer_stream]
+void *serialize_package(t_package *package, int bytes)
 {
-	void *magic = malloc(bytes);
-	int desplazamiento = 0;
+	int total_size = sizeof(message_type) + sizeof(op_code) + sizeof(int);
+	if(package->message_type == PACKAGE)
+		total_size += package->buffer->size;
 
-	memcpy(magic + desplazamiento, &(paquete->codigo_operacion), sizeof(int));
-	desplazamiento += sizeof(int);
-	memcpy(magic + desplazamiento, &(paquete->buffer->size), sizeof(int));
-	desplazamiento += sizeof(int);
-	memcpy(magic + desplazamiento, paquete->buffer->stream, paquete->buffer->size);
-	desplazamiento += paquete->buffer->size;
+	void *serialized_buffer = malloc(total_size);
+	int offset = 0;
 
-	return magic;
+	memcpy(serialized_buffer + offset, &(package->message_type), sizeof(message_type));
+	offset += sizeof(message_type);
+
+	memcpy(serialized_buffer + offset, &(package->op_code), sizeof(op_code));
+	offset += sizeof(op_code);
+
+	if(package->message_type == PACKAGE)
+	{
+		memcpy(serialized_buffer + offset, &(package->buffer->size), sizeof(int));
+		offset += sizeof(int);
+		memcpy(serialized_buffer + offset, package->buffer->stream, package->buffer->size);
+	}
+	
+	else
+	{
+		int altBuffer = 0;
+		memcpy(serialized_buffer + offset, &altBuffer, sizeof(int));
+	}
+
+	bytes = total_size;
+	return serialized_buffer;
 }
 
-int create_conection(char* ip, char* puerto) {
+//Creo la conexion entre un servidor y un cliente
+int create_conection(char* ip, char* port) {
     struct addrinfo hints, *servinfo;
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
 
-    getaddrinfo(ip, puerto, &hints, &servinfo);
+    getaddrinfo(ip, port, &hints, &servinfo);
 
     int socket_cliente = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
     if (socket_cliente == -1) return -1;
@@ -55,70 +75,63 @@ int create_conection(char* ip, char* puerto) {
     freeaddrinfo(servinfo);
     return socket_cliente;
 }
-
-void enviar_mensaje(char *mensaje, int socket_cliente)
+//Creamos el buffer y lo inicializamos
+void create_buffer(t_package *package)
 {
-	t_paquete *paquete = malloc(sizeof(t_paquete));
-
-	paquete->codigo_operacion = MENSAJE;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = strlen(mensaje) + 1;
-	paquete->buffer->stream = malloc(paquete->buffer->size);
-	memcpy(paquete->buffer->stream, mensaje, paquete->buffer->size);
-
-	int bytes = paquete->buffer->size + 2 * sizeof(int);
-
-	void *a_enviar = serializar_paquete(paquete, bytes);
-
-	send(socket_cliente, a_enviar, bytes, 0);
-
-	free(a_enviar);
-	eliminar_paquete(paquete);
+	package->buffer = malloc(sizeof(t_buffer));
+	package->buffer->size = 0;
+	package->buffer->stream = NULL;
 }
 
-void crear_buffer(t_paquete *paquete)
+//Creamos el paquete y lo inicializamos
+t_package *create_package(message_type type, op_code op_code)
 {
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = 0;
-	paquete->buffer->stream = NULL;
+	t_package *package = malloc(sizeof(t_package));
+	package->message_type = type;
+	package->op_code = op_code;
+
+	if(type == PACKAGE)
+		create_buffer(package);
+	else
+		package->buffer = NULL;
+	
+	return package;
 }
 
-t_paquete *crear_paquete(void)
+//Agregamos un valor al paquete
+void add_to_package(t_package *package, void *value, int size)
 {
-	t_paquete *paquete = malloc(sizeof(t_paquete));
-	paquete->codigo_operacion = PAQUETE;
-	crear_buffer(paquete);
-	return paquete;
+	if (package->message_type != PACKAGE || package->buffer == NULL)
+		return;
+	
+	package->buffer->stream = realloc(package->buffer->stream, package->buffer->size + size);
+	memcpy(package->buffer->stream + package->buffer->size , value, size);
+	package->buffer->size += size;
 }
 
-void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio)
+//Enviamos el paquete
+void send_package(t_package *package, int client_socket)
 {
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size + tamanio + sizeof(int));
-
-	memcpy(paquete->buffer->stream + paquete->buffer->size, &tamanio, sizeof(int));
-	memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int), valor, tamanio);
-
-	paquete->buffer->size += tamanio + sizeof(int);
+	int bytes;
+	void *to_send = serialize_package(package, &bytes);
+	send(client_socket, to_send, bytes, 0);
+	free(to_send);
 }
 
-void enviar_paquete(t_paquete *paquete, int socket_cliente)
+//Eliminamos el paquete
+void delete_package(t_package *package)
 {
-	int bytes = paquete->buffer->size + 2 * sizeof(int);
-	void *a_enviar = serializar_paquete(paquete, bytes);
-
-	send(socket_cliente, a_enviar, bytes, 0);
-
-	free(a_enviar);
+	if(package->message_type == PACKAGE && package->buffer != NULL)
+	{
+		free(package->buffer->stream);
+		free(package->buffer);
+	}
+	free(package);
+	return;
 }
 
-void eliminar_paquete(t_paquete *paquete)
+//Liberamos la conexion
+void free_conection(int client_socket)
 {
-	free(paquete->buffer->stream);
-	free(paquete->buffer);
-	free(paquete);
-}
-
-void liberar_conexion(int socket_cliente)
-{
-	close(socket_cliente);
+	close(client_socket);
 }

@@ -8,8 +8,6 @@
 #include <commons/temporal.h>
 #include <commons/collections/list.h>
 
-t_PCB *pcb;
-
 //Definicion de los estados de los procesos
 typedef enum {
     STOP,
@@ -41,6 +39,6 @@ typedef struct {
 int PID;
 int size;
 
-}t_packet
+}t_packet;
 
 #endif /* PCB_H */

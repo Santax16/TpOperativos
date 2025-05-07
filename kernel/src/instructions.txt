@@ -1,0 +1,5 @@
+NO_OP
+NO_OP
+IO 5
+NO_OP
+EXIT

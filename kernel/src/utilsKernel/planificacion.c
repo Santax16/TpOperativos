@@ -1,8 +1,7 @@
 #include <utilsKernel/planificacion.h>
 
 t_log * logger1;
-int num_pid;
-int pid_global = 0;
+int num_pid = 0;
 
 //Semaforos 
 sem_t large_term_semaphore;
