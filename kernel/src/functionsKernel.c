@@ -2,9 +2,9 @@
 
 t_log* logger;
 
-int start_kernel_as_server(void *args)
+int start_kernel_as_server(server_args_t *args)
 {
-	server_args_t* server_args = (server_args_t*) args;
+	server_args_t* server_args = args;
     char* port = server_args->port;
     char* type = server_args->type;
 
@@ -25,37 +25,39 @@ int start_kernel_as_server(void *args)
     printf("Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
-        int cliente_socket = accept(server_socket, NULL, NULL);
+        int client_socket = accept(server_socket, NULL, NULL);
         printf("Nueva conexión en %s\n", type);
     }
 
     close(server_socket);
-    return NULL;
+    return 0;
+
 }
 
 
-void connect_kernel_memory(char *ip, char *port, int pid, int size) {
+void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* package){
     
-    int kernel_socket = create_conection(ip , port);
+    int memory_socket = create_conection(ip , port);
 
-    if (kernel_socket == -1) {
+    if (memory_socket == -1) {
        printf("No se pudo conectar a Memoria\n");
         return 1;
     }
     ID handshake = HANDSHAKE_KERNEL;
-    send(kernel_socket, &handshake, sizeof(ID), 0);
+    send(memory_socket, &handshake, sizeof(ID), 0);
     printf("Necesito saber si te puedo pasar un proceso\n");
-    
-    request_init_memory(kernel_socket, pid, size);
 
-    close(kernel_socket);
+    send_package(package, memory_socket);
+    close(memory_socket);
+
     return 0;
 }
 
-void request_init_memory(int memory_socket, int pid, int size){
+t_package * package_to_send(int pid, int size){
+    
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
-    add_to_package(package, &pid, sizeof(int));
-    add_to_package(package, &size, sizeof(int));
-    send_package(package, memory_socket);
-    delete_package(package);
+    add_to_package(package, &pid, size);   
+
+    return package;
 }
+

@@ -1,6 +1,6 @@
 #include "utilsCpu.h"
 
-extern char * ip_memoria_cpu;
+extern char * ip_memoria;
 extern char * puerto_memoria;
 extern char * ip_kernel;
 extern char * puerto_kernel_dispatch;

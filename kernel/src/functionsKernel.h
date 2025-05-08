@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <commons/config.h>
 #include <sys/socket.h>
-#include <commons/config.h>
 #include <utils/log.h>
 #include <netdb.h>
 #include <sys/types.h>
@@ -23,9 +22,9 @@ typedef struct {
 } server_args_t;
 
 void read_configs_kernel(t_config * config);
-int start_kernel_as_server(void *args);
+int start_kernel_as_server(server_args_t *args);
 int  connect_cpu_kernel(char *ip, char *port);
-void connect_kernel_memory(char *ip, char *port, int pid, int size);
+void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* package);
 int esperar_cliente(int socket_servidor);
-void request_init_memory(int memory_socket, int pid, int size);
+t_package * package_to_send(int pid, int size);
 

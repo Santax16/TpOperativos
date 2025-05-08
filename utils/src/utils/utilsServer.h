@@ -1,37 +1,55 @@
 #ifndef UTILS_H_
 #define UTILS_H_
 
-#include<stdio.h>
-#include<stdlib.h>
-#include<sys/socket.h>
-#include<unistd.h>
-#include<netdb.h>
-#include<commons/log.h>
-#include<commons/collections/list.h>
-#include<assert.h>
-#include<string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <signal.h>
 #include <commons/config.h>
+#include <commons/collections/list.h>
+#include <commons/string.h>    
+#include <commons/log.h>
+#include <sys/socket.h>
+#include <string.h>
+#include <unistd.h>
+#include <assert.h>
+#include <pthread.h>
+#include <netdb.h>
 
 #define PUERTO "4444"
+typedef struct
+{
+	message_type message_type;
+	op_code op_code;
+	t_buffer* buffer;
+} t_package;
 
 typedef enum
 {
-	MENSAJE,
-	PAQUETE
-}op_code1;
+	MESSAGE,
+	PACKAGE
+} message_type;
+
+typedef enum
+{
+	INIT_PROCESS,
+	INIT_OK,
+	INIT_FAIL,
+	SUSPEND_PROCESS,
+	FINALIZE_PROCESS
+} op_code;
+
+typedef struct
+{
+	int size;
+	void* stream;
+} t_buffer;
 
 extern t_log* logger;
 
-void read_configs_kernel(t_config * config);
-t_log* create_logger(char *path, char *process_name );
-int start_kernel_as_server(char * port);
-int start_memoria_as_server(void);
-int esperar_cliente(int socket_servidor);
-int recibir_operacion(int);
-void* recibir_buffer(int*, int);
-void recibir_mensaje(int);
-t_list* recibir_paquete(int);
-
-
+int receive_operation(int client_socket);
+void* receive_buffer(int* size, int client_socket);
+void receive_message(int client_socket);
+t_list* receive_package(int socket_cliente);
+t_package* deserialize_package(void* stream);
 
 #endif /* UTILS_H_ */

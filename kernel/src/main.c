@@ -1,6 +1,8 @@
 #include "main.h"
 
 int global_pid = 0;
+int process_size = 2452;
+char *pseudocode_file = "instructions.txt";
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -35,9 +37,6 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
     
-    char *pseudocode_file = argv[1];
-    int process_size = atoi(argv[2]);
-
     //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
@@ -56,16 +55,28 @@ int main(int argc, char *argv[]) {
     pthread_t dispatch_thread, interrupt_thread;
     pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
     pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
+    //Ejecuto los hilos
+    pthread_join(dispatch_thread, NULL);
+    pthread_join(interrupt_thread, NULL);
 
     //Conectamos el kernel a la memoria
+    create_process(pseudocode_file , process_size);
+    t_package *package = package_to_send(global_pid, process_size);
+
+    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size,package);
+
     global_pid++;
-    create_process(archivo_pseudocodigo, tamanio_proceso,global_pid); 
-    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size);
+
+    //connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size);
     
     // Esperamos el enter y comenzamos con la planificacion
     //wait_large_term_init(&large_term_semaphore);
     
-    return EXIT_SUCCESS;
+    //return EXIT_SUCCESS;
 
+    free(dispatch_args);
+    free(interrupt_args);
+    config_destroy(config);
+    
 }
 

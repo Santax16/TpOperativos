@@ -1,6 +1,6 @@
 #include "main.h"
 
-char * ip_memoria_cpu;
+char * ip_memoria;
 char * puerto_memoria;
 char * ip_kernel;
 char * puerto_kernel_dispatch;
