@@ -81,7 +81,7 @@ t_package* deserialize_package(void* stream) {
     return package;
 }
 
-/*
+/* ESTA ERA LA OPCION INICIAL
 bool deserialize_INIT_PROCESS(void* stream, int socket_kernel) {
     t_package* paquete = deserializar_paquete(stream);
 
@@ -105,4 +105,27 @@ bool deserialize_INIT_PROCESS(void* stream, int socket_kernel) {
     eliminar_paquete(paquete);
     return puedo_inicializar;
 }
+*/
+
+
+/* ESTA SERIA LA ADAPTACION QUE ME RECOMENDO 
+bool handle_INIT_PROCESS(t_package* paquete, int socket_kernel) {
+    if (paquete->op_code != INIT_PROCESO) {
+        printf("⚠️  No se recibió un INIT_PROCESO. Código: %d\n", paquete->op_code);
+        return false;
+    }
+
+    int pid, tamanio;
+    memcpy(&pid, paquete->buffer->stream, sizeof(int));
+    memcpy(&tamanio, paquete->buffer->stream + sizeof(int), sizeof(int));
+
+    printf("📥 Memoria recibió INIT_PROCESO - PID=%d, Tamaño=%d\n", pid, tamanio);
+
+    // TODO: reemplazar con validación real de disponibilidad de memoria
+    bool puedo_inicializar = true;
+
+    responder_a_kernel(socket_kernel, puedo_inicializar);
+    return puedo_inicializar;
+}
+
 */

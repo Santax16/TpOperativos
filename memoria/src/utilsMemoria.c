@@ -96,12 +96,26 @@ t_package *receive_package_kernel(int client_socket)
     package->buffer = malloc(sizeof(t_buffer));
 
     recv(client_socket, &(package->op_code), sizeof(op_code), 0);
-
     recv(client_socket, &(package->buffer->size), sizeof(int), 0);
 
     package->buffer->stream = malloc(package->buffer->size);
     recv(client_socket, package->buffer->stream, package->buffer->size, 0);
  
-        return deserialize_package(package);
+    return deserialize_package(package);
 }
 
+/* ME RECOMENDÓ QUE LA CAMBIE ACA UN POQUITO
+t_package* receive_package_kernel(int client_socket) {
+    t_package* package = malloc(sizeof(t_package));
+    package->buffer = malloc(sizeof(t_buffer));
+
+    recv(client_socket, &(package->op_code), sizeof(op_code), 0);
+    recv(client_socket, &(package->buffer->size), sizeof(int), 0);
+
+    package->buffer->stream = malloc(package->buffer->size);
+    recv(client_socket, package->buffer->stream, package->buffer->size, 0);
+
+    return package;
+}
+
+*/
