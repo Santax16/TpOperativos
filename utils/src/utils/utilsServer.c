@@ -80,3 +80,29 @@ t_package* deserialize_package(void* stream) {
 
     return package;
 }
+
+/*
+bool deserialize_INIT_PROCESS(void* stream, int socket_kernel) {
+    t_package* paquete = deserializar_paquete(stream);
+
+    if (paquete->op_code != INIT_PROCESO) {
+        printf("⚠️  No se recibió un INIT_PROCESO.\n");
+        eliminar_paquete(paquete);
+        return false;
+    }
+
+    int pid, tamanio;
+    memcpy(&pid, paquete->buffer->stream, sizeof(int));
+    memcpy(&tamanio, paquete->buffer->stream + sizeof(int), sizeof(int));
+
+    printf("📦 Memoria recibió INIT_PROCESO - PID=%d, Tamaño=%d\n", pid, tamanio);
+
+    // Acá va tu lógica real: ¿hay suficiente espacio?
+    bool puedo_inicializar = true; // placeholder
+
+    responder_a_kernel(socket_kernel, puedo_inicializar);
+
+    eliminar_paquete(paquete);
+    return puedo_inicializar;
+}
+*/
