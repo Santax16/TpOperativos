@@ -23,11 +23,22 @@ typedef struct {
     int programcounter;
 }pcb_t;
 
-void execute_cycle(pcb_t* pcb, char ** instructions);
+// Estructura para almacenar una instrucción parseada
+typedef struct {
+    char* name;
+    char** parameters;
+    int cant_parameters;
+} t_instruction; 
 
-void read_configs_cpu (t_config * config);
+// Funciones de conexión
+void read_configs_cpu(t_config * config);
 void connect_cpu_memory(char *ip, char *port);
-void connect_dispatch_kernel(char *ip_kernel, char *dispatch_port);
-void connect_interrupt_kernel(char *ip_kernel, char *interrupt_port);
+void connect_dispatch_kernel(char *ip_kernel, char *dispatch_port, char* identifier);
+void connect_interrupt_kernel(char *ip_kernel, char *interrupt_port, char* identifier);
+
+// Funciones de interpretación y ejecución
+t_instruction* parse_instruction(char* instruccion);
+void execute_instruction(t_instruction* instruccion, pcb_t* pcb);
+void execute_cycle(pcb_t* pcb, char** instructions);
 
 #endif
