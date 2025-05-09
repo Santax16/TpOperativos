@@ -35,6 +35,53 @@ int main(int argc, char *argv[]) {
 
     log_info(logger, "Esperando peticiones del Kernel...");
 
+    while (1) {
+        int cod_op;
+        if (recv(socket_kernel, &cod_op, sizeof(int), 0) <= 0) {
+            log_error(logger, "Se desconectó el Kernel o hubo un error");
+            break;
+        } //Espera que el kernel le mande un int que indica el tipo de mensaje
+
+        switch (cod_op) {
+            case 2:{
+                uint32_t tiempo_io;
+                uint32_t pid;
+
+                //Recibo los datos Tiempo y Pid
+                if (recv(socket_kernel, &tiempo_io, sizeof(uint32_t), 0) <= 0 || recv(socket_kernel, &pid, sizeof(uint32_t), 0) <= 0){ //si alguna llamada recibe 0 o menos o hubo un error o el socket se cerro
+                    //recibe 4 bytes y los guarda en tiempo_io                        recibe 4 bytes pero del PID
+                    log_error(logger, "Error al recibir datos de IO");
+                    break; //si no se reciben correctamente salgo del switch
+                }
+
+                 // Log de inicio
+                log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_io);
+
+                // Simula el tiempo de IO
+                usleep(tiempo_io * 1000);  // Convertimos el tiempo a microsegundos
+
+                // Log de fin
+                log_info(logger, "## PID: %d - Fin de IO", pid);
+
+                // Enviar confirmación al Kernel
+                int confirmacion = 1;  // Esto es solo un ejemplo
+                send(socket_kernel, &confirmacion, sizeof(int), 0);
+
+                break;
+            }
+                
+        default:
+            log_warning(logger, "Código de operación desconocido: %d", cod_op);
+            break;
+        }
+    }
+
+    // Cerrar la conexión con el Kernel
+    close(socket_kernel);
+
+    // Liberar el logger
+    log_destroy(logger);
+
     log_destroy(logger);
     return 0;
 }
