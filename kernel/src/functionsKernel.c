@@ -1,10 +1,8 @@
 #include "functionsKernel.h"
 
-t_log* logger;
-
-int start_kernel_as_server(server_args_t *args)
+void *start_kernel_as_server(void *args)
 {
-	server_args_t* server_args = args;
+	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
     char* type = server_args->type;
 
@@ -34,7 +32,6 @@ int start_kernel_as_server(server_args_t *args)
 
 }
 
-
 void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* package){
     
     int memory_socket = create_conection(ip , port);
@@ -56,7 +53,8 @@ void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* p
 t_package * package_to_send(int pid, int size){
     
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
-    add_to_package(package, &pid, size);   
+    add_to_package(package, &pid, sizeof(int));
+    add_to_package(package, &size, sizeof(int));   
 
     return package;
 }

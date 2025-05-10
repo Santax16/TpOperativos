@@ -1,14 +1,14 @@
 #include "functionsKernel.h"
 
-extern char *ip_memoria;
-extern char *puerto_memoria;
-extern char *puerto_escucha_dispatch;
-extern char *puerto_escucha_interrupt;
-extern char *puerto_escucha_io;
-extern char *algoritmo_planificacion;
-extern char *algoritmo_cola_new;
-extern char *alfa;
-extern char *tiempo_suspension;
-extern char *log_level;
+char *ip_memoria;
+char *puerto_memoria;
+char *puerto_escucha_dispatch;
+char *puerto_escucha_interrupt;
+char *puerto_escucha_io;
+char *algoritmo_planificacion;
+char *algoritmo_cola_new;
+char *alfa;
+char *tiempo_suspension;
+char *log_level;
 
 extern sem_t large_term_semaphore;

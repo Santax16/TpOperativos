@@ -1,19 +1,7 @@
 #include "main.h"
 
 int global_pid = 0;
-int process_size = 2452;
-char *pseudocode_file = "instructions.txt";
 
-char *ip_memoria;
-char *puerto_memoria;
-char *puerto_escucha_dispatch;
-char *puerto_escucha_interrupt;
-char *puerto_escucha_io;
-char *algoritmo_planificacion;
-char *algoritmo_cola_new;
-char *alfa;
-char *tiempo_suspension;
-char *log_level;
 
 void read_configs_kernel(t_config * config){
 
@@ -32,11 +20,23 @@ void read_configs_kernel(t_config * config){
 
 int main(int argc, char *argv[]) {
 
-    if (argc < 0) {
+    printf("Cantidad de argumentos: %d\n", argc);
+for (int i = 0; i < argc; i++) {
+    printf("argv[%d] = %s\n", i, argv[i]);
+}
+
+    if (argc < 3) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
+
+    char * pseudocode_file = argv[1];
+    int process_size = atoi(argv[2]);
+    printf("Argumentos recibidos:\n");
+    printf("Archivo pseudocódigo: %s\n", pseudocode_file);
+    printf("Tamaño del proceso: %d\n", process_size);
+
+
     //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
@@ -50,6 +50,16 @@ int main(int argc, char *argv[]) {
     server_args_t *interrupt_args = malloc(sizeof(server_args_t));
     interrupt_args->port = puerto_escucha_interrupt;
     interrupt_args->type = "INTERRUPT";
+ 
+    start_queues();
+    start_semaphores();
+    create_process(pseudocode_file, process_size, global_pid);
+    printf("Proceso creado con exito");
+    t_package *package = package_to_send(global_pid, process_size);
+
+    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size,package);
+
+    global_pid++;
 
     //Creamos los hilos para levantar a la vez el dispatch y el interrupt
     pthread_t dispatch_thread, interrupt_thread;
@@ -60,14 +70,6 @@ int main(int argc, char *argv[]) {
     pthread_join(interrupt_thread, NULL);
 
     //Conectamos el kernel a la memoria
-    create_process(pseudocode_file , process_size);
-    t_package *package = package_to_send(global_pid, process_size);
-
-    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size,package);
-
-    global_pid++;
-
-    //connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size);
     
     // Esperamos el enter y comenzamos con la planificacion
     //wait_large_term_init(&large_term_semaphore);

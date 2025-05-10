@@ -1,14 +1,5 @@
 #include "utilsMemoria.h"
-/*
-void wait_request_kernel(){
 
-    printf("Esperando request de kernel\n");
-}
-
-void wait_request_cpu(){
-    printf("Esperando request de CPU\n");
-}
-*/
 
 int start_memoria_as_server(char *port)
 {
@@ -36,6 +27,9 @@ int start_memoria_as_server(char *port)
         ID code;
         recv(client_socket, &code, sizeof(ID), 0);
 
+        int* thread_socket = malloc(sizeof(int));
+        *thread_socket = client_socket;
+
         switch (code)
         {
         case HANDSHAKE_IO:
@@ -44,9 +38,9 @@ int start_memoria_as_server(char *port)
         case HANDSHAKE_CPU:
             printf("Se conectó CPU\n");
             // Creo hilos para recibir paquetes de CPU
-            // pthread_t threadsCPU;
-            // pthread_create(&threads, NULL, , NULL);
-            // pthread_detach(threadsCPU);
+            pthread_t threadsCPU;
+            pthread_create(&threads, NULL, wait_request_cpu, thread_socket);
+            pthread_detach(threadsCPU);
             break;
         // case HANDSHAKE_CONSOLA:
         //    printf("Se conectó Consola\n");
@@ -56,7 +50,7 @@ int start_memoria_as_server(char *port)
             printf("Se conectó KERNEL, podes enviar procesos\n");
             // Creo los hilos para recibir paquetes de Kernel
             pthread_t threadsKernel;
-            pthread_create(&threads, NULL, receive_package_kernel, NULL);
+            pthread_create(&threadsKernel, NULL, wait_request_kernel, thread_socket);
             pthread_detach(threadsKernel);
 
             /*t_package* package = receive_package(client_socket);
@@ -104,18 +98,15 @@ t_package *receive_package_kernel(int client_socket)
     return deserialize_package(package);
 }
 
-/* ME RECOMENDÓ QUE LA CAMBIE ACA UN POQUITO
-t_package* receive_package_kernel(int client_socket) {
-    t_package* package = malloc(sizeof(t_package));
-    package->buffer = malloc(sizeof(t_buffer));
+//Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 
-    recv(client_socket, &(package->op_code), sizeof(op_code), 0);
-    recv(client_socket, &(package->buffer->size), sizeof(int), 0);
 
-    package->buffer->stream = malloc(package->buffer->size);
-    recv(client_socket, package->buffer->stream, package->buffer->size, 0);
 
-    return package;
+void wait_request_kernel(t_package *package){
+
+    printf("Esperando request de kernel\n");
 }
 
-*/
+void wait_request_cpu(){
+    printf("Esperando request de CPU\n");
+}

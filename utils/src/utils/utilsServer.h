@@ -16,18 +16,6 @@
 #include <netdb.h>
 
 #define PUERTO "4444"
-typedef struct
-{
-	message_type message_type;
-	op_code op_code;
-	t_buffer* buffer;
-} t_package;
-
-typedef enum
-{
-	MESSAGE,
-	PACKAGE
-} message_type;
 
 typedef enum
 {
@@ -44,7 +32,19 @@ typedef struct
 	void* stream;
 } t_buffer;
 
-extern t_log* logger;
+typedef enum
+{
+	MESSAGE,
+	PACKAGE
+} message_type;
+
+typedef struct
+{
+	message_type message_type;
+	op_code op_code;
+	t_buffer* buffer;
+} t_package;
+
 
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);

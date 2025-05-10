@@ -1,6 +1,6 @@
 #include "utilsServer.h"
 
-t_log* logger;
+t_log* loggerUtils;
 
 int receive_operation(int client_socket)
 {
@@ -28,17 +28,17 @@ void receive_message(int client_socket)
 {
 	int size;
 	char* buffer = receive_buffer(&size, client_socket);
-	log_info(logger, "Me llego el mensaje %s", buffer);
+	log_info(loggerUtils, "Me llego el mensaje %s", buffer);
 	free(buffer);
 }
 
-t_list* receive_package(int socket_cliente)
+t_list* receive_package(int client_socket)
 {
 	int size;
 	int displacement = 0;
 	void * buffer;
 	t_list* values = list_create();
-	int size1
+	int size1;
 
 	buffer = receive_buffer(&size, client_socket);
 	while(displacement < size)
@@ -73,59 +73,10 @@ t_package* deserialize_package(void* stream) {
         package->buffer = malloc(sizeof(t_buffer));
         package->buffer->size = buffer_size;
         package->buffer->stream = malloc(buffer_size);
-        memcpy(paquete->buffer->stream, stream + offset, buffer_size);
+        memcpy(package->buffer->stream, stream + offset, buffer_size);
     } else {
         package->buffer = NULL;
     }
 
     return package;
 }
-
-/* ESTA ERA LA OPCION INICIAL
-bool deserialize_INIT_PROCESS(void* stream, int socket_kernel) {
-    t_package* paquete = deserializar_paquete(stream);
-
-    if (paquete->op_code != INIT_PROCESO) {
-        printf("⚠️  No se recibió un INIT_PROCESO.\n");
-        eliminar_paquete(paquete);
-        return false;
-    }
-
-    int pid, tamanio;
-    memcpy(&pid, paquete->buffer->stream, sizeof(int));
-    memcpy(&tamanio, paquete->buffer->stream + sizeof(int), sizeof(int));
-
-    printf("📦 Memoria recibió INIT_PROCESO - PID=%d, Tamaño=%d\n", pid, tamanio);
-
-    // Acá va tu lógica real: ¿hay suficiente espacio?
-    bool puedo_inicializar = true; // placeholder
-
-    responder_a_kernel(socket_kernel, puedo_inicializar);
-
-    eliminar_paquete(paquete);
-    return puedo_inicializar;
-}
-*/
-
-
-/* ESTA SERIA LA ADAPTACION QUE ME RECOMENDO 
-bool handle_INIT_PROCESS(t_package* paquete, int socket_kernel) {
-    if (paquete->op_code != INIT_PROCESO) {
-        printf("⚠️  No se recibió un INIT_PROCESO. Código: %d\n", paquete->op_code);
-        return false;
-    }
-
-    int pid, tamanio;
-    memcpy(&pid, paquete->buffer->stream, sizeof(int));
-    memcpy(&tamanio, paquete->buffer->stream + sizeof(int), sizeof(int));
-
-    printf("📥 Memoria recibió INIT_PROCESO - PID=%d, Tamaño=%d\n", pid, tamanio);
-
-    // TODO: reemplazar con validación real de disponibilidad de memoria
-    bool puedo_inicializar = true;
-
-    responder_a_kernel(socket_kernel, puedo_inicializar);
-    return puedo_inicializar;
-}
-
-*/

@@ -1,7 +1,6 @@
 #include <utilsKernel/planificacion.h>
 
 t_log * logger1;
-int num_pid = 0;
 
 //Semaforos 
 sem_t large_term_semaphore;
@@ -70,8 +69,11 @@ t_PCB *createPCB (int pid){
 }
 
 //Leemos el archivo de pseudocodigo y lo guardamos en una lista
-t_list* read_instructions(const char* file) {
-    FILE* f = fopen(file, "r");
+t_list* read_instructions(char* pseudocode_file) {
+    
+    printf("DEBUG: Archivo recibido en create_process: %s\n", pseudocode_file);
+    
+    FILE* f = fopen(pseudocode_file, "r");
     if (f == NULL) {
         printf("Error al abrir el archivo de pseudocódigo");
         return NULL;
@@ -80,8 +82,6 @@ t_list* read_instructions(const char* file) {
     char* line = NULL;
     long length = 0;
 
-   
-   // Preguntar a los ayudantes como podriamos hacerlo sin chatgpt
     while (getline(&line, &length, f) != -1) {
         line[strcspn(line, "\r\n")] = '\0';
         list_add(instructions, strdup(line));
@@ -93,13 +93,21 @@ t_list* read_instructions(const char* file) {
 }
 
 //Creacion de un proceso
-void create_process(char *pseudocode_file, int process_size){
+void create_process(char *pseudocode_file, int process_size, int num_pid){
     
+    printf("DEBUG: Archivo recibido en create_process: %s\n", pseudocode_file);
+    FILE *file = pseudocode_file;
+
+    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    log_info(logger1," Prueba Archivo recibido: %s", file);
     log_info(logger1, "(%d) Se crea el proceso - Estado: NEW", num_pid);
     t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = read_instructions(pseudocode_file);
+    log_info(logger1, "(%d) Paso el primer checkpoint", num_pid);
+    newPCB->instructions = read_instructions(file);
+    log_info(logger1, "(%d) Paso el segundo checkpoint", num_pid);
     newPCB->size = process_size;
     list_add(new_queue, newPCB);
+    log_info(logger1, "(%d) Paso el tercer checkpoint", num_pid);
     
     // 1.Crear PCB
     // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
