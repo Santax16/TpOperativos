@@ -35,6 +35,13 @@ typedef struct
 	void* stream;
 } t_buffer;
 
+typedef struct{
+
+int size;
+int PID;
+
+}t_buffer_init_process;
+
 typedef struct
 {
 	message_type message_type;
@@ -45,7 +52,6 @@ typedef struct
 
 t_config *iniciar_config(char *path);
 t_log* create_logger(char *path, char *process_name );
-void *serialize_package(t_package *package, int bytes);
 int create_conection(char* ip, char* port);
 void create_buffer(t_package* package);
 t_package* create_package(message_type message_type, op_code op_code);

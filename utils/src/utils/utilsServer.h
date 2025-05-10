@@ -45,6 +45,11 @@ typedef struct
 	t_buffer* buffer;
 } t_package;
 
+typedef struct
+{
+	int PID
+	int size;
+} t_buffer_init_process;
 
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);

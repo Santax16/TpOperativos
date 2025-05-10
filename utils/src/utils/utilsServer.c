@@ -53,30 +53,3 @@ t_list* receive_package(int client_socket)
 	free(buffer);
 	return values;
 }
-
-//Funcion para deserializar el paquete [ message_type ][ op_code ][ buffer_size ][ buffer_stream ]
-t_package* deserialize_package(void* stream) {
-    t_package* package = malloc(sizeof(t_package));
-    int offset = 0;
-
-    memcpy(&(package->message_type), stream + offset, sizeof(message_type));
-    offset += sizeof(message_type);
-
-    memcpy(&(package->op_code), stream + offset, sizeof(op_code));
-    offset += sizeof(op_code);
-
-    int buffer_size;
-    memcpy(&buffer_size, stream + offset, sizeof(int));
-    offset += sizeof(int);
-
-    if (package->message_type == PACKAGE && buffer_size > 0) {
-        package->buffer = malloc(sizeof(t_buffer));
-        package->buffer->size = buffer_size;
-        package->buffer->stream = malloc(buffer_size);
-        memcpy(package->buffer->stream, stream + offset, buffer_size);
-    } else {
-        package->buffer = NULL;
-    }
-
-    return package;
-}

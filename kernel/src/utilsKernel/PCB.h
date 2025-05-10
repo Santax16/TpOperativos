@@ -34,11 +34,4 @@ typedef struct {
     t_temporal *cronometro;
 }t_PCB;
 
-typedef struct {
-
-int PID;
-int size;
-
-}t_packet;
-
 #endif /* PCB_H */
