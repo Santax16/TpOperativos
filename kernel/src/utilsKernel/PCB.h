@@ -18,7 +18,7 @@ typedef enum {
     SUSP_READY,
     SUSP_BLOCK,
     EXIT
-}t_status_process;
+} t_status_process;
 
 //Definicion de la estructura PCB
 typedef struct {

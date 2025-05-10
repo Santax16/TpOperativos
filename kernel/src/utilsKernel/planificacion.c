@@ -55,6 +55,7 @@ t_PCB *createPCB (int pid){
     newPCB->PID = pid;
     newPCB->PC = 0;
     newPCB->status = NEW;
+    newPCB->instructions = NULL;
     
     // Inicializar las metricas de estado y tiempos
     for(int i = 0; i < ESTADO_CANTIDAD; i++){
@@ -106,6 +107,7 @@ void create_process(char *pseudocode_file, int process_size, int num_pid){
     newPCB->instructions = read_instructions(file);
     log_info(logger1, "(%d) Paso el segundo checkpoint", num_pid);
     newPCB->size = process_size;
+    log_info(logger1, "(%d) El tamaño es", process_size);
     list_add(new_queue, newPCB);
     log_info(logger1, "(%d) Paso el tercer checkpoint", num_pid);
     
