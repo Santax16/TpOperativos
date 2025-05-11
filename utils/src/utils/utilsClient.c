@@ -64,24 +64,26 @@ t_package *create_package(message_type type, op_code op_code)
 	return package;
 }
 
+/*
 //Agregamos un valor al paquete
 void add_to_package(t_package *package, void *value, int size)
 {
 	if (package->message_type != PACKAGE || package->buffer == NULL)
 		return;
 	
-	package->buffer->stream = realloc(package->buffer->stream, package->buffer->size + size);
-	memcpy(package->buffer->stream + package->buffer->size , value, size);
-	package->buffer->size += size;
+	package->buffer = realloc(package->buffer, package->buffer_size + size);
+	memcpy(package->buffer + package->buffer_size , value, size);
+	package->buffer_size += size;
 }
+*/
 
 //Enviamos el paquete
 void send_package(t_package *package, int client_socket)
 {
-	int bytes;
-	void *to_send = serialize_package(package, &bytes);
-	send(client_socket, to_send, bytes, 0);
+	void *to_send = serialize_package(package);
+	send(client_socket, to_send, package->buffer_size + sizeof(int) * 3, 0);
 	free(to_send);
+	delete_package(package);
 }
 
 //Eliminamos el paquete
@@ -89,7 +91,6 @@ void delete_package(t_package *package)
 {
 	if(package->message_type == PACKAGE && package->buffer != NULL)
 	{
-		free(package->buffer->stream);
 		free(package->buffer);
 	}
 	free(package);

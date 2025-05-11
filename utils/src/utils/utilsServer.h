@@ -6,7 +6,8 @@
 #include <signal.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
-#include <commons/string.h>    
+#include <commons/string.h>  
+#include <commons/memory.h>  
 #include <commons/log.h>
 #include <sys/socket.h>
 #include <string.h>
@@ -14,43 +15,14 @@
 #include <assert.h>
 #include <pthread.h>
 #include <netdb.h>
+#include "serializacion.h"
 
 #define PUERTO "4444"
-
-typedef enum
-{
-	INIT_PROCESS,
-	INIT_OK,
-	INIT_FAIL,
-	SUSPEND_PROCESS,
-	FINALIZE_PROCESS
-} op_code;
-
-
-typedef enum
-{
-	MESSAGE,
-	PACKAGE
-} message_type;
-
-typedef struct
-{
-	message_type message_type;
-	op_code op_code;
-	void* buffer;
-	int buffer_size
-} t_package;
-
-typedef struct
-{
-	int PID
-	int size;
-} t_buffer_init_process;
 
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);
 void receive_message(int client_socket);
 t_list* receive_package(int socket_cliente);
-t_package* deserialize_package(void* stream);
+t_package *receive_package(int socket);
 
 #endif /* UTILS_H_ */

@@ -45,7 +45,7 @@ int start_memoria_as_server(char *port)
         //    printf("Se conectó Consola\n");
         //   break;
         case HANDSHAKE_KERNEL:
-
+            //log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client_socket);
             printf("Se conectó KERNEL, podes enviar procesos\n");
             // Creo los hilos para recibir paquetes de Kernel
             pthread_t threadsKernel;
@@ -67,10 +67,11 @@ int start_memoria_as_server(char *port)
             delete_package(package);
             */
             break;
-
+        /*
         case HANDSHAKE_MEMORIA:
             printf("Se conectó MEMORIA\n");
             break;
+        */
         default:
             printf("Código desconocido\n");
         }
@@ -79,24 +80,6 @@ int start_memoria_as_server(char *port)
     // log_destroy(logger);
     close(server_socket);
     return 0;
-}
-
-t_package *receive_package_kernel(int client_socket)
-{
-    t_package *package = malloc(sizeof(t_package));
-    package->buffer = malloc(sizeof(t_buffer));
-
-    recv(client_socket, &(package->op_code), sizeof(op_code), 0);
-    recv(client_socket, &(package->buffer->size), sizeof(int), 0);
-
-    package->buffer->stream = malloc(package->buffer->size);
-    recv(client_socket, package->buffer->stream, package->buffer->size, 0);
-    
-
-    package = deserialize_package(package->buffer->stream);
-    read_init_package_kernel(package);
-
-    return package;
 }
 
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
@@ -109,9 +92,9 @@ printf("Recibido paquete de KERNEL - OpCode: %d\n", package->op_code);
     int pid;
     int size;
 
-    memcpy(&pid, package->buffer->stream + offset, sizeof(int));
+    memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
     offset += sizeof(int);
-    memcpy(&size, package->buffer->stream + offset, sizeof(int));
+    memcpy(&size, package->buffer + offset, sizeof(package->buffer));
 
     printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
     }

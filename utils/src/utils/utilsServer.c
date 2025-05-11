@@ -53,3 +53,15 @@ t_list* receive_package(int client_socket)
 	free(buffer);
 	return values;
 }
+
+t_package *receive_package(int socket)
+{
+  t_package* package = malloc(sizeof(t_package));
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+  recv(socket, &(package->size_buffer), sizeof(int), MSG_WAITALL);
+  package->buffer = malloc(size_buffer);
+  recv(socket, &(package->buffer), size_buffer, MSG_WAITALL); // hace que espere activamente
+
+  return package;
+}
