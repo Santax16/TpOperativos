@@ -43,6 +43,7 @@ void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* p
     }
     ID handshake = HANDSHAKE_KERNEL;
     send(memory_socket, &handshake, sizeof(ID), 0);
+    recv(memory_socket, &handshake, sizeof(ID), 0);
     printf("Toma memoria, te paso un proceso\n");
     send_package(package, memory_socket);
     close(memory_socket);
@@ -50,17 +51,19 @@ void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* p
     return 0;
 }
 
-void* package_to_send(int pid, int size){
+void* init_package_to_send(int pid, int size){
     
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
+    
     t_buffer_init_process * buffer = malloc(sizeof(t_buffer_init_process));
     buffer->PID = pid;
     buffer->size = size;
+    
     int size_buffer;
     package->buffer = serialize_buffer_init_process(buffer, &size_buffer);
-    package->buffer->size = size_buffer;
+    package->buffer_size = size_buffer;
 
-    return serialize_package(t_buffer_init_process *package->buffer, int *packet->buffer->size);
+    return serialize_package(package);
 
 }
 

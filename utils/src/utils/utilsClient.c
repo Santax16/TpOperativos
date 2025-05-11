@@ -45,9 +45,8 @@ int create_conection(char* ip, char* port) {
 //Creamos el buffer y lo inicializamos
 void create_buffer(t_package *package)
 {
-	package->buffer = malloc(sizeof(t_buffer));
-	package->buffer->size = 0;
-	package->buffer->stream = NULL;
+	package->buffer = malloc(sizeof(void*));
+	package->buffer_size = 0;
 }
 
 //Creamos el paquete y lo inicializamos

@@ -26,11 +26,6 @@ typedef enum
 	FINALIZE_PROCESS
 } op_code;
 
-typedef struct
-{
-	int size;
-	void* stream;
-} t_buffer;
 
 typedef enum
 {
@@ -42,7 +37,8 @@ typedef struct
 {
 	message_type message_type;
 	op_code op_code;
-	t_buffer* buffer;
+	void* buffer;
+	int buffer_size
 } t_package;
 
 typedef struct

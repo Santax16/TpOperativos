@@ -6,10 +6,6 @@
 #include <netinet/in.h>
 #include "utilsMemoria.h"
 
-t_config* configMemoria;
-t_log* loggerMemoria;
-
-
 char* puerto_escucha;
 char* tam_memoria;
 char* tam_pagina;

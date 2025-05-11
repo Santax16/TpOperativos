@@ -6,7 +6,9 @@
 #include <netdb.h>
 #include <sys/types.h>
 #include <utilsKernel/PCB.h>
+#include <utils/utilsClient.h>
 #include <utils/serializacion.h>
+
 
 extern sem_t large_term_semaphore;
 
@@ -29,5 +31,5 @@ void read_configs_kernel(t_config * config);
 void *start_kernel_as_server(void *args);
 int connect_cpu_kernel(char *ip, char *port);
 void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* package);
-void * package_to_send(int pid, int size);
+void * init_package_to_send(int pid, int size);
 

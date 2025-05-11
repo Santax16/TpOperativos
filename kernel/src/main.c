@@ -49,9 +49,9 @@ int main(int argc, char *argv[]) {
     
     log_info(logger1, "Creando el proceso %d con el pseudocodigo %s y tamanio %d", global_pid, pseudocode_file, process_size);
     
-    t_package *package = package_to_send(global_pid, process_size);
+    void *package = init_package_to_send(global_pid, process_size);
 
-    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size,package);
+    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size, package);
 
     global_pid++;
 /*
