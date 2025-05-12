@@ -6,7 +6,7 @@ t_instruction* parse_instruction(char* instruction) {
     
     // Separar la instrucción en tokens
     char* token = strtok(instruction, " ");
-    parsed_instruction1->name = strdup(token); // reserva memoria para una cadena y copia el contenido de la cadena a esa nueva memoria
+    parsed_instruction->name = strdup(token); // reserva memoria para una cadena y copia el contenido de la cadena a esa nueva memoria
     // Si no perdemos el token cuando strtok modifique la cadena
     
     // Contar y guardar los parámetros
