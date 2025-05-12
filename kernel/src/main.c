@@ -1,6 +1,7 @@
 #include "main.h"
 
 int global_pid = 0;
+extern t_log * logger1;
 
 
 void read_configs_kernel(t_config * config){
@@ -20,11 +21,6 @@ void read_configs_kernel(t_config * config){
 
 int main(int argc, char *argv[]) {
 
-    printf("Cantidad de argumentos: %d\n", argc);
-for (int i = 0; i < argc; i++) {
-    printf("argv[%d] = %s\n", i, argv[i]);
-}
-
     if (argc < 3) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
@@ -32,10 +28,6 @@ for (int i = 0; i < argc; i++) {
 
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
-    printf("Argumentos recibidos:\n");
-    printf("Archivo pseudocódigo: %s\n", pseudocode_file);
-    printf("Tamaño del proceso: %d\n", process_size);
-
 
     //Conexiones del Kernel a los otros modulos
     t_config *config = config_create("kernel.config");
@@ -54,13 +46,15 @@ for (int i = 0; i < argc; i++) {
     start_queues();
     start_semaphores();
     create_process(pseudocode_file, process_size, global_pid);
-    printf("Proceso creado con exito");
-    t_package *package = package_to_send(global_pid, process_size);
+    
+    log_info(logger1, "Creando el proceso %d con el pseudocodigo %s y tamanio %d", global_pid, pseudocode_file, process_size);
+    
+    t_package *package = init_package_to_send(global_pid, process_size);
 
-    connect_kernel_memory(ip_memoria, puerto_memoria, global_pid, process_size,package);
+    connect_kernel_memory(ip_memoria, puerto_memoria, package);
 
     global_pid++;
-
+/*
     //Creamos los hilos para levantar a la vez el dispatch y el interrupt
     pthread_t dispatch_thread, interrupt_thread;
     pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
@@ -79,6 +73,6 @@ for (int i = 0; i < argc; i++) {
     free(dispatch_args);
     free(interrupt_args);
     config_destroy(config);
-    
+    */
 }
 

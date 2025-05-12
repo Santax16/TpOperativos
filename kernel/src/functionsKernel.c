@@ -32,7 +32,7 @@ void *start_kernel_as_server(void *args)
 
 }
 
-void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* package){
+void connect_kernel_memory(char *ip, char *port, t_package* package){
     
     int memory_socket = create_conection(ip , port);
 
@@ -42,20 +42,27 @@ void connect_kernel_memory(char *ip, char *port, int pid, int size, t_package* p
     }
     ID handshake = HANDSHAKE_KERNEL;
     send(memory_socket, &handshake, sizeof(ID), 0);
-    printf("Necesito saber si te puedo pasar un proceso\n");
-
+    recv(memory_socket, &handshake, sizeof(ID), 0);
+    printf("Toma memoria, te paso un proceso\n");
     send_package(package, memory_socket);
     close(memory_socket);
 
     return 0;
 }
 
-t_package * package_to_send(int pid, int size){
+t_package* init_package_to_send(int pid, int size){
     
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
-    add_to_package(package, &pid, sizeof(int));
-    add_to_package(package, &size, sizeof(int));   
+    
+    t_buffer_init_process * buffer = malloc(sizeof(t_buffer_init_process));
+    buffer->PID = pid;
+    buffer->size = size;
+    
+    int size_buffer;
+    package->buffer = serialize_buffer_init_process(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
 
     return package;
+
 }
 

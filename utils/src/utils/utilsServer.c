@@ -54,29 +54,14 @@ t_list* receive_package(int client_socket)
 	return values;
 }
 
-//Funcion para deserializar el paquete [ message_type ][ op_code ][ buffer_size ][ buffer_stream ]
-t_package* deserialize_package(void* stream) {
-    t_package* package = malloc(sizeof(t_package));
-    int offset = 0;
+t_package *receive_package(int socket)
+{
+  t_package* package = malloc(sizeof(t_package));
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+  recv(socket, &(package->size_buffer), sizeof(int), MSG_WAITALL);
+  package->buffer = malloc(size_buffer);
+  recv(socket, &(package->buffer), size_buffer, MSG_WAITALL); // hace que espere activamente
 
-    memcpy(&(package->message_type), stream + offset, sizeof(message_type));
-    offset += sizeof(message_type);
-
-    memcpy(&(package->op_code), stream + offset, sizeof(op_code));
-    offset += sizeof(op_code);
-
-    int buffer_size;
-    memcpy(&buffer_size, stream + offset, sizeof(int));
-    offset += sizeof(int);
-
-    if (package->message_type == PACKAGE && buffer_size > 0) {
-        package->buffer = malloc(sizeof(t_buffer));
-        package->buffer->size = buffer_size;
-        package->buffer->stream = malloc(buffer_size);
-        memcpy(package->buffer->stream, stream + offset, buffer_size);
-    } else {
-        package->buffer = NULL;
-    }
-
-    return package;
+  return package;
 }

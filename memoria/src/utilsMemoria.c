@@ -1,6 +1,5 @@
 #include "utilsMemoria.h"
 
-
 int start_memoria_as_server(char *port)
 {
     int err;
@@ -38,24 +37,22 @@ int start_memoria_as_server(char *port)
         case HANDSHAKE_CPU:
             printf("Se conectó CPU\n");
             // Creo hilos para recibir paquetes de CPU
-            pthread_t threadsCPU;
-            pthread_create(&threads, NULL, wait_request_cpu, thread_socket);
-            pthread_detach(threadsCPU);
+            //pthread_t threadsCPU;
+            //pthread_create(&threads, NULL, wait_request_cpu, thread_socket);
+            //pthread_detach(threadsCPU);
             break;
         // case HANDSHAKE_CONSOLA:
         //    printf("Se conectó Consola\n");
         //   break;
         case HANDSHAKE_KERNEL:
-
+            //log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client_socket);
             printf("Se conectó KERNEL, podes enviar procesos\n");
             // Creo los hilos para recibir paquetes de Kernel
             pthread_t threadsKernel;
-            pthread_create(&threadsKernel, NULL, wait_request_kernel, thread_socket);
+            pthread_create(&threadsKernel, NULL, receive_package_kernel, thread_socket);
             pthread_detach(threadsKernel);
-
-            /*t_package* package = receive_package(client_socket);
-            printf("Recibido paquete de KERNEL - OpCode: %d\n", package->op_code);
-
+            
+/*
             if (package->op_code != INIT_PROCESS) {
                 int offset = 0;
                 int pid;
@@ -68,12 +65,13 @@ int start_memoria_as_server(char *port)
                 printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
             }
             delete_package(package);
-            break;
             */
-
+            break;
+        /*
         case HANDSHAKE_MEMORIA:
             printf("Se conectó MEMORIA\n");
             break;
+        */
         default:
             printf("Código desconocido\n");
         }
@@ -84,24 +82,25 @@ int start_memoria_as_server(char *port)
     return 0;
 }
 
-t_package *receive_package_kernel(int client_socket)
-{
-    t_package *package = malloc(sizeof(t_package));
-    package->buffer = malloc(sizeof(t_buffer));
+//Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
+//lee paquete 
+void read_init_package_kernel(t_package *package){
+printf("Recibido paquete de KERNEL - OpCode: %d\n", package->op_code);
 
-    recv(client_socket, &(package->op_code), sizeof(op_code), 0);
-    recv(client_socket, &(package->buffer->size), sizeof(int), 0);
+    if (package->op_code == INIT_PROCESS) {
+    int offset = 0;
+    int pid;
+    int size;
 
-    package->buffer->stream = malloc(package->buffer->size);
-    recv(client_socket, package->buffer->stream, package->buffer->size, 0);
- 
-    return deserialize_package(package);
+    memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
+    offset += sizeof(int);
+    memcpy(&size, package->buffer + offset, sizeof(package->buffer));
+
+    printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
+    }
 }
 
-//Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
-
-
-
+/*
 void wait_request_kernel(t_package *package){
 
     printf("Esperando request de kernel\n");
@@ -110,3 +109,4 @@ void wait_request_kernel(t_package *package){
 void wait_request_cpu(){
     printf("Esperando request de CPU\n");
 }
+*/

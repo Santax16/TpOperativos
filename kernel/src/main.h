@@ -1,4 +1,5 @@
 #include "functionsKernel.h"
+#include <utilsKernel/planificacion.h>
 
 char *ip_memoria;
 char *puerto_memoria;

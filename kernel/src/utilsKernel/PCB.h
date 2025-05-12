@@ -18,7 +18,7 @@ typedef enum {
     SUSP_READY,
     SUSP_BLOCK,
     EXIT
-}t_status_process;
+} t_status_process;
 
 //Definicion de la estructura PCB
 typedef struct {
@@ -33,12 +33,5 @@ typedef struct {
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *cronometro;
 }t_PCB;
-
-typedef struct {
-
-int PID;
-int size;
-
-}t_packet;
 
 #endif /* PCB_H */

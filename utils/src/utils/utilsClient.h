@@ -11,41 +11,15 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <semaphore.h>
 #include <pthread.h>
 #include <netdb.h>
-
-typedef enum
-{
-	MESSAGE,
-	PACKAGE
-} message_type;
-
-typedef enum
-{
-	INIT_PROCESS,
-	INIT_OK,
-	INIT_FAIL,
-	SUSPEND_PROCESS,
-	FINALIZE_PROCESS
-} op_code;
-
-typedef struct
-{
-	int size;
-	void* stream;
-} t_buffer;
-
-typedef struct
-{
-	message_type message_type;
-	op_code op_code;
-	t_buffer* buffer;
-} t_package;
+#include "serializacion.h"
 
 
 t_config *iniciar_config(char *path);
 t_log* create_logger(char *path, char *process_name );
-void *serialize_package(t_package *package, int bytes);
 int create_conection(char* ip, char* port);
 void create_buffer(t_package* package);
 t_package* create_package(message_type message_type, op_code op_code);
