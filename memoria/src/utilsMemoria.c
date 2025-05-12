@@ -47,7 +47,7 @@ int start_memoria_as_server(char *port)
         //   break;
         case HANDSHAKE_KERNEL:
             //log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client_socket);
-            printf("Se conectó KERNEL, podes enviar procesos\n");
+            printf("Se conectó KERNEL\n");
             // Creo los hilos para recibir paquetes de Kernel
             pthread_t threadsKernel;
             pthread_create(&threadsKernel, NULL, handle_package_memory, thread_socket);
@@ -114,7 +114,7 @@ void wait_request_cpu(){
 */
 
 void * handle_package_memory (int socket){
-
+  
   t_package *package = receive_package(socket);
   t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
   //read_init_package_kernel(package);
