@@ -6,7 +6,8 @@
 #include <string.h>
 #include <unistd.h>
 #include <utils/utilsClient.h>
-
+#include <stdbool.h>
+#include <limits.h>
 
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
