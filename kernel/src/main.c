@@ -1,6 +1,6 @@
 #include "main.h"
 
-int global_pid = 0;
+int global_pid = 1;
 extern t_log * logger1;
 
 
@@ -52,8 +52,8 @@ int main(int argc, char *argv[]) {
     t_package *package = init_package_to_send(global_pid, process_size);
 
     connect_kernel_memory(ip_memoria, puerto_memoria, package);
-
-    global_pid++;
+    
+    //global_pid++;
 /*
     //Creamos los hilos para levantar a la vez el dispatch y el interrupt
     pthread_t dispatch_thread, interrupt_thread;

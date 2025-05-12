@@ -50,7 +50,7 @@ void create_buffer(t_package *package)
 }
 
 //Creamos el paquete y lo inicializamos
-t_package *create_package(message_type type, op_code op_code)
+t_package *create_package(t_message_type type, t_op_code op_code)
 {
 	t_package *package = malloc(sizeof(t_package));
 	package->message_type = type;
@@ -80,8 +80,10 @@ void add_to_package(t_package *package, void *value, int size)
 //Enviamos el paquete
 void send_package(t_package *package, int client_socket)
 {
+	printf("Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
+
 	void *to_send = serialize_package(package);
-	send(client_socket, to_send, package->buffer_size + sizeof(int) * 3, 0);
+	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
 	free(to_send);
 	delete_package(package);
 }

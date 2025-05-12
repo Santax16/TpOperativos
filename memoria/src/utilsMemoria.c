@@ -22,6 +22,7 @@ int start_memoria_as_server(char *port)
 
     while (1)
     {
+        t_package *package;
         int client_socket = accept(server_socket, NULL, NULL);
         ID code;
         recv(client_socket, &code, sizeof(ID), 0);
@@ -49,7 +50,7 @@ int start_memoria_as_server(char *port)
             printf("Se conectó KERNEL, podes enviar procesos\n");
             // Creo los hilos para recibir paquetes de Kernel
             pthread_t threadsKernel;
-            pthread_create(&threadsKernel, NULL, receive_package_kernel, thread_socket);
+            pthread_create(&threadsKernel, NULL, handle_package_memory, thread_socket);
             pthread_detach(threadsKernel);
             
 /*
@@ -85,6 +86,7 @@ int start_memoria_as_server(char *port)
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 //lee paquete 
 void read_init_package_kernel(t_package *package){
+    
 printf("Recibido paquete de KERNEL - OpCode: %d\n", package->op_code);
 
     if (package->op_code == INIT_PROCESS) {
@@ -110,3 +112,18 @@ void wait_request_cpu(){
     printf("Esperando request de CPU\n");
 }
 */
+
+void * handle_package_memory (int socket){
+
+  t_package *package = receive_package(socket);
+  t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
+  //read_init_package_kernel(package);
+
+  printf("PID: %d - Tamaño: %d\n", datos->PID, datos->size);
+
+    free(package->buffer);
+    free(package);
+    close(socket);
+
+return NULL;
+}

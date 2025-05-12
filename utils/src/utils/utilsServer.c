@@ -32,36 +32,42 @@ void receive_message(int client_socket)
 	free(buffer);
 }
 
-t_list* receive_package(int client_socket)
-{
-	int size;
-	int displacement = 0;
-	void * buffer;
-	t_list* values = list_create();
-	int size1;
-
-	buffer = receive_buffer(&size, client_socket);
-	while(displacement < size)
-	{
-		memcpy(&size1, buffer + displacement, sizeof(int));
-		displacement+=sizeof(int);
-		char* value = malloc(size1);
-		memcpy(value, buffer+displacement, size1);
-		displacement+=size1;
-		list_add(values, value);
-	}
-	free(buffer);
-	return values;
-}
-
 t_package *receive_package(int socket)
-{
+{ 
   t_package* package = malloc(sizeof(t_package));
+
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+  printf("Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
+
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
-  recv(socket, &(package->size_buffer), sizeof(int), MSG_WAITALL);
-  package->buffer = malloc(size_buffer);
-  recv(socket, &(package->buffer), size_buffer, MSG_WAITALL); // hace que espere activamente
+  recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
+
+  package->buffer = malloc(package->buffer_size);
+  //recv(socket, &(package->buffer), package->buffer_size, MSG_WAITALL); // CON &
+  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL); // SIN &
 
   return package;
 }
+
+
+
+
+
+/*
+t_package *receive_package(int socket)
+{
+  t_package* package = malloc(sizeof(t_package));
+
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+  printf("Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
+
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+  recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
+
+  package->buffer = malloc(package->buffer_size);
+  //recv(socket, &(package->buffer), package->buffer_size, MSG_WAITALL); // CON &
+  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL); // SIN &
+
+  return package;
+}
+*/

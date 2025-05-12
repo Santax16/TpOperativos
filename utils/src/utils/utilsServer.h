@@ -22,7 +22,6 @@
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);
 void receive_message(int client_socket);
-t_list* receive_package(int socket_cliente);
 t_package *receive_package(int socket);
 
 #endif /* UTILS_H_ */

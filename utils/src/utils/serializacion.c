@@ -1,6 +1,6 @@
 #include "serializacion.h"
 
-// [MSG_TYPE][OP_CODE][BUFFER_SIZE][BUFFER]
+//[MSG_TYPE][OP_CODE][BUFFER_SIZE][BUFFER]
 void *serialize_package(t_package *package) 
 {
     // Serializas el paquete completo
@@ -18,8 +18,6 @@ void *serialize_package(t_package *package)
     offset += sizeof(package->buffer_size);
 
     memcpy(serialized_package + offset, package->buffer, package->buffer_size);
-
-    //free(package->buffer);
 
     return serialized_package;
 }
