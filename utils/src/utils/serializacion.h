@@ -25,6 +25,7 @@ typedef enum
 	SUSPEND_PROCESS,
 	FINALIZE_PROCESS
 } t_op_code;
+
 typedef struct{
 	int size;
 	int PID;

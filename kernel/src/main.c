@@ -1,4 +1,32 @@
-#include "main.h"
+#include "global.h"
+#include <utilsKernel/planificacion.h>
+
+
+char *ip_memoria;
+char *puerto_memoria;
+char *puerto_escucha_dispatch;
+char *puerto_escucha_interrupt;
+char *puerto_escucha_io;
+char *algoritmo_planificacion;
+char *algoritmo_cola_new;
+char *alfa;
+char *tiempo_suspension;
+char *log_level;
+
+void read_configs_kernel(t_config * config){
+
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    algoritmo_planificacion = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
+    algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
+    alfa = config_get_string_value(config, "ALFA");
+    tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
+    log_level = config_get_string_value(config,"LOG_LEVEL");
+
+}
 
 int global_pid = 1;
 extern t_log * logger1;
@@ -19,30 +47,19 @@ int main(int argc, char *argv[]) {
 
     start_queues();
     start_semaphores();
-    t_PCB *newProcess = create_process(pseudocode_file, process_size, global_pid);
     
-    log_info(logger1, "Creando el proceso %d con el pseudocodigo %s y tamanio %d", global_pid, pseudocode_file, process_size);
+    wait_large_term_init(&large_term_semaphore);
+ 
+    t_long_term_args* args = malloc(sizeof(t_long_term_args));
+    args->pid = global_pid;
+    args->size = process_size;
+    args->pseudocode_file = strdup(pseudocode_file);
 
-    if(wait_large_term_init())
-    {
-       int err = pthread_create(&long_term_thread , NULL , long_term_planning , NULL);
-       pthread_detach(long_term_thread);
+    pthread_create(&long_term_thread, NULL, long_term_planning, args);
+    pthread_detach(long_term_thread);
 
-       if(err != 0)
-        log_error (logger1,"No se puede crear el hilo, intentalo devuelta");
+    global_pid++;
 
-    } 
-    else
-    {
-        printf("No se puede iniciar la planificacion");
-        return -1;
-    }
-
-
-
-         
-
-    }
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
@@ -73,4 +90,5 @@ int main(int argc, char *argv[]) {
     free(dispatch_args);
     free(interrupt_args);
 }
+
 

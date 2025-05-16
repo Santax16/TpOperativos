@@ -1,4 +1,16 @@
 #include "planificacion.h"
+#include "global.h"
+
+char *ip_memoria;
+char *puerto_memoria;
+char *puerto_escucha_dispatch;
+char *puerto_escucha_interrupt;
+char *puerto_escucha_io;
+char *algoritmo_planificacion;
+char *algoritmo_cola_new;
+char *alfa;
+char *tiempo_suspension;
+char *log_level;
 
 t_log * logger1;
 
@@ -13,21 +25,6 @@ t_queue *block_queue;
 t_queue *susp_block_queue;
 t_queue *susp_ready_queue;
 t_queue *exit_queue;
-
-void read_configs_kernel(t_config * config){
-
-    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
-    puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
-    puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-    algoritmo_planificacion = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
-    algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
-    alfa = config_get_string_value(config, "ALFA");
-    tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
-    log_level = config_get_string_value(config,"LOG_LEVEL");
-
-}
 
 //Inciamos las colas
 void start_queues(){
@@ -156,22 +153,47 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
     pthread_create(&large_term_wait_thread, NULL, wait_enter, NULL); 
     pthread_detach(large_term_wait_thread);
     sem_wait(large_term_semaphore); 
-
-    return true;
     }
 
-void long_term_planning(){
+void* long_term_planning(void *arg) {
 
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
+    t_long_term_args *args = (t_long_term_args *) arg;
+
+    t_PCB *pcb = create_process(args->pseudocode_file, args->size, args->pid);
+
+    t_package *package = init_package_to_send(pcb->PID, pcb->size);
+
+    connect_kernel_memory(ip_memoria, puerto_memoria, package);
+
+    log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
+
     if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
         stl_FIFO();
     
-
-
+    free(package->buffer);
+    free(package);
+    free(args->pseudocode_file);
+    free(args);
+    return NULL;
 }
 
-void stl_FIFO(){
-    
+
+void* stl_FIFO(){
+    while(1) {
+        if(list_size(new_queue) == 0){
+            log_info(logger1, "No hay procesos en la cola de NEW");
+            return NULL;
+        }
+
+        t_PCB *pcb = list_remove(new_queue, 0);
+        pcb->status = READY;
+        queue_push(ready_queue, pcb);
+            
+        log_info(logger1, "(%d) Se pasa a la cola de READY", pcb->PID);
+
+    }
+    return NULL;
 }

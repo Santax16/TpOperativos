@@ -1,13 +1,4 @@
 #include <utils/utilsServer.h>
-
-typedef enum {
-    HANDSHAKE_IO,
-    HANDSHAKE_CPU,
-    // HANDSHAKE_CONSOLA,
-    HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
-} ID;
-
 /*
 typedef struct {
     int pid; 

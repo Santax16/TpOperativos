@@ -1,16 +1,5 @@
-
 #include <utilsKernel/PCB.h>
 #include <utils/utilsClient.h>
-
-extern sem_t large_term_semaphore;
-
-typedef enum {
-
-    HANDSHAKE_IO,
-    HANDSHAKE_CPU,
-    HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
-} ID;
 
 typedef struct {
 
