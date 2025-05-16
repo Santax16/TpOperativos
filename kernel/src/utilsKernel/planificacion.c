@@ -14,6 +14,21 @@ t_queue *susp_block_queue;
 t_queue *susp_ready_queue;
 t_queue *exit_queue;
 
+void read_configs_kernel(t_config * config){
+
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    algoritmo_planificacion = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
+    algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
+    alfa = config_get_string_value(config, "ALFA");
+    tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
+    log_level = config_get_string_value(config,"LOG_LEVEL");
+
+}
+
 //Inciamos las colas
 void start_queues(){
     new_queue = list_create();
@@ -92,7 +107,7 @@ t_list* read_instructions(char* pseudocode_file) {
 }
 
 //Creacion de un proceso
-void create_process(char *pseudocode_file, int process_size, int num_pid){
+void* create_process(char *pseudocode_file, int process_size, int num_pid){
     
     FILE *file = pseudocode_file;
 
@@ -111,8 +126,7 @@ void create_process(char *pseudocode_file, int process_size, int num_pid){
     // 4. crear pcb 
     //Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
     //en el corto plazo.
-    
-    // num_pid++;
+    return newPCB;// num_pid++;
 }
 
 //Espera del ENTER
@@ -142,11 +156,22 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
     pthread_create(&large_term_wait_thread, NULL, wait_enter, NULL); 
     pthread_detach(large_term_wait_thread);
     sem_wait(large_term_semaphore); 
-    //sem_wait(&large_term_semaphore); 
-    while(1) {
-      
-    printf("Llegamos");
 
-    } 
+    return true;
+    }
+
+void long_term_planning(){
+
+    t_config *config = config_create("kernel.config");
+    read_configs_kernel(config);
+
+    if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
+        stl_FIFO();
+    
+
+
 }
 
+void stl_FIFO(){
+    
+}

@@ -41,14 +41,25 @@ void connect_kernel_memory(char *ip, char *port, t_package* package){
         return 1;
     }
     ID handshake = HANDSHAKE_KERNEL;
+    ID response;
     send(memory_socket, &handshake, sizeof(ID), 0);
-    recv(memory_socket, &handshake, sizeof(ID), 0);
-    printf("Toma memoria, te paso un proceso\n");
-    send_package(package, memory_socket);
-    close(memory_socket);
+    recv(memory_socket, &response, sizeof(ID), 0);
+   
+    if (response != HANDSHAKE_KERNEL) {
+        printf("Handshake inválido con Memoria\n");
+        close(memory_socket);
+        return false;
+    }
 
-    return 0;
+    printf("Toma memoria, te paso un proceso\n");
+
+    // Enviar el paquete
+    send_package(package, memory_socket);
+
+    close(memory_socket);
+    return true;
 }
+
 
 t_package* init_package_to_send(int pid, int size){
     

@@ -26,9 +26,8 @@ int start_memoria_as_server(char *port)
         int client_socket = accept(server_socket, NULL, NULL);
         ID code;
         recv(client_socket, &code, sizeof(ID), 0);
-
-        int* thread_socket = malloc(sizeof(int));
-        *thread_socket = client_socket;
+        int *client = malloc(sizeof(int));
+        *client = client_socket;
 
         switch (code)
         {
@@ -49,10 +48,13 @@ int start_memoria_as_server(char *port)
             //log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client_socket);
             printf("Se conectó KERNEL\n");
             // Creo los hilos para recibir paquetes de Kernel
+            ID handshake = HANDSHAKE_KERNEL;
+            send(client_socket,&handshake,sizeof(ID),0);
             pthread_t threadsKernel;
-            pthread_create(&threadsKernel, NULL, handle_package_memory, thread_socket);
+            pthread_create(&threadsKernel, NULL, handle_package_memory, NULL);
             pthread_detach(threadsKernel);
-            
+
+            //handle_package_memory(client_socket);
 /*
             if (package->op_code != INIT_PROCESS) {
                 int offset = 0;
@@ -102,18 +104,8 @@ printf("Recibido paquete de KERNEL - OpCode: %d\n", package->op_code);
     }
 }
 
-/*
-void wait_request_kernel(t_package *package){
 
-    printf("Esperando request de kernel\n");
-}
-
-void wait_request_cpu(){
-    printf("Esperando request de CPU\n");
-}
-*/
-
-void * handle_package_memory (int socket){
+void * handle_package_memory (void * socket){
   
   t_package *package = receive_package(socket);
   t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
