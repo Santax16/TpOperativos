@@ -3,6 +3,7 @@
 
 //Semaforos 
 sem_t large_term_semaphore;
+sem_t sem_memory_ready;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -51,6 +52,7 @@ void destroy_queues(){
 void start_semaphores(){
 
    sem_init (&large_term_semaphore,0,0);
+   sem_init(&sem_memory_ready,0,0);
 }
 
 //Destruimos los semaforos
@@ -158,23 +160,28 @@ void* long_term_planning(void *arg) {
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
+    int memory_socket;
+
     t_long_term_args *args = (t_long_term_args *) arg;
 
     t_PCB *pcb = create_process(args->pseudocode_file, args->size, args->pid);
 
     t_package *package = init_package_to_send(pcb->PID, pcb->size);
 
-    connect_kernel_memory(ip_memoria, puerto_memoria, package);
+    memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria, package);
 
-    log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
-
-    if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
-        stl_FIFO();
+    char response[5];
+    recv(memory_socket, &response, sizeof(response), 0);
     
-    //free(package->buffer);
-    //free(package);
-    //free(args->pseudocode_file);
-    //free(args);
+    if (strcmp(response, "OK") == 0) {
+        log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
+        if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
+            stl_FIFO();
+    } else {
+        log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+    }
+
+    close(memory_socket);
     return NULL;
 }
 
@@ -184,14 +191,16 @@ void* stl_FIFO(){
     while(1) {
 
         if(list_size(new_queue) == 0){
+            sleep(1);
+            continue;
             log_info(logger1, "No hay procesos en la cola de NEW");
             return NULL;
         }
-
+        
         t_PCB *pcb = list_remove(new_queue, 0);
         pcb->status = READY;
         queue_push(ready_queue, pcb);
-            
+
         log_info(logger1, "(%d) Se pasa a la cola de READY", pcb->PID);
 
     }

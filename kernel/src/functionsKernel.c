@@ -32,7 +32,7 @@ void *start_kernel_as_server(void *args)
 
 }
 
-void connect_kernel_memory(char *ip, char *port, t_package* package){
+int connect_kernel_memory(char *ip, char *port, t_package* package){
     
     int memory_socket = create_conection(ip , port);
 
@@ -56,8 +56,7 @@ void connect_kernel_memory(char *ip, char *port, t_package* package){
     // Enviar el paquete
     send_package(package, memory_socket);
 
-    close(memory_socket);
-    return true;
+    return memory_socket;
 }
 
 

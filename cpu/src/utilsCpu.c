@@ -1,7 +1,7 @@
-#include "main.h"
+#include "utilsCpu.h"
 
 void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
-    socket_dispatch = create_conection(ip_kernel, dispatch_port);
+    int socket_dispatch = create_conection(ip_kernel, dispatch_port);
     
     if (socket_dispatch == -1) {
         printf("No se pudo conectar al Kernel desde Dispatch \n");
@@ -22,7 +22,7 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
 }
 
 void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
-    socket_interrupt = create_conection(ip_kernel, interrupt_port);
+    int socket_interrupt = create_conection(ip_kernel, interrupt_port);
     
     if (socket_interrupt == -1) {
         printf("No se pudo conectar al Kernel desde Interrupt \n");

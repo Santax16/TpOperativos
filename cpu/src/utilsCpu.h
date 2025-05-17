@@ -12,13 +12,6 @@
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
 
-typedef enum {
-    HANDSHAKE_IO,
-    HANDSHAKE_CPU,
-    HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
-} ID;
-
 typedef struct {
     int pid;
     int programcounter;

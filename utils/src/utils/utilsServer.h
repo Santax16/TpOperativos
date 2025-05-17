@@ -12,6 +12,7 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <unistd.h>
+#include <semaphore.h>
 #include <assert.h>
 #include <pthread.h>
 #include <netdb.h>

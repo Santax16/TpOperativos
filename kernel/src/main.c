@@ -1,6 +1,7 @@
 #include "global.h"
 #include <utilsKernel/planificacion.h>
 #include "functionsKernel.h"
+#include <utils/semaforos.h>
 
 void read_configs_kernel(t_config * config){
 
@@ -52,9 +53,9 @@ int main(int argc, char *argv[]) {
     if(err != 0){
         printf("Error al crear el hilo");
     }
+
     global_pid++;
     
-/*
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
@@ -80,7 +81,7 @@ int main(int argc, char *argv[]) {
     //return EXIT_SUCCESS;
     free(dispatch_args);
     free(interrupt_args);
-    */
+    
 }
 
 
