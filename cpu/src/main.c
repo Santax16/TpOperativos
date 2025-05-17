@@ -17,7 +17,7 @@ int socket_interrupt;
 
 void read_configs_cpu (t_config * config){
 
-    ip_memoria_cpu= config_get_string_value(config, "IP_MEMORIA");
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
     ip_kernel = config_get_string_value(config, "IP_KERNEL");
     puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
@@ -55,7 +55,7 @@ int main(int argc, char *argv[]) {
     // que antes no estaba por que lo tiene que recibir del kernel
     connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
     connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
-    connect_cpu_memory(ip_memoria_cpu, puerto_memoria);
+    connect_cpu_memory(ip_memoria, puerto_memoria);
     
     // Liberar recursos
     log_destroy(logger);
