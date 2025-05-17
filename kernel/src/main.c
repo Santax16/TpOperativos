@@ -1,17 +1,6 @@
 #include "global.h"
 #include <utilsKernel/planificacion.h>
-
-
-char *ip_memoria;
-char *puerto_memoria;
-char *puerto_escucha_dispatch;
-char *puerto_escucha_interrupt;
-char *puerto_escucha_io;
-char *algoritmo_planificacion;
-char *algoritmo_cola_new;
-char *alfa;
-char *tiempo_suspension;
-char *log_level;
+#include "functionsKernel.h"
 
 void read_configs_kernel(t_config * config){
 
@@ -41,26 +30,31 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
+    printf("Hola");
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
 
     start_queues();
     start_semaphores();
     
-    wait_large_term_init(&large_term_semaphore);
+    //wait_large_term_init(&large_term_semaphore);
  
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
     args->pid = global_pid;
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
+    
+    //long_term_planning(args);
+    
+    int err = pthread_create(&long_term_thread, NULL, long_term_planning, args);
+    pthread_join(long_term_thread, NULL);
 
-    pthread_create(&long_term_thread, NULL, long_term_planning, args);
-    pthread_detach(long_term_thread);
-
+    if(err != 0){
+        printf("Error al crear el hilo");
+    }
     global_pid++;
-
-
+    
+/*
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
@@ -70,9 +64,6 @@ int main(int argc, char *argv[]) {
     server_args_t *interrupt_args = malloc(sizeof(server_args_t));
     interrupt_args->port = puerto_escucha_interrupt;
     interrupt_args->type = "INTERRUPT";
-    
-
-    wait_large_term_init(&large_term_semaphore);
 
     //Creamos los hilos para levantar a la vez el dispatch y el interrupt
     pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
@@ -89,6 +80,7 @@ int main(int argc, char *argv[]) {
     //return EXIT_SUCCESS;
     free(dispatch_args);
     free(interrupt_args);
+    */
 }
 
 

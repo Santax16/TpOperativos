@@ -16,16 +16,9 @@
 #include <pthread.h>
 #include <netdb.h>
 #include "serializacion.h"
+#include "structs.h"
 
 #define PUERTO "4444"
-
-typedef enum {
-
-    HANDSHAKE_IO,
-    HANDSHAKE_CPU,
-    HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
-} ID;
 
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);

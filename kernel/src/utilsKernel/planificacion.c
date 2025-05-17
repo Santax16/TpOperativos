@@ -1,6 +1,9 @@
 #include "planificacion.h"
 #include "global.h"
 
+//Semaforos 
+sem_t large_term_semaphore;
+
 char *ip_memoria;
 char *puerto_memoria;
 char *puerto_escucha_dispatch;
@@ -12,12 +15,6 @@ char *alfa;
 char *tiempo_suspension;
 char *log_level;
 
-t_log * logger1;
-
-//Semaforos 
-sem_t large_term_semaphore;
-
-//Colas que vamos a usar
 t_list *new_queue;
 t_queue *ready_queue;
 t_queue *exec_queue;
@@ -25,6 +22,8 @@ t_queue *block_queue;
 t_queue *susp_block_queue;
 t_queue *susp_ready_queue;
 t_queue *exit_queue;
+
+t_log * logger1;
 
 //Inciamos las colas
 void start_queues(){
@@ -106,16 +105,15 @@ t_list* read_instructions(char* pseudocode_file) {
 //Creacion de un proceso
 void* create_process(char *pseudocode_file, int process_size, int num_pid){
     
-    FILE *file = pseudocode_file;
+    //FILE *file = pseudocode_file;
 
     logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
     log_info(logger1, "(%d) Se crea el proceso - Estado: NEW", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = read_instructions(file);
+    newPCB->instructions = read_instructions(pseudocode_file);
     newPCB->size = process_size;
     list_add(new_queue, newPCB);
-    
     // 1.Crear PCB
     // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
     //Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
@@ -156,7 +154,7 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
     }
 
 void* long_term_planning(void *arg) {
-
+    
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
@@ -173,16 +171,18 @@ void* long_term_planning(void *arg) {
     if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
         stl_FIFO();
     
-    free(package->buffer);
-    free(package);
-    free(args->pseudocode_file);
-    free(args);
+    //free(package->buffer);
+    //free(package);
+    //free(args->pseudocode_file);
+    //free(args);
     return NULL;
 }
 
 
 void* stl_FIFO(){
+
     while(1) {
+
         if(list_size(new_queue) == 0){
             log_info(logger1, "No hay procesos en la cola de NEW");
             return NULL;

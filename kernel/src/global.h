@@ -17,3 +17,13 @@ extern char *tiempo_suspension;
 extern char *log_level;
 
 extern sem_t large_term_semaphore;
+
+extern t_list *new_queue;
+extern t_queue *ready_queue;
+extern t_queue *exec_queue;
+extern t_queue *block_queue;
+extern t_queue *susp_block_queue;
+extern t_queue *susp_ready_queue;
+extern t_queue *exit_queue;
+
+extern t_log * logger1;

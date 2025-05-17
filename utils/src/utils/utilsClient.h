@@ -16,6 +16,7 @@
 #include <pthread.h>
 #include <netdb.h>
 #include "serializacion.h"
+#include "structs.h"
 
 t_config *iniciar_config(char *path);
 t_log* create_logger(char *path, char *process_name );

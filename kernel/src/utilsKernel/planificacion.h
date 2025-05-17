@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include "PCB.h"
 #include <commons/config.h>
+#include "functionsKernel.h"
 #include <utils/utilsClient.h>
 
 typedef struct {
@@ -24,5 +25,5 @@ void start_semaphores();
 void destroy_semaphores();
 void wait_enter();
 void wait_large_term_init(sem_t *large_term_semaphore);
-void* long_term_planning();
+void* long_term_planning(void *arg);
 void* stl_FIFO();

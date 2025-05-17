@@ -50,31 +50,13 @@ int start_memoria_as_server(char *port)
             // Creo los hilos para recibir paquetes de Kernel
             ID handshake = HANDSHAKE_KERNEL;
             send(client_socket,&handshake,sizeof(ID),0);
-            pthread_t threadsKernel;
-            pthread_create(&threadsKernel, NULL, handle_package_memory, NULL);
-            pthread_detach(threadsKernel);
+            pthread_t threadsWaitKernel;
+            void * args = client_socket;
+            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, args);
+            pthread_detach(threadsWaitKernel, NULL);
 
-            //handle_package_memory(client_socket);
-/*
-            if (package->op_code != INIT_PROCESS) {
-                int offset = 0;
-                int pid;
-                int size;
-
-                memcpy(&pid, package->buffer->stream + offset, sizeof(int));
-                offset += sizeof(int);
-                memcpy(&size, package->buffer->stream + offset, sizeof(int));
-
-                printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
-            }
-            delete_package(package);
-            */
             break;
-        /*
-        case HANDSHAKE_MEMORIA:
-            printf("Se conectó MEMORIA\n");
-            break;
-        */
+        
         default:
             printf("Código desconocido\n");
         }
@@ -109,6 +91,7 @@ void * handle_package_memory (void * socket){
   
   t_package *package = receive_package(socket);
   t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
+
   //read_init_package_kernel(package);
 
   printf("PID: %d - Tamaño: %d\n", datos->PID, datos->size);
