@@ -25,5 +25,13 @@ void start_semaphores();
 void destroy_semaphores();
 void wait_enter();
 void wait_large_term_init(sem_t *large_term_semaphore);
+
 void* long_term_planning(void *arg);
+void *short_term_planning();
+
 void* ltp_new_ready_FIFO();
+void* ltp_new_ready_PMCP();
+
+void* stp_ready_exec_FIFO();
+void* stp_ready_exec_SJF();
+void* stp_ready_exec_SRT();

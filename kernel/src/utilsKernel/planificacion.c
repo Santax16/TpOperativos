@@ -12,9 +12,10 @@ char *puerto_memoria;
 char *puerto_escucha_dispatch;
 char *puerto_escucha_interrupt;
 char *puerto_escucha_io;
-char *algoritmo_planificacion;
-char *algoritmo_cola_new;
+char *algoritmo_ingreso_a_ready;
+char *algoritmo_corto_plazo;
 char *alfa;
+char *estimacion_inicial;
 char *tiempo_suspension;
 char *log_level;
 
@@ -158,6 +159,7 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
     sem_wait(large_term_semaphore); 
     }
 
+//PLANIFICACION A LARGO PLAZO
 void* long_term_planning(void *arg) {
     
     t_config *config = config_create("kernel.config");
@@ -177,9 +179,15 @@ void* long_term_planning(void *arg) {
     recv(memory_socket, &response, sizeof(response), 0);
     
     if (strcmp(response, "OK") == 0) {
+
         log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
-        if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
+
+        if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
             ltp_new_ready_FIFO();
+
+        else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+            ltp_new_ready_PMCP();
+
     } else {
         log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
     }
@@ -188,7 +196,22 @@ void* long_term_planning(void *arg) {
     return NULL;
 }
 
+//PLANIFICACION A CORTO PLAZO
+void *short_term_planning(){
 
+    if(strcmp(algoritmo_corto_plazo, "FIFO") == 0) 
+        stp_ready_exec_FIFO();
+
+    else if(strcmp(algoritmo_corto_plazo, "SJF") == 0)
+        stp_ready_exec_SJF();
+
+    else if(strcmp(algoritmo_corto_plazo, "SRT") == 0) 
+        stp_ready_exec_SRT();
+
+    return NULL;
+}
+
+//ALGORITMOS DE LA COLA DE NEW ---> READY
 void* ltp_new_ready_FIFO(){
 
     while(1) {
@@ -210,10 +233,12 @@ void* ltp_new_ready_FIFO(){
     return NULL;
 }
 
-void *short_term_planning(){
+void* ltp_new_ready_PMCP(){
 
+    return NULL;
 }
 
+//ALGORITMOS DE LA COLA DE READY ---> EXEC
 void *stp_ready_exec_FIFO(){
 
     while(1) {
@@ -231,5 +256,15 @@ void *stp_ready_exec_FIFO(){
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
     }
+    return NULL;
+}
+
+void* stp_ready_exec_SJF(){
+    
+    return NULL;
+}
+
+void* stp_ready_exec_SRT(){
+    
     return NULL;
 }

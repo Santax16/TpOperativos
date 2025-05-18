@@ -10,9 +10,10 @@ extern char *puerto_memoria;
 extern char *puerto_escucha_dispatch;
 extern char *puerto_escucha_interrupt;
 extern char *puerto_escucha_io;
-extern char *algoritmo_planificacion;
-extern char *algoritmo_cola_new;
+extern char *algoritmo_corto_plazo;
+extern char *algoritmo_ingreso_a_ready;
 extern char *alfa;
+extern char *estimacion_inicial;
 extern char *tiempo_suspension;
 extern char *log_level;
 
