@@ -110,7 +110,7 @@ void* create_process(char *pseudocode_file, int process_size, int num_pid){
     //FILE *file = pseudocode_file;
 
     logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
-    log_info(logger1, "(%d) Se crea el proceso - Estado: NEW", num_pid);
+    log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = read_instructions(pseudocode_file);
@@ -176,7 +176,7 @@ void* long_term_planning(void *arg) {
     if (strcmp(response, "OK") == 0) {
         log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
         if(strcmp(algoritmo_planificacion, "FIFO") == 0) 
-            stl_FIFO();
+            ltp_new_ready_FIFO();
     } else {
         log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
     }
@@ -186,7 +186,7 @@ void* long_term_planning(void *arg) {
 }
 
 
-void* stl_FIFO(){
+void* ltp_new_ready_FIFO(){
 
     while(1) {
 
@@ -201,7 +201,31 @@ void* stl_FIFO(){
         pcb->status = READY;
         queue_push(ready_queue, pcb);
 
-        log_info(logger1, "(%d) Se pasa a la cola de READY", pcb->PID);
+        log_info(logger1, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
+
+    }
+    return NULL;
+}
+
+void *short_term_planning(){
+
+}
+
+void *stp_ready_exec_FIFO(){
+
+    while(1) {
+        if(queue_is_empty(ready_queue)){
+            sleep(1);
+            continue;
+            log_info(logger1, "No hay procesos en la cola de READY");
+            return NULL;
+        }
+        
+        t_PCB *pcb = queue_pop(ready_queue);
+        pcb->status = EXEC;
+        queue_push(exec_queue, pcb);
+
+        log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
     }
     return NULL;

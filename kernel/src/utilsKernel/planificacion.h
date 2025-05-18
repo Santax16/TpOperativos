@@ -26,4 +26,4 @@ void destroy_semaphores();
 void wait_enter();
 void wait_large_term_init(sem_t *large_term_semaphore);
 void* long_term_planning(void *arg);
-void* stl_FIFO();
+void* ltp_new_ready_FIFO();
