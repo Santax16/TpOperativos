@@ -80,7 +80,7 @@ t_PCB *createPCB (int pid){
     }
 
     newPCB->ME[NEW]++;
-    newPCB->cronometro = temporal_create();
+    newPCB->chronometer = temporal_create();
     
     return newPCB;
 }
@@ -224,7 +224,7 @@ void* ltp_new_ready_FIFO(){
         }
         
         t_PCB *pcb = list_remove(new_queue, 0);
-        pcb->status = READY;
+        change_status(pcb, READY);
         queue_push(ready_queue, pcb);
 
         log_info(logger1, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
@@ -250,12 +250,14 @@ void *stp_ready_exec_FIFO(){
         }
         
         t_PCB *pcb = queue_pop(ready_queue);
-        pcb->status = EXEC;
+        change_status(pcb, EXEC);
         queue_push(exec_queue, pcb);
 
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
+        log_metrics(pcb);
     }
+
     return NULL;
 }
 

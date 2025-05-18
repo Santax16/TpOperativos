@@ -29,7 +29,6 @@ void *start_kernel_as_server(void *args)
 
     close(server_socket);
     return 0;
-
 }
 
 int connect_kernel_memory(char *ip, char *port, t_package* package){
@@ -59,7 +58,6 @@ int connect_kernel_memory(char *ip, char *port, t_package* package){
     return memory_socket;
 }
 
-
 t_package* init_package_to_send(int pid, int size){
     
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
@@ -73,6 +71,51 @@ t_package* init_package_to_send(int pid, int size){
     package->buffer_size = size_buffer;
 
     return package;
-
 }
 
+void change_status(t_PCB* pcb, t_status_process status){
+    
+    //Terminamos  el cronometro del estado anterior
+    int time_in_status = temporal_gettime(pcb->chronometer);
+    pcb->MT[pcb->status] += time_in_status;
+    
+    //Cambiamos el estado
+    pcb->status = status;
+    pcb->ME[status]++;
+
+    //Reseteamos el cronometro
+    temporal_destroy(pcb->chronometer);
+    pcb->chronometer = temporal_create();
+}
+
+void log_metrics(t_PCB* pcb){
+    
+    //log_info(logger1, "## (%d) - Métricas de estado:\n", pcb->PID);
+    printf("## (%d) - Métricas de estado:\n", pcb->PID);
+
+    for(int i = 0; i < 8; i++){
+        /*
+        log_info(logger1, "   %s: %d veces, %lu ms\n",
+            names_status[i],
+            pcb->ME[i],
+            pcb->MT[i]);
+        */
+        printf("   %s: %d veces, %lu ms\n",
+            name_status(i),
+            pcb->ME[i],
+            pcb->MT[i]);
+    }
+}
+
+char *name_status(t_status_process status){
+    switch (status) {
+        case STOP: return "STOP";
+        case NEW: return "NEW";
+        case READY: return "READY";
+        case BLOCKED: return "BLOCKED";
+        case EXEC: return "EXEC";
+        case SUSP_READY: return "SUSP_READY";
+        case SUSP_BLOCK: return "SUSP_BLOCK";
+        case EXIT: return "EXIT";
+    }
+}

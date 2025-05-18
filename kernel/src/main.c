@@ -33,7 +33,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    printf("Hola");
+
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
 
@@ -47,6 +47,7 @@ int main(int argc, char *argv[]) {
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
     
+    //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
     pthread_detach(long_term_thread);
 
@@ -54,6 +55,7 @@ int main(int argc, char *argv[]) {
         log_error(logger1, "Error al crear el hilo de largo plazo");
     }
 
+    //Creamos el hilo de corto plazo
     int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
     pthread_detach(short_term_thread);
 
