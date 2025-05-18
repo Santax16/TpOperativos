@@ -1,6 +1,8 @@
 #include "planificacion.h"
 #include "global.h"
 
+int global_pid = 1;
+
 //Semaforos 
 sem_t large_term_semaphore;
 sem_t sem_memory_ready;
@@ -123,6 +125,7 @@ void* create_process(char *pseudocode_file, int process_size, int num_pid){
     // 4. crear pcb 
     //Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
     //en el corto plazo.
+    global_pid++;
     return newPCB;// num_pid++;
 }
 
@@ -164,7 +167,7 @@ void* long_term_planning(void *arg) {
 
     t_long_term_args *args = (t_long_term_args *) arg;
 
-    t_PCB *pcb = create_process(args->pseudocode_file, args->size, args->pid);
+    t_PCB *pcb = create_process(args->pseudocode_file, args->size, global_pid);
 
     t_package *package = init_package_to_send(pcb->PID, pcb->size);
 

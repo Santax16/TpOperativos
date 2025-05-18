@@ -11,7 +11,7 @@
 #include <utils/utilsClient.h>
 
 typedef struct {
-    int pid;
+    //int pid;
     int size;
     char* pseudocode_file;
 } t_long_term_args;

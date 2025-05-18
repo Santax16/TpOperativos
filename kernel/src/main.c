@@ -18,7 +18,7 @@ void read_configs_kernel(t_config * config){
 
 }
 
-int global_pid = 1;
+//int global_pid = 1;
 extern t_log * logger1;
 
 pthread_t long_term_thread;
@@ -41,7 +41,7 @@ int main(int argc, char *argv[]) {
     //wait_large_term_init(&large_term_semaphore);
  
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
-    args->pid = global_pid;
+    //args->pid = global_pid;
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
     
@@ -54,7 +54,7 @@ int main(int argc, char *argv[]) {
         printf("Error al crear el hilo");
     }
 
-    global_pid++;
+    //global_pid++;
     
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
