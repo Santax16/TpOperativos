@@ -70,7 +70,7 @@ t_PCB *createPCB (int pid){
     t_PCB *newPCB = malloc(sizeof(t_PCB));
     newPCB->PID = pid;
     newPCB->PC = 0;
-    newPCB->status = NEW;
+    newPCB->status = STOP;
     newPCB->instructions = NULL;
     
     // Inicializar las metricas de estado y tiempos
@@ -79,7 +79,7 @@ t_PCB *createPCB (int pid){
         newPCB->MT[i] = 0;
     }
 
-    newPCB->ME[NEW]++;
+    newPCB->ME[STOP]++;
     newPCB->chronometer = temporal_create();
     
     return newPCB;
@@ -109,8 +109,6 @@ t_list* read_instructions(char* pseudocode_file) {
 
 //Creacion de un proceso
 void* create_process(char *pseudocode_file, int process_size, int num_pid){
-    
-    //FILE *file = pseudocode_file;
 
     logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
     log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
@@ -118,6 +116,32 @@ void* create_process(char *pseudocode_file, int process_size, int num_pid){
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = read_instructions(pseudocode_file);
     newPCB->size = process_size;
+    change_status(newPCB, NEW);
+    list_add(new_queue, newPCB);
+    // 1.Crear PCB
+    // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
+    //Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
+    // 3.PCB new
+    // 4. crear pcb 
+    //Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
+    //en el corto plazo.
+    global_pid++;
+    return newPCB;// num_pid++;
+}
+
+void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
+    
+    //FILE *file = pseudocode_file;
+
+    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    log_info(logger1, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
+    
+    t_PCB *newPCB = createPCB(num_pid);
+    newPCB->instructions = read_instructions(pseudocode_file);
+    newPCB->size = process_size;
+    newPCB->status = STOP;
+    wait_large_term_init(&large_term_semaphore);
+    change_status(newPCB, NEW);
     list_add(new_queue, newPCB);
     // 1.Crear PCB
     // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
@@ -161,19 +185,21 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
 
 //PLANIFICACION A LARGO PLAZO
 void* long_term_planning(void *arg) {
-    
+
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
-    int memory_socket;
+    int memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria);
+
+    if(list_size(new_queue) == 0){
 
     t_long_term_args *args = (t_long_term_args *) arg;
 
-    t_PCB *pcb = create_process(args->pseudocode_file, args->size, global_pid);
+    t_PCB *pcb = create_init_process(args->pseudocode_file, args->size, global_pid);
 
     t_package *package = init_package_to_send(pcb->PID, pcb->size);
-
-    memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria, package);
+    
+    handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
 
     char response[5];
     recv(memory_socket, &response, sizeof(response), 0);
@@ -191,6 +217,34 @@ void* long_term_planning(void *arg) {
     } else {
         log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
     }
+}else{
+
+   t_long_term_args *args = (t_long_term_args *) arg;
+
+    t_PCB *pcb = create_process(args->pseudocode_file, args->size, global_pid);
+
+    t_package *package = init_package_to_send(pcb->PID, pcb->size);
+
+    handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
+
+    char response[5];
+    recv(memory_socket, &response, sizeof(response), 0);
+    
+    if (strcmp(response, "OK") == 0) {
+
+        log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
+
+        if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
+            ltp_new_ready_FIFO();
+
+        else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+            ltp_new_ready_PMCP();
+
+    } else {
+        log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+    }
+
+}
 
     close(memory_socket);
     return NULL;

@@ -33,7 +33,7 @@ void *start_kernel_as_server(void *args)
     return 0;
 }
 
-int connect_kernel_memory(char *ip, char *port, t_package* package){
+int connect_kernel_memory(char *ip, char *port){
     
     int memory_socket = create_conection(ip , port);
 
@@ -41,6 +41,12 @@ int connect_kernel_memory(char *ip, char *port, t_package* package){
        printf("No se pudo conectar a Memoria\n");
         return 1;
     }
+    else{
+        return memory_socket;
+    }
+}
+void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
+
     ID handshake = HANDSHAKE_KERNEL;
     ID response;
     send(memory_socket, &handshake, sizeof(ID), 0);
@@ -57,7 +63,6 @@ int connect_kernel_memory(char *ip, char *port, t_package* package){
     // Enviar el paquete
     send_package(package, memory_socket);
 
-    return memory_socket;
 }
 
 t_package* init_package_to_send(int pid, int size){
