@@ -25,7 +25,7 @@ t_log* create_logger(char *path, char *process_name ){
 }
 
 //Creo la conexion entre un servidor y un cliente
-int create_conection(char* ip, char* port) {
+int create_connection(char* ip, char* port) {
     struct addrinfo hints, *servinfo;
 
     memset(&hints, 0, sizeof(hints));
@@ -100,7 +100,7 @@ void delete_package(t_package *package)
 }
 
 //Liberamos la conexion
-void free_conection(int client_socket)
+void free_connection(int client_socket)
 {
 	close(client_socket);
 }

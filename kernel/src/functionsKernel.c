@@ -25,7 +25,7 @@ void *start_kernel_as_server(void *args)
     printf("Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
-        int client_socket = accept(server_socket, NULL, NULL);
+        accept(server_socket, NULL, NULL);
         printf("Nueva conexión en %s\n", type);
     }
 
@@ -35,7 +35,7 @@ void *start_kernel_as_server(void *args)
 
 int connect_kernel_memory(char *ip, char *port){
     
-    int memory_socket = create_conection(ip , port);
+    int memory_socket = create_connection(ip , port);
 
     if (memory_socket == -1) {
        printf("No se pudo conectar a Memoria\n");
