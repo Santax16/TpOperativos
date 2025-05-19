@@ -1,5 +1,7 @@
 #include "functionsKernel.h"
 
+extern t_log * logger1;
+
 void *start_kernel_as_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
@@ -73,6 +75,7 @@ t_package* init_package_to_send(int pid, int size){
     return package;
 }
 
+//Cambiamos el estado del PCB y actualizamos las metricas
 void change_status(t_PCB* pcb, t_status_process status){
     
     //Terminamos  el cronometro del estado anterior
@@ -88,23 +91,18 @@ void change_status(t_PCB* pcb, t_status_process status){
     pcb->chronometer = temporal_create();
 }
 
+//Logueamos las metricas de estado
 void log_metrics(t_PCB* pcb){
     
-    //log_info(logger1, "## (%d) - Métricas de estado:\n", pcb->PID);
-    printf("## (%d) - Métricas de estado:\n", pcb->PID);
-
+    char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
+  
     for(int i = 0; i < 8; i++){
-        /*
-        log_info(logger1, "   %s: %d veces, %lu ms\n",
-            names_status[i],
-            pcb->ME[i],
-            pcb->MT[i]);
-        */
-        printf("   %s: %d veces, %lu ms\n",
-            name_status(i),
-            pcb->ME[i],
-            pcb->MT[i]);
+        string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
+            name_status(i), pcb->ME[i], pcb->MT[i]);
     }
+
+    log_info(logger1, "%s", log_text);
+    free(log_text);
 }
 
 char *name_status(t_status_process status){
