@@ -4,8 +4,8 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
     socket_dispatch = create_conection(ip_kernel, dispatch_port);
     
     if (socket_dispatch == -1) {
-        printf("No se pudo conectar al Kernel desde Dispatch \n");
-        return 1;
+        log_error(logger, "No se pudo conectar al Kernel desde Dispatch");
+        return;
     }
 
     // Enviar handshake
@@ -13,20 +13,19 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
     send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
     
     // Enviar identificador
-    send(socket_dispatch, identifier, strlen(identifier) + 1, 0);
+    uint32_t length = strlen(identifier) + 1;
+    send(socket_dispatch, &length, sizeof(uint32_t), 0);
+    send(socket_dispatch, identifier, length, 0);
     
-    printf("Dispatch conectado al Kernel con identificador %s\n", identifier);
-    
-    close(socket_dispatch);
-    return 0;
+    log_info(logger, "Dispatch conectado al Kernel con identificador %s", identifier);
 }
 
 void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
     socket_interrupt = create_conection(ip_kernel, interrupt_port);
     
     if (socket_interrupt == -1) {
-        printf("No se pudo conectar al Kernel desde Interrupt \n");
-        return 1;
+        log_error(logger, "No se pudo conectar al Kernel desde Interrupt");
+        return;
     }
 
     // Enviar handshake
@@ -34,26 +33,89 @@ void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* iden
     send(socket_interrupt, &handshakeInterrupt, sizeof(ID), 0);
     
     // Enviar identificador
-    send(socket_interrupt, identifier, strlen(identifier) + 1, 0);
+    uint32_t length = strlen(identifier) + 1;
+    send(socket_interrupt, &length, sizeof(uint32_t), 0);
+    send(socket_interrupt, identifier, length, 0);
     
-    printf("Interrupt conectado al Kernel con identificador %s\n", identifier);
-    
-    close(socket_interrupt);
-    return 0;
+    log_info(logger, "Interrupt conectado al Kernel con identificador %s", identifier);
 }
 
 void connect_cpu_memory(char *ip, char *port){
     int socket_memoria = create_conection(ip , port);
 
     if (socket_memoria == -1) {
-        printf("No se pudo conectar a Memoria\n");
-        return 1;
+        log_error(logger, "No se pudo conectar a Memoria");
+        return;
     }
+
+    // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
     send(socket_memoria, &handshake, sizeof(ID), 0);
 
-    printf("Handshake CPU enviado a Memoria\n");
+    // Recibir configuración de paginación
+    recv(socket_memoria, &page_size, sizeof(int), 0);
+    recv(socket_memoria, &entries_per_table, sizeof(int), 0);
+    recv(socket_memoria, &page_levels, sizeof(int), 0);
 
+    log_info(logger, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d",
+             page_size, entries_per_table, page_levels);
+
+    close(socket_memoria);
+}
+
+int read_memory(int address, int* value) {
+    // Traducir dirección virtual a física
+    t_physical_address physical_address = translate_address(tlb, address, current_pid, logger);
+    
+    // Calcular dirección física final usando page_size
+    int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;
+    
+    int socket_memoria = create_conection(ip_memoria, puerto_memoria);
+    if (socket_memoria == -1) {
+        log_error(logger, "Error al conectar con memoria para la lectura");
+        return -1;
+    }
+
+    // Enviar handshake
+    ID handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(ID), 0);
+
+    // Enviar operación de lectura
+    ID operation = READ_MEMORY;
+    send(socket_memoria, &operation, sizeof(ID), 0);
+
+    // Enviar dirección física
+    send(socket_memoria, &physical_address_int, sizeof(int), 0);
+
+    // Recibir valor
+    recv(socket_memoria, value, sizeof(int), 0);
+
+    close(socket_memoria);
+    return 0;
+}
+
+int write_memory(int address, int value) {
+    // Traducir dirección virtual a física
+    t_physical_address physical_address = translate_address(tlb, address, current_pid, logger);
+    
+    // Calcular dirección física final usando page_size
+    int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;
+    
+    int socket_memoria = create_conection(ip_memoria, puerto_memoria);
+    if (socket_memoria == -1) {
+        log_error(logger, "Error al conectar con memoria para la escritura");
+        return -1;
+    }
+    // Enviar handshake
+    ID handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(ID), 0);
+    // Enviar operación de escritura
+    ID operacion = WRITE_MEMORY;
+    send(socket_memoria, &operacion, sizeof(ID), 0);
+
+    // Enviar dirección física y valor
+    send(socket_memoria, &physical_address_int, sizeof(int), 0);
+    send(socket_memoria, &value, sizeof(int), 0);
     close(socket_memoria);
     return 0;
 }

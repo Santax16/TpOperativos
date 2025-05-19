@@ -3,6 +3,12 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+
+// Variables globales para configuración de paginación
+int page_size;
+int entries_per_table;
+int page_levels;
 
 void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm, t_log* logger) {
     if (tlb == NULL || num_entries <= 0) {
@@ -185,4 +191,59 @@ void free_cache(t_cache_general * cache, t_log * logger) {
             free(cache->entries);
         }
     }
+}
+
+int calculate_page_number(int virtual_address) {
+    return floor(virtual_address / page_size);
+}
+
+int calculate_level_entry(int page_number, int level) {
+    return floor(page_number / pow(entries_per_table, (page_levels - level - 1))) % entries_per_table;
+}
+
+int calculate_offset(int virtual_address) {
+    return virtual_address % page_size;
+}
+
+t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, int pid, t_log* logger) {
+    t_physical_address physical_address;
+    t_virtual_address virtual_addr;
+    
+    // Calcular número de página y offset
+    virtual_addr.page_number = calculate_page_number(virtual_address);
+    virtual_addr.offset = calculate_offset(virtual_address);
+    
+    // Calcular entradas para cada nivel
+    virtual_addr.level_entries = malloc(sizeof(int) * page_levels);
+    for (int i = 0; i < page_levels; i++) {
+        virtual_addr.level_entries[i] = calculate_level_entry(virtual_addr.page_number, i);
+        log_info(logger, "PID: %d - Nivel %d - Entrada: %d", pid, i, virtual_addr.level_entries[i]);
+    }
+    
+    // Buscar en TLB
+    int frame_number = search_tlb(tlb, virtual_addr.page_number, pid, logger);
+    
+    if (frame_number != -1) {
+        // TLB Hit: encontramos la traducción en la TLB
+        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, virtual_addr.page_number);
+        physical_address.frame_number = frame_number;
+    } else {
+        // TLB Miss: necesitamos consultar las tablas de páginas
+        log_info(logger, "PID: %d - TLB MISS - Página: %d", pid, virtual_addr.page_number);
+        
+        // TODO: Aquí debemos consultar a memoria para obtener el frame
+        // Por ahora simulamos que el frame es igual al número de página
+        // physical_address.frame_number = virtual_addr.page_number;
+        
+        // Actualizar TLB con la nueva entrada
+        update_tlb(tlb, virtual_addr.page_number, physical_address.frame_number, pid, logger);
+    }
+    
+    // El offset se mantiene igual en la dirección física
+    physical_address.offset = virtual_addr.offset;
+    
+    // Liberar memoria
+    free(virtual_addr.level_entries);
+    
+    return physical_address;
 }

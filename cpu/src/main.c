@@ -15,6 +15,16 @@ char * log_level;
 int socket_dispatch;
 int socket_interrupt;
 
+// Variables globales para TLB
+t_tlb_general* tlb;
+int current_pid;
+t_log* logger;
+
+// Variables de paginación
+int page_size;
+int entries_per_table;
+int page_levels;
+
 void read_configs_cpu (t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -39,18 +49,26 @@ int main(int argc, char *argv[]) {
 
     char* identifier = argv[1];
     
-    // Cargar configuración (una sola vez)
+    // Cargar configuración
     t_config* config = config_create("cpu.config");
     if (config == NULL) {
         fprintf(stderr, "Error: No se pudo cargar el archivo de configuración\n");
         return EXIT_FAILURE;
     }
     read_configs_cpu(config);
-    // Creamos el logger a partir del identificador de la Cpu
+
+    // Inicializar logger
     char log_path[100];
     snprintf(log_path, 100, "cpu_%s.log", identifier);
-    t_log* logger = log_create(log_path, "CPU", true, log_level_from_string(log_level));
+    logger = log_create(log_path, "CPU", true, log_level_from_string(log_level));
     log_info(logger, "CPU %s iniciada", identifier);
+
+    // Inicializar TLB
+    tlb = malloc(sizeof(t_tlb_general));
+    init_tlb_general(tlb, atoi(entradas_TLB), 
+                    strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, 
+                    logger);
+
     // Conectamos con el kernel y la memoria Le agrego el identificador 
     // que antes no estaba por que lo tiene que recibir del kernel
     connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
