@@ -4,6 +4,10 @@
 void read_configs_kernel(t_config * config);
 void *start_kernel_as_server(void *args);
 int connect_cpu_kernel(char *ip, char *port);
-void connect_kernel_memory(char *ip, char *port, t_package* package);
+int connect_kernel_memory(char *ip, char *port);
+void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket);
 t_package * init_package_to_send(int pid, int size);
+void change_status(t_PCB* pcb, t_status_process status);
+void log_metrics(t_PCB* pcb);
+char* name_status(t_status_process status);
 

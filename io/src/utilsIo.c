@@ -1,9 +1,18 @@
-#include <utilsIo.h>
+#include "utilsIo.h"
 
-void connect_io_kernel(char * ip, char *port, char* nombre_interfaz){
+void read_configs_io (t_config *config){
 
-    int socket_kernel = crear_conexion(ip, port);
-    if (socket_kernel == -1) {
+    ip_kernel = config_get_string_value (config,"IP_KERNEL");
+    puerto_kernel = config_get_string_value (config,"PUERTO_KERNEL");
+    log_level = config_get_string_value (config,"LOG_LEVEL");
+
+}
+
+void connect_io_kernel(char * ip, char *port, char* interface_name){
+
+    int kernel_socket = create_connection(ip, port);
+    
+    if (kernel_socket == -1) {
        printf("No se pudo conectar al Kernel\n");
         return 1;
     }
@@ -13,11 +22,11 @@ void connect_io_kernel(char * ip, char *port, char* nombre_interfaz){
 
     uint32_t length = strlen(nombre_interfaz) + 1; // Calcula el largo del string nombre_interfaz +1 para aagregar el caracter nulo
     send(socket_kernel, &length, sizeof(uint32_t), 0); // Envia al socket los primeros 4 bytes que representan el largo del string
-    send(socket_kernel, nombre_interfaz, length, 0);   // Manda el contenido del string
+    send(socket_kernel, interface_name, length, 0);   // Manda el contenido del string
 
 
-    printf("Handshake IO enviado con nombre: %s\n", nombre_interfaz);
+    printf("Handshake IO enviado con nombre: %s\n", interface_name);
 
-    return socket_kernel;
+    return kernel_socket;
 }
 

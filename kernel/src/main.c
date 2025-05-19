@@ -1,6 +1,7 @@
 #include "global.h"
 #include <utilsKernel/planificacion.h>
 #include "functionsKernel.h"
+#include <utils/semaforos.h>
 
 void read_configs_kernel(t_config * config){
 
@@ -9,18 +10,20 @@ void read_configs_kernel(t_config * config){
     puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
     puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
     puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-    algoritmo_planificacion = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
-    algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
+    algoritmo_corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    algoritmo_ingreso_a_ready = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
     alfa = config_get_string_value(config, "ALFA");
+    estimacion_inicial = config_get_string_value(config, "ESTIMACION_INICIAL");
     tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
     log_level = config_get_string_value(config,"LOG_LEVEL");
 
 }
 
-int global_pid = 1;
+//int global_pid = 1;
 extern t_log * logger1;
 
 pthread_t long_term_thread;
+pthread_t short_term_thread;
 pthread_t dispatch_thread;
 pthread_t interrupt_thread;
 
@@ -30,7 +33,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    printf("Hola");
+
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
 
@@ -40,21 +43,28 @@ int main(int argc, char *argv[]) {
     //wait_large_term_init(&large_term_semaphore);
  
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
-    args->pid = global_pid;
+    //args->pid = global_pid;
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
     
-    //long_term_planning(args);
-    
-    int err = pthread_create(&long_term_thread, NULL, long_term_planning, args);
-    pthread_join(long_term_thread, NULL);
+    //Creamos el hilo de largo plazo
+    int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
+    pthread_detach(long_term_thread);
 
-    if(err != 0){
-        printf("Error al crear el hilo");
+    if(err_long != 0){
+        log_error(logger1, "Error al crear el hilo de largo plazo");
     }
-    global_pid++;
-    
-/*
+
+    //Creamos el hilo de corto plazo
+    int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
+    pthread_detach(short_term_thread);
+
+    if(err_short != 0){
+        log_error(logger1, "Error al crear el hilo de corto plazo");
+    }
+
+    //global_pid++;
+
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
@@ -80,7 +90,5 @@ int main(int argc, char *argv[]) {
     //return EXIT_SUCCESS;
     free(dispatch_args);
     free(interrupt_args);
-    */
+    
 }
-
-

@@ -1,5 +1,7 @@
 #include "functionsKernel.h"
 
+extern t_log * logger1;
+
 void *start_kernel_as_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
@@ -23,23 +25,28 @@ void *start_kernel_as_server(void *args)
     printf("Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
-        int client_socket = accept(server_socket, NULL, NULL);
+        accept(server_socket, NULL, NULL);
         printf("Nueva conexión en %s\n", type);
     }
 
     close(server_socket);
     return 0;
-
 }
 
-void connect_kernel_memory(char *ip, char *port, t_package* package){
+int connect_kernel_memory(char *ip, char *port){
     
-    int memory_socket = create_conection(ip , port);
+    int memory_socket = create_connection(ip , port);
 
     if (memory_socket == -1) {
        printf("No se pudo conectar a Memoria\n");
         return 1;
     }
+    else{
+        return memory_socket;
+    }
+}
+void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
+
     ID handshake = HANDSHAKE_KERNEL;
     ID response;
     send(memory_socket, &handshake, sizeof(ID), 0);
@@ -56,10 +63,7 @@ void connect_kernel_memory(char *ip, char *port, t_package* package){
     // Enviar el paquete
     send_package(package, memory_socket);
 
-    close(memory_socket);
-    return true;
 }
-
 
 t_package* init_package_to_send(int pid, int size){
     
@@ -74,6 +78,47 @@ t_package* init_package_to_send(int pid, int size){
     package->buffer_size = size_buffer;
 
     return package;
-
 }
 
+//Cambiamos el estado del PCB y actualizamos las metricas
+void change_status(t_PCB* pcb, t_status_process status){
+    
+    //Terminamos  el cronometro del estado anterior
+    int time_in_status = temporal_gettime(pcb->chronometer);
+    pcb->MT[pcb->status] += time_in_status;
+    
+    //Cambiamos el estado
+    pcb->status = status;
+    pcb->ME[status]++;
+
+    //Reseteamos el cronometro
+    temporal_destroy(pcb->chronometer);
+    pcb->chronometer = temporal_create();
+}
+
+//Logueamos las metricas de estado
+void log_metrics(t_PCB* pcb){
+    
+    char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
+  
+    for(int i = 0; i < 8; i++){
+        string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
+            name_status(i), pcb->ME[i], pcb->MT[i]);
+    }
+
+    log_info(logger1, "%s", log_text);
+    free(log_text);
+}
+
+char *name_status(t_status_process status){
+    switch (status) {
+        case STOP: return "STOP";
+        case NEW: return "NEW";
+        case READY: return "READY";
+        case BLOCKED: return "BLOCKED";
+        case EXEC: return "EXEC";
+        case SUSP_READY: return "SUSP_READY";
+        case SUSP_BLOCK: return "SUSP_BLOCK";
+        case EXIT: return "EXIT";
+    }
+}

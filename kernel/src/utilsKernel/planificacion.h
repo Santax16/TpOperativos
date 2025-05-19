@@ -11,7 +11,7 @@
 #include <utils/utilsClient.h>
 
 typedef struct {
-    int pid;
+    //int pid;
     int size;
     char* pseudocode_file;
 } t_long_term_args;
@@ -19,11 +19,20 @@ typedef struct {
 t_PCB *createPCB (int pid);
 t_list* read_instructions(char* file);
 void *create_process(char*pseudocode_file, int process_size, int num_pid);
+void* create_init_process(char *pseudocode_file, int process_size, int num_pid);
 void start_queues();
 void destroy_queues();
 void start_semaphores();
 void destroy_semaphores();
 void wait_enter();
 void wait_large_term_init(sem_t *large_term_semaphore);
+
 void* long_term_planning(void *arg);
-void* stl_FIFO();
+void *short_term_planning();
+
+void* ltp_new_ready_FIFO();
+void* ltp_new_ready_PMCP();
+
+void* stp_ready_exec_FIFO();
+void* stp_ready_exec_SJF();
+void* stp_ready_exec_SRT();

@@ -1,9 +1,11 @@
-#include <utilsIo.h>
+#include "utilsIo.h"
 
 char* ip_kernel;
 char* puerto_kernel;
 char* log_level;
 char* nombre_interfaz;
+
+t_log * logger;
 
 void read_configs_io (t_config *config){
 
@@ -20,15 +22,16 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-        nombre_interfaz = argv[1]; // Guardo el nombre que me pasaron 
-        printf("Nombre de la interfaz IO: %s\n", nombre_interfaz);
+    nombre_interfaz = argv[1];
+    printf("Nombre de la interfaz IO: %s\n", nombre_interfaz);
 
     t_config * config = config_create("io.config");
     logger = log_create("io.log","IO",1,LOG_LEVEL_INFO);
     read_configs_io(config);
 
-    int socket_kernel = connect_io_kernel(ip_kernel, puerto_kernel, nombre_interfaz);
-    if (socket_kernel == -1){
+    int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, nombre_interfaz);
+    if (kernel_socket == -1){
+
         log_error(logger, "No se pudo conectar al Kernel");
         return EXIT_FAILURE;
     }
@@ -44,28 +47,25 @@ int main(int argc, char *argv[]) {
 
         switch (cod_op) {
             case 2:{
-                uint32_t tiempo_io;
+                uint32_t io_time;
                 uint32_t pid;
 
                 //Recibo los datos Tiempo y Pid
-                if (recv(socket_kernel, &tiempo_io, sizeof(uint32_t), 0) <= 0 || recv(socket_kernel, &pid, sizeof(uint32_t), 0) <= 0){ //si alguna llamada recibe 0 o menos o hubo un error o el socket se cerro
-                    //recibe 4 bytes y los guarda en tiempo_io                        recibe 4 bytes pero del PID
+                if (recv(kernel_socket, &io_time, sizeof(uint32_t), 0) <= 0 || recv(kernel_socket, &pid, sizeof(uint32_t), 0) <= 0){
+
                     log_error(logger, "Error al recibir datos de IO");
-                    break; //si no se reciben correctamente salgo del switch
+                    break; 
+
                 }
 
-                 // Log de inicio
                 log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_io);
 
-                // Simula el tiempo de IO
-                usleep(tiempo_io * 1000);  // Convertimos el tiempo a microsegundos
+                usleep(tiempo_io * 1000);
 
-                // Log de fin
                 log_info(logger, "## PID: %d - Fin de IO", pid);
 
-                // Enviar confirmación al Kernel
-                int confirmacion = 1;  // Esto es solo un ejemplo
-                send(socket_kernel, &confirmacion, sizeof(int), 0);
+                int response = 1; 
+                send(socket_kernel, &response, sizeof(int), 0);
 
                 break;
             }
@@ -75,13 +75,8 @@ int main(int argc, char *argv[]) {
             break;
         }
     }
-
-    // Cerrar la conexión con el Kernel
     close(socket_kernel);
-
-    // Liberar el logger
     log_destroy(logger);
-
     log_destroy(logger);
     return 0;
-}
+} 

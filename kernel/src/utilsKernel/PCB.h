@@ -31,7 +31,7 @@ typedef struct {
     // y me da el tiempo total que estuvo dentro de ese estado. 
     int ME[ESTADO_CANTIDAD];
     uint64_t MT[ESTADO_CANTIDAD];
-    t_temporal *cronometro;
+    t_temporal *chronometer;
 }t_PCB;
 
 #endif /* PCB_H */
