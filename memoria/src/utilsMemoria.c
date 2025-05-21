@@ -76,28 +76,13 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
-<<<<<<< HEAD
-  
-    // int offset = 0;
-    // int pid;
-    // int size;
 
-    // memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
-    // offset += sizeof(int);
-    // memcpy(&size, package->buffer + offset, sizeof(package->buffer));
+    int pid = data->PID;
+    int size = data->size;
 
-    printf("Recibido proceso - PID: %d, Tamaño: %d\n", data->PID, data->size);
-  
-        if (data->size > atoi(tam_memoria)) {
-=======
-
-  int pid = data->PID;
-  int size = data->size;
-  
     printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
   
         if (size > atoi(tam_memoria)) {
->>>>>>> ccb9458 (Arreglo Conexion)
             printf("No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
             return;
@@ -107,33 +92,19 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> ccb9458 (Arreglo Conexion)
+
 
 
 void *handle_package_memory (void * socket){
   
     t_package *package = receive_package(socket);
-<<<<<<< HEAD
-
-    if(package->op_code == INIT_PROCESS){
-        t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-        read_init_package_kernel(data, socket);
-        free(data);
-    }
-
-    free(package->buffer);
-    free(package);
-=======
     t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
     read_init_package_kernel(data,socket);
 
     free(package->buffer);
     free(package);
     free(data);
->>>>>>> ccb9458 (Arreglo Conexion)
     close(socket);
     
     return NULL;

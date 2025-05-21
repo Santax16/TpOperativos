@@ -23,32 +23,6 @@ void *serialize_package(t_package *package) {
     return serialized_package;
 }
 
-<<<<<<< HEAD
-/*
-t_package *deserialize_package(void* serialized_package) {
-
-    t_package *package = malloc(sizeof(t_package));
-    int offset = 0;
-
-    memcpy(&(package->message_type), serialized_package + offset, sizeof(package->message_type));
-    offset += sizeof(package->message_type);
-
-    memcpy(&(package->op_code), serialized_package + offset, sizeof(package->op_code));
-    offset += sizeof(package->op_code);
-
-    memcpy(&(package->buffer_size), serialized_package + offset, sizeof(package->buffer_size));
-    offset += sizeof(int);
-
-    package->buffer = malloc(package->buffer_size);
-    memcpy(package->buffer, serialized_package + offset, package->buffer_size);
-    offset += package->buffer_size;
-
-    return package;
-}
-*/
-
-=======
->>>>>>> ccb9458 (Arreglo Conexion)
 //SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS
 void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
 

@@ -18,11 +18,8 @@ typedef enum {
 } t_message_type;
 typedef enum {
 	//OP CODE KERNEL A MEMORIA
-<<<<<<< HEAD
-	INIT_PROCESS,
-=======
+
 	INIT_PROCESS = 1,
->>>>>>> ccb9458 (Arreglo Conexion)
 	INIT_OK,
 	INIT_FAIL,
 	SUSPEND_PROCESS,
