@@ -72,20 +72,19 @@ int start_memoria_as_server(char *port)
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 //lee paquete 
 
-void read_init_package_kernel(t_kernel_memory_package *package, int socket){
+void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *datos, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
   int free_mock = 4096; // valor mock simulado parecida a la memoria real
  
-    if (package->op_code == INIT_PROCESS) {
     int offset = 0;
     int pid;
     int size;
 
-    memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
-    offset += sizeof(int);
-    memcpy(&size, package->buffer + offset, sizeof(package->buffer));
+    // memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
+    // offset += sizeof(int);
+    // memcpy(&size, package->buffer + offset, sizeof(package->buffer));
 
     printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
   
@@ -98,19 +97,22 @@ void read_init_package_kernel(t_kernel_memory_package *package, int socket){
         printf("OK- Proceso Puede Iniciar\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
-}
+
 }
 
 
 void * handle_package_memory (void * socket){
   
-    t_kernel_memory_package *package = receive_package(socket);
-    t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
-    read_init_package_kernel(package,socket);
+    t_package *package = receive_package(socket);
+
+    if(package->op_code == INIT_PROCESS){
+        t_buffer_PID_SIZE_to_MEMORY* datos = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+        read_init_package_kernel(datos, socket);
+        free(datos);
+    }
 
     free(package->buffer);
     free(package);
-    free(datos);
     close(socket);
     
     return NULL;

@@ -23,41 +23,31 @@ void *serialize_package(t_package *package) {
     return serialized_package;
 }
 
-t_package *deserialize_package(void* package) {
+/*
+t_package *deserialize_package(void* serialized_package) {
 
     t_package *package = malloc(sizeof(t_package));
     int offset = 0;
 
-    memcpy(&(package->message_type), package->buffer + offset, sizeof(package->message_type));
+    memcpy(&(package->message_type), serialized_package + offset, sizeof(package->message_type));
     offset += sizeof(package->message_type);
 
-    memcpy(&(package->op_code), package->buffer + offset, sizeof(package->op_code));
+    memcpy(&(package->op_code), serialized_package + offset, sizeof(package->op_code));
     offset += sizeof(package->op_code);
 
-    int buffer_size;
-    memcpy(&buffer_size, package->buffer + offset, sizeof(package->buffer_size));
+    memcpy(&(package->buffer_size), serialized_package + offset, sizeof(package->buffer_size));
     offset += sizeof(int);
 
-    if (package->message_type == PACKAGE && package->buffer_size > 0)
-    {    
-        if (package->op_code == INIT_PROCESS)
-            package->buffer = deserialize_buffer_init_process(package->buffer);
+    package->buffer = malloc(package->buffer_size);
+    memcpy(package->buffer, serialized_package + offset, package->buffer_size);
+    offset += package->buffer_size;
 
-        if (package->op_code == EXEC_PROC)
-            package->buffer = deserialize_buffer_PID_PC_to_CPU(package->buffer);
-
-    } 
-
-    else 
-    {
-        package->buffer = NULL;
-    }
-    
     return package;
 }
+*/
 
 //SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS
-void *serialize_buffer_kernel_memory(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
+void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
 
 	*bytes = sizeof(int) * 2;
 	void *serialized_buffer = malloc(*bytes);

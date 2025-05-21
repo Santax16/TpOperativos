@@ -46,20 +46,13 @@ typedef struct{
 	int PID;
 } t_buffer_PID_SIZE_to_MEMORY;
 
+//SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
-t_package *deserialize_package(void* package);
+//t_package *deserialize_package(void* package);
 
+//SERIALIZACION Y DESEREALIZACION DE BUFFERS
+void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes);
+t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_PID_SIZE_to_MEMORY(void* buffer);
 
-//SERIALIZACION Y DESEREALIZACION DE PAQUETES 
-void *serialize_package_kernel_memory(t_package *package);
-t_package *deserialize_package_kernel_memory(t_package *package);
-void *serialize_buffer_kernel_memory(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes);
-t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_kernel_memory(void* buffer);
-
-
-void *serialize_package_kernel_cpu(t_package *package);
-t_package *deserialize_package_kernel_cpu(t_package *package);
 void *serialize_buffer_PID_PC_to_CPU(t_buffer_PID_PC_to_CPU *buffer, int *bytes);
 t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void* buffer);
-
-

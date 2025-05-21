@@ -61,12 +61,12 @@ int main(int argc, char *argv[]) {
     }
 
     //Creamos el hilo de IOs
-    int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
-    pthread_detach(hilo_listen_io);
+    //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
+    //pthread_detach(hilo_listen_io);
 
-    if (err_io != 0) {
-        log_error(logger1, "Error al crear el hilo de IOs");
-    }
+    //if (err_io != 0) {
+    //    log_error(logger1, "Error al crear el hilo de IOs");
+    //}
 
     free(dispatch_args);
     free(interrupt_args);

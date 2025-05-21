@@ -83,12 +83,12 @@ t_package* init_package_to_send(int pid, int size){
     
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
     
-    t_buffer_init_process * buffer = malloc(sizeof(t_buffer_init_process));
+    t_buffer_PID_SIZE_to_MEMORY * buffer = malloc(sizeof(t_buffer_PID_SIZE_to_MEMORY));
     buffer->PID = pid;
     buffer->size = size;
     
     int size_buffer;
-    package->buffer = serialize_buffer_init_process(buffer, &size_buffer);
+    package->buffer = serialize_buffer_PID_SIZE_to_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
     free(buffer);
