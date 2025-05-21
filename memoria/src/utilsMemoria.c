@@ -72,7 +72,7 @@ int start_memoria_as_server(char *port)
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 //lee paquete 
 
-void read_init_package_kernel(t_package *package, int socket){
+void read_init_package_kernel(t_kernel_memory_package *package, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
@@ -95,7 +95,7 @@ void read_init_package_kernel(t_package *package, int socket){
             return;
         }
 
-        printf("OK\n");
+        printf("OK- Proceso Puede Iniciar\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
 }
@@ -104,7 +104,7 @@ void read_init_package_kernel(t_package *package, int socket){
 
 void * handle_package_memory (void * socket){
   
-    t_package *package = receive_package(socket);
+    t_kernel_memory_package *package = receive_package(socket);
     t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
     read_init_package_kernel(package,socket);
 

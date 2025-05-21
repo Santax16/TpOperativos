@@ -1,12 +1,11 @@
 #include <utils/utilsServer.h>
-#include <utils/semaforos.h>
 #include <utilsMemoria/globalMemoria.h>
+#include <utils/structsCpu.h>
 
 typedef struct{
     int client_socket;
     ID module;
 } t_client_info;
-
 
 void start_semaphores_memory();
 void wait_request_kernel(t_package *package);

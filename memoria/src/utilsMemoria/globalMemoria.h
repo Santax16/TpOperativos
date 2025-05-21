@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <semaphore.h>
+
+extern sem_t sem_memory_ready;
 
 extern t_log* loggerMemoria;
 extern t_config* configMemoria;

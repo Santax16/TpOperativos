@@ -43,8 +43,7 @@ t_package *receive_package(int socket)
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 
   package->buffer = malloc(package->buffer_size);
-  //recv(socket, &(package->buffer), package->buffer_size, MSG_WAITALL); // CON &
-  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL); // SIN &
+  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
 
   return package;
 }
@@ -61,7 +60,7 @@ t_package *receive_package(int socket)
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
   printf("Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
 
-  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+  recv(socket, &(package->op_code), sizeof(t_memory_op_code), MSG_WAITALL);
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 
   package->buffer = malloc(package->buffer_size);

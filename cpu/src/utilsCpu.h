@@ -12,8 +12,6 @@ void connect_interrupt_kernel(char *ip_kernel, char *interrupt_port, char* ident
 
 // Funciones de interpretación y ejecución
 t_instruction* parse_instruction(char* instruccion);
-void execute_pcb_instruction(t_instruction* instruccion, t_cpu_pcb* pcb);
-void execute_cycle(t_cpu_pcb* pcb, char** instructions);
 
 // Funciones de comunicación con memoria
 int read_memory(int address, int* value);

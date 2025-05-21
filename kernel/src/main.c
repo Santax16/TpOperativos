@@ -26,6 +26,24 @@ int main(int argc, char *argv[]) {
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
     
+  //Asocio los respectivos argumentos al dispatch
+    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
+    dispatch_args->port = puerto_escucha_dispatch;
+    dispatch_args->type = "DISPATCH";
+
+    //Asocio los respectivos argumentos al interrupt
+    server_args_t *interrupt_args = malloc(sizeof(server_args_t));
+    interrupt_args->port = puerto_escucha_interrupt;
+    interrupt_args->type = "INTERRUPT";
+
+    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
+    pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
+    pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
+    
+    //Ejecuto los hilos
+    pthread_join(dispatch_thread, NULL);
+    pthread_join(interrupt_thread, NULL);
+
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
     pthread_detach(long_term_thread);
@@ -49,25 +67,6 @@ int main(int argc, char *argv[]) {
     if (err_io != 0) {
         log_error(logger1, "Error al crear el hilo de IOs");
     }
-
-
-    //Asocio los respectivos argumentos al dispatch
-    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
-    dispatch_args->port = puerto_escucha_dispatch;
-    dispatch_args->type = "DISPATCH";
-
-    //Asocio los respectivos argumentos al interrupt
-    server_args_t *interrupt_args = malloc(sizeof(server_args_t));
-    interrupt_args->port = puerto_escucha_interrupt;
-    interrupt_args->type = "INTERRUPT";
-
-    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
-    pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
-    pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
-    
-    //Ejecuto los hilos
-    pthread_join(dispatch_thread, NULL);
-    pthread_join(interrupt_thread, NULL);
 
     free(dispatch_args);
     free(interrupt_args);

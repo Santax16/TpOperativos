@@ -240,7 +240,7 @@ void* long_term_planning(void *arg) {
 
 //PLANIFICACION A CORTO PLAZO
 void *short_term_planning(){
-
+    
     if(strcmp(algoritmo_corto_plazo, "FIFO") == 0) 
         stp_ready_exec_FIFO();
 
@@ -298,6 +298,8 @@ void *stp_ready_exec_FIFO(){
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
         log_metrics(pcb);
+
+        
     }
 
     return NULL;

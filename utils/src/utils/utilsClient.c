@@ -43,16 +43,16 @@ int create_connection(char* ip, char* port) {
     return socket_cliente;
 }
 //Creamos el buffer y lo inicializamos
-void create_buffer(t_package *package)
+void create_buffer(t_kernel_memory_package *package)
 {
 	package->buffer = malloc(sizeof(void*));
 	package->buffer_size = 0;
 }
 
 //Creamos el paquete y lo inicializamos
-t_package *create_package(t_message_type type, t_op_code op_code)
+t_kernel_memory_package *create_package(t_message_type type, t_kernel_memory_op_code op_code)
 {
-	t_package *package = malloc(sizeof(t_package));
+	t_kernel_memory_package *package = malloc(sizeof(t_kernel_memory_package));
 	package->message_type = type;
 	package->op_code = op_code;
 
@@ -78,18 +78,18 @@ void add_to_package(t_package *package, void *value, int size)
 */
 
 //Enviamos el paquete
-void send_package(t_package *package, int client_socket)
+void send_package(t_kernel_memory_package *package, int client_socket)
 {
 	printf("Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
 
 	void *to_send = serialize_package(package);
-	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
+	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_kernel_memory_op_code) + sizeof(int), 0);
 	free(to_send);
 	delete_package(package);
 }
 
 //Eliminamos el paquete
-void delete_package(t_package *package)
+void delete_package(t_kernel_memory_package *package)
 {
 	if(package->message_type == PACKAGE && package->buffer != NULL)
 	{

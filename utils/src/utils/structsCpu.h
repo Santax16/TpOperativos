@@ -13,7 +13,6 @@ typedef enum {
 } t_cache_op_code;
 
 typedef struct{
-
     int pcb;
     int PID;
 } t_cpu_pcb;

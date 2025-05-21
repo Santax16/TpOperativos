@@ -6,20 +6,18 @@
 #include <signal.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
-#include <commons/string.h>  
+#include <commons/string.h>
 #include <commons/memory.h>  
 #include <commons/log.h>
 #include <sys/socket.h>
-#include <string.h>
 #include <unistd.h>
 #include <semaphore.h>
 #include <assert.h>
 #include <pthread.h>
 #include <netdb.h>
+#include <netinet/in.h>
 #include "serializacion.h"
 #include "structsKernel.h"
-
-#define PUERTO "4444"
 
 int receive_operation(int client_socket);
 void* receive_buffer(int* size, int client_socket);
