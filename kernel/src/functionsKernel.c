@@ -144,3 +144,4 @@ void cleanup_kernel() {
     destroy_semaphores();
     log_destroy(logger1);
 }
+//hola
