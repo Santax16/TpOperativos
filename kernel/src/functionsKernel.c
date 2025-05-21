@@ -48,6 +48,7 @@ void *start_kernel_as_server(void *args)
     return 0;
 }
 
+
 int connect_kernel_memory(char *ip, char *port){
     
     int memory_socket = create_connection(ip , port);

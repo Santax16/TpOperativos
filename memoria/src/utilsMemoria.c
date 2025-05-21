@@ -42,6 +42,7 @@ int start_memoria_as_server(char *port)
         case HANDSHAKE_IO:
             printf("Se conectó IO\n");
             break;
+            
         case HANDSHAKE_CPU:
             printf("Se conectó CPU\n");
             // Creo hilos para recibir paquetes de CPU
@@ -49,6 +50,7 @@ int start_memoria_as_server(char *port)
             //pthread_create(&threads, NULL, wait_request_cpu, thread_socket);
             //pthread_detach(threadsCPU);
             break;
+
         case HANDSHAKE_KERNEL:
             log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client);
             printf("Se conectó KERNEL\n");
@@ -58,8 +60,8 @@ int start_memoria_as_server(char *port)
             pthread_t threadsWaitKernel;
             pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client);
             pthread_detach(threadsWaitKernel);
-
             break;
+
         default:
             printf("Código desconocido\n");
         }
@@ -72,43 +74,41 @@ int start_memoria_as_server(char *port)
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 //lee paquete 
 
-void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *datos, int socket){
+void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
-  int free_mock = 4096; // valor mock simulado parecida a la memoria real
- 
-    int offset = 0;
-    int pid;
-    int size;
+  
+    // int offset = 0;
+    // int pid;
+    // int size;
 
     // memcpy(&pid, package->buffer + offset, sizeof(package->buffer));
     // offset += sizeof(int);
     // memcpy(&size, package->buffer + offset, sizeof(package->buffer));
 
-    printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
+    printf("Recibido proceso - PID: %d, Tamaño: %d\n", data->PID, data->size);
   
-        if (size > atoi(free_mock)) {
+        if (data->size > atoi(tam_memoria)) {
             printf("No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
             return;
         }
 
-        printf("OK- Proceso Puede Iniciar\n");
+        printf("OK - Proceso Puede Iniciar\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
-
 }
 
 
-void * handle_package_memory (void * socket){
+void *handle_package_memory (void * socket){
   
     t_package *package = receive_package(socket);
 
     if(package->op_code == INIT_PROCESS){
-        t_buffer_PID_SIZE_to_MEMORY* datos = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-        read_init_package_kernel(datos, socket);
-        free(datos);
+        t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+        read_init_package_kernel(data, socket);
+        free(data);
     }
 
     free(package->buffer);

@@ -53,24 +53,25 @@ void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, i
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
 
-	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
+    memcpy(serialized_buffer + offset, &(buffer->size), sizeof(int));
 	offset += sizeof(int);
 
-	memcpy(serialized_buffer + offset, &(buffer->size), sizeof(int));
+	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
 	offset += sizeof(int);
 
 	return serialized_buffer;
 }
 
-t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_kernel_memory(void* buffer) {
+t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_PID_SIZE_to_MEMORY(void* buffer) {
     
     t_buffer_PID_SIZE_to_MEMORY* deserialized_buffer = malloc(sizeof(t_buffer_PID_SIZE_to_MEMORY));
     int offset = 0;
 
-    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    memcpy(&(deserialized_buffer->size), buffer + offset, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(&(deserialized_buffer->size), buffer + offset, sizeof(int));
+    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     return deserialized_buffer;
 }
