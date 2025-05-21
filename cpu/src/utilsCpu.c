@@ -66,13 +66,13 @@ void connect_cpu_memory(char *ip, char *port){
 
 int read_memory(int address, int* value) {
     // Traducir dirección virtual a física
-    t_physical_address physical_address;
+    t_physical_address *physical_address;
     physical_address = translate_address(tlb, address, current_pid, logger);
     
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;
     
-    int socket_memoria = create_conection(ip_memoria, puerto_memoria);
+    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {
         log_error(logger, "Error al conectar con memoria para la lectura");
         return -1;
@@ -98,10 +98,10 @@ int read_memory(int address, int* value) {
 
 int write_memory(int address, int value) {
     // Traducir dirección virtual a física
-    t_physical_address physical_address = translate_address(tlb, address, current_pid, logger);
+    t_physical_address *physical_address = translate_address(tlb, address, current_pid, logger);
     
     // Calcular dirección física final usando page_size
-    int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;
+    int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
     int socket_memoria = create_conection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {

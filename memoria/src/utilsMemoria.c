@@ -56,7 +56,7 @@ int start_memoria_as_server(char *port)
             ID handshake = HANDSHAKE_KERNEL;
             send(client_socket,&handshake,sizeof(ID),0);
             pthread_t threadsWaitKernel;
-            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client_socket);
+            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client);
             pthread_detach(threadsWaitKernel);
 
             break;
@@ -76,6 +76,7 @@ void read_init_package_kernel(t_package *package, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
+  int free_mock = 4096; 
  
     if (package->op_code == INIT_PROCESS) {
     int offset = 0;
@@ -88,7 +89,7 @@ void read_init_package_kernel(t_package *package, int socket){
 
     printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
   
-        if (size > atoi(tam_memoria)) {
+        if (size > atoi(free_mock)) {
             printf("No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
             return;
@@ -120,7 +121,4 @@ void wait_request_cpu(){
     
 }
 
-void free_mock(){
-    return 4096; // espacio libre de memoria por ahora simulado 
-} 
 
