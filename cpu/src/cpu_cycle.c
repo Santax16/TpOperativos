@@ -133,7 +133,7 @@ bool execute_instruction(cpu_context_t* context) {
             char* device = context->current_instruction->parameters[0];
             int time = atoi(context->current_instruction->parameters[1]);
             log_info(context->logger, "Ejecutando IO en dispositivo %s por %d ms", device, time);
-            // TODO: Implementar comunicación con IO
+            // TODO: Implementar comunicación con Kernel para que este despues vaya a IO
         }
     }
     else if (strcmp(instruction_name, "INIT_PROC") == 0) {

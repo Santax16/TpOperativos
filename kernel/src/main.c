@@ -7,6 +7,7 @@ pthread_t long_term_thread;
 pthread_t short_term_thread;
 pthread_t dispatch_thread;
 pthread_t interrupt_thread;
+pthread_t hilo_listen_io;
 
 int main(int argc, char *argv[]) {
 
@@ -40,6 +41,15 @@ int main(int argc, char *argv[]) {
     if(err_short != 0){
         log_error(logger1, "Error al crear el hilo de corto plazo");
     }
+
+    //Creamos el hilo de IOs
+    int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
+    pthread_detach(hilo_listen_io);
+
+    if (err_io != 0) {
+        log_error(logger1, "Error al crear el hilo de IOs");
+    }
+
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));

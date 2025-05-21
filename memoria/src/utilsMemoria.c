@@ -71,6 +71,7 @@ int start_memoria_as_server(char *port)
 
 //Habria que crear funcion para leer el paquete y ver si la memoria tiene el espacio para el proceso
 //lee paquete 
+
 void read_init_package_kernel(t_package *package, int socket){
     
   t_config * config = config_create("memoria.config");
@@ -95,6 +96,7 @@ void read_init_package_kernel(t_package *package, int socket){
 
         printf("OK\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
+        //Crear estructura para el proceso
 }
 }
 
@@ -111,3 +113,14 @@ void * handle_package_memory (void * socket){
 
 return NULL;
 }
+
+
+//Esperar paquetes de CPU
+void wait_request_cpu(){
+    
+}
+
+void free_mock(){
+    return 4096; // espacio libre de memoria por ahora simulado 
+} 
+

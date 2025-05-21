@@ -7,14 +7,6 @@ char* nombre_interfaz;
 
 t_log * logger;
 
-void read_configs_io (t_config *config){
-
-    ip_kernel = config_get_string_value (config,"IP_KERNEL");
-    puerto_kernel = config_get_string_value (config,"PUERTO_KERNEL");
-    log_level = config_get_string_value (config,"LOG_LEVEL");
-
-}
-
 int main(int argc, char *argv[]) {
 
     if (argc < 2) {
@@ -25,8 +17,8 @@ int main(int argc, char *argv[]) {
     nombre_interfaz = argv[1];
     printf("Nombre de la interfaz IO: %s\n", nombre_interfaz);
 
-    t_config * config = config_create("io.config");
     logger = log_create("io.log","IO",1,LOG_LEVEL_INFO);
+    t_config * config = config_create("io.config");
     read_configs_io(config);
 
     int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, nombre_interfaz);

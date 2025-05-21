@@ -1,4 +1,5 @@
 #include "utilsCpu.h"
+#include "globalCpu.h"
 
 void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
     int socket_dispatch = create_connection(ip_kernel, dispatch_port);
@@ -65,7 +66,8 @@ void connect_cpu_memory(char *ip, char *port){
 
 int read_memory(int address, int* value) {
     // Traducir dirección virtual a física
-    t_physical_address physical_address = translate_address(tlb, address, current_pid, logger);
+    t_physical_address physical_address;
+    physical_address = translate_address(tlb, address, current_pid, logger);
     
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;

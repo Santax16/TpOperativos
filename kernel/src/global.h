@@ -10,6 +10,7 @@ extern pthread_t long_term_thread;
 extern pthread_t short_term_thread;
 extern pthread_t dispatch_thread;
 extern pthread_t interrupt_thread;
+extern pthread_t hilo_listen_io;
 
 //Configs de Kernel
 extern char *ip_memoria;

@@ -1,4 +1,5 @@
 #include "main.h"
+#include "globalCpu.h"
 
 char * ip_memoria;
 char * puerto_memoria;

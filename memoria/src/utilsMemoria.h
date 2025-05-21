@@ -7,6 +7,11 @@ typedef struct{
     ID module;
 } t_client_info;
 
+typdef struct{
+    
+}t
+
+
 void start_semaphores_memory();
 void wait_request_kernel(t_package *package);
 //void wait_request_cpu(t_package *package);

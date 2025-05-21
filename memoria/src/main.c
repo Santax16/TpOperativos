@@ -21,6 +21,7 @@ char* log_level;
 char* dump_path;
 char* path_instrucciones;
 
+
 void read_configs_memory (t_config * config){
 
  puerto_escucha = config_get_string_value(config,"PUERTO_ESCUCHA");

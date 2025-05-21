@@ -1,34 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <commons/config.h>
-#include <commons/log.h>
-#include <sys/socket.h>
-#include <string.h>
-#include <unistd.h>
 #include <utils/utilsClient.h>
 #include <stdbool.h>
 #include <limits.h>
+#include "tlb_y_cache.h"
 
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
-
-typedef enum {
-    HANDSHAKE_IO,
-    HANDSHAKE_CPU,
-    HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
-} ID;
-
-typedef enum {
-    VERIFY_INTERRUPT,
-    INTERRUPT_RECEIVED,
-    INTERRUPT_RESPONSE,
-    READ_MEMORY,
-    WRITE_MEMORY,
-    INIT_PROCESS,
-    DUMP_MEMORY,
-    EXIT_PROCESS
-} t_op_code;
 
 typedef struct {
     int pid;
@@ -43,9 +19,6 @@ typedef struct {
 } t_instruction; 
 
 // Variables globales para TLB y traducción de direcciones
-t_tlb_general* tlb;
-int current_pid;
-t_log* logger;
 
 // Funciones de conexión
 void read_configs_cpu(t_config * config);

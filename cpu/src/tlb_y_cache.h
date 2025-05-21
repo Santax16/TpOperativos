@@ -9,10 +9,6 @@
 #ifndef TLB_Y_CACHE_H
 #define TLB_Y_CACHE_H
 
-#include <commons/log.h>
-#include <stdint.h>
-#include <time.h>
-
 // Definiciones de políticas
 #define WRITE_THROUGH 0
 #define WRITE_BACK 1
@@ -22,21 +18,6 @@
 // Definiciones de algoritmos
 #define FIFO 0
 #define LRU 1
-
-typedef struct {
-    int page_number;
-    int frame_number;
-    int pid;
-    time_t timestamp;
-} t_tlb_entry;
-
-typedef struct {
-    t_tlb_entry* entries;
-    int entries_count;
-    int replacement_algorithm;
-    int fifo_position;
-    t_log* logger;
-} t_tlb_general;
 
 typedef struct {
     int address;
@@ -62,11 +43,6 @@ typedef struct {
     int* level_entries;  // Array con las entradas de cada nivel
     int offset;
 } t_virtual_address;
-
-typedef struct {
-    int frame_number;
-    int offset;
-} t_physical_address;
 
 // Variables globales para configuración de paginación
 int page_size;
