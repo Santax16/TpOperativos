@@ -42,6 +42,7 @@ int main(int argc, char *argv[]) {
         log_error(logger1, "Error al crear el hilo de corto plazo");
     }
 
+<<<<<<< HEAD
     //Creamos el hilo de IOs
     //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
     //pthread_detach(hilo_listen_io);
@@ -49,6 +50,16 @@ int main(int argc, char *argv[]) {
     //if (err_io != 0) {
     //    log_error(logger1, "Error al crear el hilo de IOs");
     //}
+=======
+    /*/Creamos el hilo de IOs
+    int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
+    pthread_detach(hilo_listen_io);
+
+    if (err_io != 0) {
+        log_error(logger1, "Error al crear el hilo de IOs");
+    }
+        */
+>>>>>>> ccb9458 (Arreglo Conexion)
 
       //Asocio los respectivos argumentos al dispatch
     /*server_args_t *dispatch_args = malloc(sizeof(server_args_t));

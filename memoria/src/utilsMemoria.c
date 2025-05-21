@@ -34,8 +34,6 @@ int start_memoria_as_server(char *port)
         int client_socket = accept(server_socket, NULL, NULL);
         ID code;  
         recv(client_socket, &code, sizeof(ID), 0);
-        int *client = malloc(sizeof(int));
-        *client = client_socket;
 
         switch (code)
         {
@@ -52,13 +50,13 @@ int start_memoria_as_server(char *port)
             break;
 
         case HANDSHAKE_KERNEL:
-            log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client);
+            log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", client_socket);
             printf("Se conectó KERNEL\n");
             // Creo los hilos para recibir paquetes de Kernel
             ID handshake = HANDSHAKE_KERNEL;
             send(client_socket,&handshake,sizeof(ID),0);
             pthread_t threadsWaitKernel;
-            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client);
+            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client_socket);
             pthread_detach(threadsWaitKernel);
             break;
 
@@ -78,6 +76,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
+<<<<<<< HEAD
   
     // int offset = 0;
     // int pid;
@@ -90,6 +89,15 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     printf("Recibido proceso - PID: %d, Tamaño: %d\n", data->PID, data->size);
   
         if (data->size > atoi(tam_memoria)) {
+=======
+
+  int pid = data->PID;
+  int size = data->size;
+  
+    printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
+  
+        if (size > atoi(tam_memoria)) {
+>>>>>>> ccb9458 (Arreglo Conexion)
             printf("No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
             return;
@@ -99,11 +107,16 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> ccb9458 (Arreglo Conexion)
 
 
 void *handle_package_memory (void * socket){
   
     t_package *package = receive_package(socket);
+<<<<<<< HEAD
 
     if(package->op_code == INIT_PROCESS){
         t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
@@ -113,6 +126,14 @@ void *handle_package_memory (void * socket){
 
     free(package->buffer);
     free(package);
+=======
+    t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+    read_init_package_kernel(data,socket);
+
+    free(package->buffer);
+    free(package);
+    free(data);
+>>>>>>> ccb9458 (Arreglo Conexion)
     close(socket);
     
     return NULL;

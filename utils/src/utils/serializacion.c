@@ -23,6 +23,7 @@ void *serialize_package(t_package *package) {
     return serialized_package;
 }
 
+<<<<<<< HEAD
 /*
 t_package *deserialize_package(void* serialized_package) {
 
@@ -46,6 +47,8 @@ t_package *deserialize_package(void* serialized_package) {
 }
 */
 
+=======
+>>>>>>> ccb9458 (Arreglo Conexion)
 //SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS
 void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
 
