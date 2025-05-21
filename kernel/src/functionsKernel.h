@@ -10,4 +10,5 @@ t_package * init_package_to_send(int pid, int size);
 void change_status(t_PCB* pcb, t_status_process status);
 void log_metrics(t_PCB* pcb);
 char* name_status(t_status_process status);
+void cleanup_kernel();
 

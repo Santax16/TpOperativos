@@ -1,6 +1,21 @@
 #include "functionsKernel.h"
+#include "global.h"
 
-extern t_log * logger1;
+void read_configs_kernel(t_config * config){
+
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    puerto_escucha_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    algoritmo_corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    algoritmo_ingreso_a_ready = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
+    alfa = config_get_string_value(config, "ALFA");
+    estimacion_inicial = config_get_string_value(config, "ESTIMACION_INICIAL");
+    tiempo_suspension = config_get_string_value(config, "TIEMPO_SUSPENSION");
+    log_level = config_get_string_value(config,"LOG_LEVEL");
+
+}
 
 void *start_kernel_as_server(void *args)
 {
@@ -62,7 +77,6 @@ void * handshakeResultProcess(char *ip, char * port, t_package * package, int me
 
     // Enviar el paquete
     send_package(package, memory_socket);
-
 }
 
 t_package* init_package_to_send(int pid, int size){
@@ -77,6 +91,7 @@ t_package* init_package_to_send(int pid, int size){
     package->buffer = serialize_buffer_init_process(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
+    free(buffer);
     return package;
 }
 
@@ -121,4 +136,10 @@ char *name_status(t_status_process status){
         case SUSP_BLOCK: return "SUSP_BLOCK";
         case EXIT: return "EXIT";
     }
+}
+
+void cleanup_kernel() {
+    destroy_queues();
+    destroy_semaphores();
+    log_destroy(logger1);
 }

@@ -5,10 +5,10 @@
 #include <utils/log.h>
 #include <semaphore.h>
 #include <pthread.h>
-#include "PCB.h"
 #include <commons/config.h>
-#include "functionsKernel.h"
 #include <utils/utilsClient.h>
+#include "functionsKernel.h"
+#include "PCB.h"
 
 typedef struct {
     //int pid;

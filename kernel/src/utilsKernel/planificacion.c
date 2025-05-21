@@ -27,7 +27,7 @@ t_queue *susp_block_queue;
 t_queue *susp_ready_queue;
 t_queue *exit_queue;
 
-t_log * logger1;
+t_log *logger1;
 
 //Inciamos las colas
 void start_queues(){
@@ -118,15 +118,8 @@ void* create_process(char *pseudocode_file, int process_size, int num_pid){
     newPCB->size = process_size;
     change_status(newPCB, NEW);
     list_add(new_queue, newPCB);
-    // 1.Crear PCB
-    // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
-    //Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
-    // 3.PCB new
-    // 4. crear pcb 
-    //Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
-    //en el corto plazo.
     global_pid++;
-    return newPCB;// num_pid++;
+    return newPCB;
 }
 
 void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
@@ -143,15 +136,8 @@ void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
     wait_large_term_init(&large_term_semaphore);
     change_status(newPCB, NEW);
     list_add(new_queue, newPCB);
-    // 1.Crear PCB
-    // 2.Verificar si existe el archivo de pseucodigo para ese PCB -> llamar a la memoria
-    //Llama a memoria y le pregunta si tiene el archivo de pseudocodigo, le pasa el PID y si existe se lo asocia a ese PID
-    // 3.PCB new
-    // 4. crear pcb 
-    //Despues uso un hilo para el plani a largo plazo, el cual monitorea la cola de NEW para la llegada de un proceso y verificar si se puede ingresar
-    //en el corto plazo.
     global_pid++;
-    return newPCB;// num_pid++;
+    return newPCB;
 }
 
 //Espera del ENTER
@@ -247,6 +233,8 @@ void* long_term_planning(void *arg) {
 }
 
     close(memory_socket);
+    //free(args->pseudocode_file);
+    //free(args);
     return NULL;
 }
 

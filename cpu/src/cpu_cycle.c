@@ -1,9 +1,4 @@
 #include "cpu_cycle.h"
-#include "instructions.h"
-#include <commons/log.h>
-#include <commons/collections/list.h>
-#include <stdlib.h>
-#include <string.h>
 
 cpu_context_t* init_cpu_context(int pid, t_list* instructions, t_log* logger) {
     cpu_context_t* context = malloc(sizeof(cpu_context_t)); // Crea y configura el contexto de CPU con PID, instrucciones y logger

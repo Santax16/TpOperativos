@@ -1,10 +1,13 @@
 #ifndef CPU_CYCLE_H
 #define CPU_CYCLE_H
 
-#include "instructions.h"  // Primero incluimos instructions.h para tener la definición de t_instruction
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <commons/log.h>
 #include <commons/collections/list.h>
 #include <stdbool.h>
+#include "instructions.h"
 
 // Estados del ciclo de instrucción
 typedef enum {

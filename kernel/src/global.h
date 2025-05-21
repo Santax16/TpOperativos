@@ -5,6 +5,13 @@
 #include <commons/collections/dictionary.h>
 #include <semaphore.h>
 
+//Hilos de Kernel
+extern pthread_t long_term_thread;
+extern pthread_t short_term_thread;
+extern pthread_t dispatch_thread;
+extern pthread_t interrupt_thread;
+
+//Configs de Kernel
 extern char *ip_memoria;
 extern char *puerto_memoria;
 extern char *puerto_escucha_dispatch;
@@ -17,8 +24,11 @@ extern char *estimacion_inicial;
 extern char *tiempo_suspension;
 extern char *log_level;
 
+//Semaforos de Kernel
 extern sem_t large_term_semaphore;
+extern sem_t sem_memory_ready;
 
+//Listas y Colas de Kernel
 extern t_list *new_queue;
 extern t_queue *ready_queue;
 extern t_queue *exec_queue;
@@ -27,4 +37,5 @@ extern t_queue *susp_block_queue;
 extern t_queue *susp_ready_queue;
 extern t_queue *exit_queue;
 
+//Logger de Kernel
 extern t_log * logger1;
