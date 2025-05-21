@@ -3,7 +3,7 @@
 char* ip_kernel;
 char* puerto_kernel;
 char* log_level;
-char* nombre_interfaz;
+char* interfaz_name;
 
 t_log * logger;
 
@@ -15,38 +15,39 @@ void read_configs_io (t_config *config){
 
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { //Verifica que se le pase el nombre de la interfaz como argumento
 
     if (argc < 2) {
-        fprintf(stderr, "Uso: %s [nombre_interfaz]\n", argv[0]);
+        fprintf(stderr, "Uso: %s [interfaz_name]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
-    nombre_interfaz = argv[1];
-    printf("Nombre de la interfaz IO: %s\n", nombre_interfaz);
+    interfaz_name = argv[1]; //Lee el nombre de la interfaz
+    printf("Nombre de la interfaz IO: %s\n", interfaz_name);
 
     t_config * config = config_create("io.config");
     logger = log_create("io.log","IO",1,LOG_LEVEL_INFO);
     read_configs_io(config);
+    //Carga la configuracion y crea el logger
 
-    int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, nombre_interfaz);
+    int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, interfaz_name); //Se conecta con el Kernel usando los datos del config
     if (kernel_socket == -1){
 
         log_error(logger, "No se pudo conectar al Kernel");
         return EXIT_FAILURE;
-    }
+    } //si falla termina el programa
 
     log_info(logger, "Esperando peticiones del Kernel...");
 
-    while (1) {
-        int cod_op;
-        if (recv(socket_kernel, &cod_op, sizeof(int), 0) <= 0) {
+    while (1) { //Espera peticiones
+        int cod_op; //Recibe un cod queque representa una operacion
+        if (recv(kernel_socket, &cod_op, sizeof(int), 0) <= 0) {
             log_error(logger, "Se desconectó el Kernel o hubo un error");
             break;
         } //Espera que el kernel le mande un int que indica el tipo de mensaje
 
         switch (cod_op) {
-            case 2:{
+            case 2:{  //si cod_op == 2 recibe un tiempo y el pid
                 uint32_t io_time;
                 uint32_t pid;
 
@@ -58,14 +59,14 @@ int main(int argc, char *argv[]) {
 
                 }
 
-                log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_io);
+                log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, io_time);
 
-                usleep(tiempo_io * 1000);
+                usleep(io_time * 1000); //Simula la operacion de IO
 
                 log_info(logger, "## PID: %d - Fin de IO", pid);
 
                 int response = 1; 
-                send(socket_kernel, &response, sizeof(int), 0);
+                send(kernel_socket, &response, sizeof(int), 0);
 
                 break;
             }
