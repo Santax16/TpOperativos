@@ -76,7 +76,7 @@ void read_init_package_kernel(t_package *package, int socket){
     
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
-  int free_mock = 4096; 
+  int free_mock = 4096; // valor mock simulado parecida a la memoria real
  
     if (package->op_code == INIT_PROCESS) {
     int offset = 0;
@@ -104,15 +104,16 @@ void read_init_package_kernel(t_package *package, int socket){
 
 void * handle_package_memory (void * socket){
   
-  t_package *package = receive_package(socket);
-  t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
-  read_init_package_kernel(package,socket);
+    t_package *package = receive_package(socket);
+    t_buffer_init_process* datos = deserialize_buffer_init_process(package->buffer);
+    read_init_package_kernel(package,socket);
 
     free(package->buffer);
     free(package);
+    free(datos);
     close(socket);
-
-return NULL;
+    
+    return NULL;
 }
 
 

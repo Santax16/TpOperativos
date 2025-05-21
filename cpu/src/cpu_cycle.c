@@ -146,12 +146,12 @@ bool execute_instruction(cpu_context_t* context) {
             log_info(context->logger, "Iniciando proceso con archivo %s, tamaño %d", file, size);
             
             // Crear paquete para enviar al Kernel
-            int socket_dispatch = create_conection(ip_kernel, puerto_kernel_dispatch);
+            int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
             if (socket_dispatch == -1) {
                 log_error(context->logger, "Error al conectar con Kernel para INIT_PROC");
                 success = false;
             } else {
-                t_package* package = create_package(PACKAGE, INIT_PROCESS);
+                t_package* package = create_package(PACKAGE, START_PROCESS);
                 package->buffer = malloc(sizeof(int) * 2 + strlen(file) + 1);
                 int offset = 0;
                 
@@ -177,7 +177,7 @@ bool execute_instruction(cpu_context_t* context) {
         log_info(context->logger, "Solicitando dump de memoria");
         
         // Crear paquete para enviar al Kernel
-        int socket_dispatch = create_conection(ip_kernel, puerto_kernel_dispatch);
+        int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
             log_error(context->logger, "Error al conectar con Kernel para DUMP_MEMORY");
             success = false;
@@ -196,7 +196,7 @@ bool execute_instruction(cpu_context_t* context) {
         log_info(context->logger, "Ejecutando EXIT, finalizando el proceso");
         
         // Crear paquete para enviar al Kernel
-        int socket_dispatch = create_conection(ip_kernel, puerto_kernel_dispatch);
+        int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
             log_error(context->logger, "Error al conectar con Kernel para EXIT");
             success = false;
@@ -287,7 +287,7 @@ void run_cpu_cycle(cpu_context_t* context) {
  */
 bool check_interrupt(cpu_context_t* context) {
     // Verificar si hay conexión con el Kernel para interrupciones
-    int socket_interrupt = create_conection(ip_kernel, puerto_kernel_interrupt);
+    int socket_interrupt = create_connection(ip_kernel, puerto_kernel_interrupt);
     
     if (socket_interrupt == -1) {
         log_error(context->logger, "Error: No hay conexión con el Kernel para interrupciones");
@@ -318,7 +318,7 @@ bool check_interrupt(cpu_context_t* context) {
         
         // Crear paquete para enviar respuesta al Kernel
         // Este paquete contiene el PID y PC actualizado
-        int socket_dispatch = create_conection(ip_kernel, puerto_kernel_dispatch);
+        int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
             log_error(context->logger, "Error al conectar con Kernel para enviar interrupción");
             close(socket_interrupt);

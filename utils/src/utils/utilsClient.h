@@ -3,20 +3,25 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <signal.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
 #include <commons/string.h>    
 #include <commons/log.h>
+#include <time.h>  
 #include <sys/socket.h>
-#include <string.h>
 #include <unistd.h>
+#include <math.h>
 #include <sys/types.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <limits.h>
 #include <netdb.h>
 #include "serializacion.h"
-#include "structs.h"
+#include "structsKernel.h"
+
 
 t_config *iniciar_config(char *path);
 t_log* create_logger(char *path, char *process_name );

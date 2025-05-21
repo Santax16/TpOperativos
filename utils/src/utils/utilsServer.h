@@ -17,7 +17,7 @@
 #include <pthread.h>
 #include <netdb.h>
 #include "serializacion.h"
-#include "structs.h"
+#include "structsKernel.h"
 
 #define PUERTO "4444"
 

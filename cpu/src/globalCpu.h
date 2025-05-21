@@ -1,6 +1,18 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include "structsCpu.h"
+#include "utilsCpu.h"
+
+//Definiciones de Acciones de Memoria
+#define READ_MEMORY 1
+#define WRITE_MEMORY 2
+
+//Definiciones de políticas
+#define WRITE_THROUGH 0
+#define WRITE_BACK 1
+#define READ_THROUGH 0
+#define READ_BACK 1
+
+//Definiciones de algoritmos
+#define FIFO 0
+#define LRU 1
 
 extern char * ip_memoria;
 extern char * puerto_memoria;
@@ -23,6 +35,11 @@ extern int current_pid;
 extern t_log* logger;
 
 // Variables de paginación
+extern int page_size;
+extern int entries_per_table;
+extern int page_levels;
+
+// Variables globales para configuración de paginación
 extern int page_size;
 extern int entries_per_table;
 extern int page_levels;

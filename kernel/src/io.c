@@ -1,3 +1,4 @@
+/*
 #include "io.h"
 
 void *init_listen_io(){
@@ -7,18 +8,17 @@ void *init_listen_io(){
     while(1){
         int socket_io = accept(server_socket, NULL, NULL);
 
-        /*
+        
         if(socket_io == -1){
             log_error(logger, "Error al aceptar la conexion del socket de IO");
             continue;
         }
-        */
+        
 
         char io_name[32];
         recv(socket_io, io_name, sizeof(io_name), MSG_WAITALL);
         log_info(logger1, "Se conectó el dispositivo IO: %s", io_name);
 
-        //
     }
 
     close(server_socket);
@@ -38,7 +38,7 @@ void manage_io_connection(int socket_io, char* io_name){
     pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
     pthread_detach(io_thread);
 }
-
+*/
 /*
 void *wait_end_of_io(void* arg){
     t_io_devices* io_device = (t_io_devices*) arg;

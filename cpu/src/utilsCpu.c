@@ -1,5 +1,20 @@
-#include "utilsCpu.h"
 #include "globalCpu.h"
+
+void read_configs_cpu (t_config * config){
+
+    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    ip_kernel = config_get_string_value(config, "IP_KERNEL");
+    puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
+    puerto_kernel_interrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
+    entradas_TLB = config_get_string_value(config, "ENTRADAS_TLB");
+    reemplazo_TLB = config_get_string_value(config, "REEMPLAZO_TLB");
+    entradas_cache = config_get_string_value(config, "ENTRADAS_CACHE");
+    reemplazo_cache = config_get_string_value(config, "REEMPLAZO_CACHE");
+    retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
+    log_level = config_get_string_value(config, "LOG_LEVEL");
+
+}
 
 void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
     int socket_dispatch = create_connection(ip_kernel, dispatch_port);
@@ -70,7 +85,7 @@ int read_memory(int address, int* value) {
     physical_address = translate_address(tlb, address, current_pid, logger);
     
     // Calcular dirección física final usando page_size
-    int physical_address_int = (physical_address.frame_number * page_size) + physical_address.offset;
+    int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
     int socket_memoria = create_connection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {
@@ -103,7 +118,7 @@ int write_memory(int address, int value) {
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
-    int socket_memoria = create_conection(ip_memoria, puerto_memoria);
+    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {
         log_error(logger, "Error al conectar con memoria para la escritura");
         return -1;

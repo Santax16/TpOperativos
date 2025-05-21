@@ -1,4 +1,3 @@
-#include "main.h"
 #include "globalCpu.h"
 
 char * ip_memoria;
@@ -15,32 +14,13 @@ char * log_level;
 
 int socket_dispatch;
 int socket_interrupt;
-
-// Variables globales para TLB
 t_tlb_general* tlb;
 int current_pid;
 t_log* logger;
-
-// Variables de paginación
 int page_size;
 int entries_per_table;
 int page_levels;
 
-void read_configs_cpu (t_config * config){
-
-    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    ip_kernel = config_get_string_value(config, "IP_KERNEL");
-    puerto_kernel_dispatch = config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
-    puerto_kernel_interrupt = config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
-    entradas_TLB = config_get_string_value(config, "ENTRADAS_TLB");
-    reemplazo_TLB = config_get_string_value(config, "REEMPLAZO_TLB");
-    entradas_cache = config_get_string_value(config, "ENTRADAS_CACHE");
-    reemplazo_cache = config_get_string_value(config, "REEMPLAZO_CACHE");
-    retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
-    log_level = config_get_string_value(config, "LOG_LEVEL");
-
-}
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {

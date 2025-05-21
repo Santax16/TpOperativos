@@ -1,4 +1,4 @@
-
+/*
 typedef struct {
     char* io_name;
     int socket_io;
@@ -7,3 +7,4 @@ typedef struct {
 } t_io_devices;
 
 t_list *t_io_devices;
+*/

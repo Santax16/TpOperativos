@@ -1,14 +1,4 @@
 #include "tlb_y_cache.h"
-#include <commons/log.h>
-#include <limits.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
-
-// Variables globales para configuración de paginación
-int page_size;
-int entries_per_table;
-int page_levels;
 
 void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm, t_log* logger) {
     if (tlb == NULL || num_entries <= 0) {
@@ -198,7 +188,8 @@ int calculate_page_number(int virtual_address) {
 }
 
 int calculate_level_entry(int page_number, int level) {
-    return floor(page_number / pow(entries_per_table, (page_levels - level - 1))) % entries_per_table;
+    int divisor = (int) pow(entries_per_table, (page_levels - level - 1));
+    return (page_number / divisor) % entries_per_table;
 }
 
 int calculate_offset(int virtual_address) {

@@ -116,7 +116,7 @@ void log_metrics(t_PCB* pcb){
     
     char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
   
-    for(int i = 0; i < 8; i++){
+    for(int i = 0; i < ESTADO_CANTIDAD; i++){
         string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
             name_status(i), pcb->ME[i], pcb->MT[i]);
     }

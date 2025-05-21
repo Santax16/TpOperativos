@@ -1,8 +1,8 @@
 #include "serializacion.h"
 
 //[MSG_TYPE][OP_CODE][BUFFER_SIZE][BUFFER]
-void *serialize_package(t_package *package) 
-{
+void *serialize_package(t_package *package)  {
+    
     // Serializas el paquete completo
     int total_size = sizeof(package->message_type) + sizeof(package->op_code) + sizeof(package->buffer_size) + package->buffer_size;
     void *serialized_package = malloc(total_size);
@@ -55,24 +55,61 @@ void *deserialize_package(t_package* package) {
     return package;
 }
 
-t_buffer_init_process *serialize_buffer_init_process(t_buffer_init_process *buffer, int *bytes)
-{
+
+//SERIALIZACION Y DESERIALIZACION DEL BUFFER A MEMORIA ------------------------------------------------------------
+t_buffer_init_process *serialize_buffer_init_process(t_buffer_init_process *buffer, int *bytes) {
+
 	*bytes = sizeof(int) * 2;
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
+
 	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
 	offset += sizeof(int);
+
 	memcpy(serialized_buffer + offset, &(buffer->size), sizeof(int));
 	offset += sizeof(int);
+
 	return serialized_buffer;
 }
 
-t_buffer_init_process* deserialize_buffer_init_process(void* buffer) {
+t_buffer_init_process *deserialize_buffer_init_process(void* buffer) {
     
     t_buffer_init_process* deserialized_buffer = malloc(sizeof(t_buffer_init_process));
     int offset = 0;
+
     memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
     offset += sizeof(int);
+
     memcpy(&(deserialized_buffer->size), buffer + offset, sizeof(int));
+
+    return deserialized_buffer;
+}
+
+
+//SERIALIZACION Y DESERIALIZACION DEL BUFFER A CPU ------------------------------------------------------------
+t_buffer_PID_PC_to_CPU *serialize_buffer_PID_PC_to_CPU(t_buffer_PID_PC_to_CPU *buffer, int *bytes) {
+	*bytes = sizeof(int) + sizeof(uint32_t);
+	void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
+	offset += sizeof(int);
+
+	memcpy(serialized_buffer + offset, &(buffer->PC), sizeof(int));
+	offset += sizeof(int);
+
+	return serialized_buffer;
+}
+
+t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void* buffer) {
+    
+    t_buffer_PID_PC_to_CPU* deserialized_buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(&(deserialized_buffer->PC), buffer + offset, sizeof(uint32_t));
+
     return deserialized_buffer;
 }
