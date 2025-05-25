@@ -17,10 +17,11 @@ void read_configs_cpu (t_config * config){
 }
 
 void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
+    
     int socket_dispatch = create_connection(ip_kernel, dispatch_port);
     
     if (socket_dispatch == -1) {
-        log_error(logger, "No se pudo conectar al Kernel desde Dispatch");
+        log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
         return;
     }
 
@@ -33,14 +34,15 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
     send(socket_dispatch, &length, sizeof(uint32_t), 0);
     send(socket_dispatch, identifier, length, 0);
     
-    log_info(logger, "Dispatch conectado al Kernel con identificador %s", identifier);
+    log_info(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
+
 }
 
 void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
     int socket_interrupt = create_connection(ip_kernel, interrupt_port);
     
     if (socket_interrupt == -1) {
-        log_error(logger, "No se pudo conectar al Kernel desde Interrupt");
+        log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
         return;
     }
 
@@ -53,14 +55,14 @@ void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* iden
     send(socket_interrupt, &length, sizeof(uint32_t), 0);
     send(socket_interrupt, identifier, length, 0);
     
-    log_info(logger, "Interrupt conectado al Kernel con identificador %s", identifier);
+    log_info(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
 }
 
 void connect_cpu_memory(char *ip, char *port){
     int socket_memoria = create_connection(ip , port);
 
     if (socket_memoria == -1) {
-        log_error(logger, "No se pudo conectar a Memoria");
+        log_error(loggerCPU, "No se pudo conectar a Memoria");
         return;
     }
 
@@ -73,7 +75,7 @@ void connect_cpu_memory(char *ip, char *port){
     recv(socket_memoria, &entries_per_table, sizeof(int), 0);
     recv(socket_memoria, &page_levels, sizeof(int), 0);
 
-    log_info(logger, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d",
+    log_info(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d",
              page_size, entries_per_table, page_levels);
 
     close(socket_memoria);
@@ -82,14 +84,14 @@ void connect_cpu_memory(char *ip, char *port){
 int read_memory(int address, int* value) {
     // Traducir dirección virtual a física
     t_physical_address *physical_address;
-    physical_address = translate_address(tlb, address, current_pid, logger);
+    physical_address = translate_address(tlb, address, current_pid, loggerCPU);
     
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
     int socket_memoria = create_connection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {
-        log_error(logger, "Error al conectar con memoria para la lectura");
+        log_error(loggerCPU, "Error al conectar con memoria para la lectura");
         return -1;
     }
 
@@ -113,14 +115,14 @@ int read_memory(int address, int* value) {
 
 int write_memory(int address, int value) {
     // Traducir dirección virtual a física
-    t_physical_address *physical_address = translate_address(tlb, address, current_pid, logger);
+    t_physical_address *physical_address = translate_address(tlb, address, current_pid, loggerCPU);
     
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
     int socket_memoria = create_connection(ip_memoria, puerto_memoria);
     if (socket_memoria == -1) {
-        log_error(logger, "Error al conectar con memoria para la escritura");
+        log_error(loggerCPU, "Error al conectar con memoria para la escritura");
         return -1;
     }
     // Enviar handshake

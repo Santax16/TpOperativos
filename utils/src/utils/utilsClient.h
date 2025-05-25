@@ -24,7 +24,6 @@
 
 
 t_config *iniciar_config(char *path);
-t_log* create_logger(char *path, char *process_name );
 int create_connection(char* ip, char* port);
 void create_buffer(t_package* package);
 t_package* create_package(t_message_type message_type, t_op_code op_code);

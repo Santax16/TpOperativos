@@ -1,6 +1,9 @@
 #include "utilsMemoria.h"
+#include <utils/globalUtils.h>
 
 sem_t sem_memory_ready;
+
+t_log * loggerUtils;
 
 void start_semaphores_memory(){
 
@@ -26,7 +29,7 @@ int start_memoria_as_server(char *port)
     err = listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    printf("Memoria esperando conexiones...\n");
+    log_info(loggerMemoria,"Memoria esperando conexiones...\n");
 
     while (1)
     {
@@ -51,7 +54,7 @@ int start_memoria_as_server(char *port)
 
         case HANDSHAKE_KERNEL:
             log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", client_socket);
-            printf("Se conectó KERNEL\n");
+            log_info(loggerMemoria, "Se conectó KERNEL\n");
             // Creo los hilos para recibir paquetes de Kernel
             ID handshake = HANDSHAKE_KERNEL;
             send(client_socket,&handshake,sizeof(ID),0);
@@ -80,24 +83,23 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     int pid = data->PID;
     int size = data->size;
 
-    printf("Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
+    log_info(loggerMemoria,"Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
   
         if (size > atoi(tam_memoria)) {
-            printf("No hay espacio para el proceso\n");
+            log_error(loggerMemoria, "No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
             return;
         }
 
-        printf("OK - Proceso Puede Iniciar\n");
+        log_info(loggerMemoria, "OK - Proceso Puede Iniciar\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
 }
 
 
-
-
 void *handle_package_memory (void * socket){
-  
+    
+    loggerUtils = log_create("utils.log", "utils", 1, LOG_LEVEL_INFO);
     t_package *package = receive_package(socket);
     t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
     read_init_package_kernel(data,socket);
@@ -110,10 +112,12 @@ void *handle_package_memory (void * socket){
     return NULL;
 }
 
+//leo y devuelvo instrucion
+void read_instrucion(){
+}
 
 //Esperar paquetes de CPU
 void wait_request_cpu(){
-    
 }
 
 

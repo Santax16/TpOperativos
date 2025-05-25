@@ -126,7 +126,7 @@ void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
     
     //FILE *file = pseudocode_file;
 
-    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    logger1 = log_create("kernel.log", "kernel", 1, LOG_LEVEL_INFO);
     log_info(logger1, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
@@ -146,15 +146,15 @@ void wait_enter(){
     char line[100];
 
     while (1) {
-        printf("Presione ENTER para continuar...\n");
+        log_info(logger1,"Presione ENTER para continuar...\n");
 
         if (fgets(line, sizeof(line), stdin)) {
             // Si la línea es solo un salto de línea
             if (strcmp(line, "\n") == 0) {
-                printf("¡Se presionó ENTER!\n");
+                log_info(logger1,"¡Se presionó ENTER!\n");
                 sem_post(&large_term_semaphore);
             } else {
-                printf("No se presionó ENTER. Inténtelo nuevamente.\n");
+                log_error(logger1,"No se presionó ENTER. Inténtelo nuevamente.\n");
             }
         }
     }
@@ -183,7 +183,7 @@ void* long_term_planning(void *arg) {
 
     t_PCB *pcb = create_init_process(args->pseudocode_file, args->size, global_pid);
 
-    t_package *package = init_package_to_send(pcb->PID, pcb->size);
+    t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size);
     
     handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
 
@@ -203,40 +203,13 @@ void* long_term_planning(void *arg) {
     } else {
         log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
     }
-}else{
-
-   t_long_term_args *args = (t_long_term_args *) arg;
-
-    t_PCB *pcb = create_process(args->pseudocode_file, args->size, global_pid);
-
-    t_package *package = init_package_to_send(pcb->PID, pcb->size);
-
-    handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
-
-    char response[5];
-    recv(memory_socket, &response, sizeof(response), 0);
-    
-    if (strcmp(response, "OK") == 0) {
-
-        log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
-
-        if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
-            ltp_new_ready_FIFO();
-
-        else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-            ltp_new_ready_PMCP();
-
-    } else {
-        log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
-    }
-
 }
-
     close(memory_socket);
     //free(args->pseudocode_file);
     //free(args);
     return NULL;
 }
+
 
 //PLANIFICACION A CORTO PLAZO
 void *short_term_planning(){
@@ -296,6 +269,8 @@ void *stp_ready_exec_FIFO(){
         queue_push(exec_queue, pcb);
 
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
+
+        send_CPU_process_dispatch(pcb);
 
         log_metrics(pcb);
 

@@ -1,4 +1,7 @@
 #include "utilsClient.h"
+#include "globalUtils.h"
+
+t_log * loggerUtils;
 
 t_config *iniciar_config(char *path)
 {
@@ -9,19 +12,6 @@ t_config *iniciar_config(char *path)
         exit(EXIT_FAILURE);
     }
     return nuevo_config;
-}
-
-//Creamos el logger para usar en los log_level_info
-t_log* create_logger(char *path, char *process_name ){
-
-  t_log *nuevo_logger = log_create(path, process_name, false, LOG_LEVEL_INFO);
-    
-	if (nuevo_logger == NULL)
-    {
-        perror("Hubo error a intentar inciar el logger");
-        exit(EXIT_FAILURE);
-    }
-    return nuevo_logger;
 }
 
 //Creo la conexion entre un servidor y un cliente
@@ -81,8 +71,8 @@ void add_to_package(t_package *package, void *value, int size)
 //Enviamos el paquete
 void send_package(t_package *package, int client_socket)
 {
-	printf("Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
-
+	loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
+	log_info(loggerUtils,"Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
 	void *to_send = serialize_package(package);
 	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
 	free(to_send);

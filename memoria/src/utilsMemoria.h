@@ -7,6 +7,13 @@ typedef struct{
     ID module;
 } t_client_info;
 
+//struct para recibir instruccion 
+typedef struct{
+    int pid; 
+    int **instrucion;
+    int cant_instrucion;
+} t_process;
+
 void start_semaphores_memory();
 void wait_request_kernel(t_package *package);
 //void wait_request_cpu(t_package *package);

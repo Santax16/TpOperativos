@@ -16,6 +16,7 @@ typedef enum {
 	MESSAGE,
 	PACKAGE
 } t_message_type;
+
 typedef enum {
 	//OP CODE KERNEL A MEMORIA
 
@@ -42,6 +43,7 @@ typedef struct{
 	uint32_t PC;
 	int PID;
 } t_buffer_PID_PC_to_CPU;
+
 typedef struct{
 	int size;
 	int PID;

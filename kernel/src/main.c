@@ -3,6 +3,9 @@
 #include "functionsKernel.h"
 #include "global.h"
 
+int dispatch_socket;
+int interrupt_socket;
+
 pthread_t long_term_thread;
 pthread_t short_term_thread;
 pthread_t dispatch_thread;
@@ -12,13 +15,34 @@ pthread_t hilo_listen_io;
 int main(int argc, char *argv[]) {
 
     if (argc < 3) {
-        fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
+        log_error(logger1, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
     
     t_config * configKernel = config_create("kernel.config");
     read_configs_kernel(configKernel);
+    
+    dispatch_socket = start_kernel_as_server(puerto_escucha_dispatch, "DISPATCH");
+    interrupt_socket = start_kernel_as_server(puerto_escucha_interrupt, "INTERRUPT");
 
+    /*//Asocio los respectivos argumentos al dispatch
+    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
+    dispatch_args->port = puerto_escucha_dispatch;
+    dispatch_args->type = "DISPATCH";
+
+    //Asocio los respectivos argumentos al interrupt
+    server_args_t *interrupt_args = malloc(sizeof(server_args_t));
+    interrupt_args->port = puerto_escucha_interrupt;
+    interrupt_args->type = "INTERRUPT";
+
+    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
+    pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
+    pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
+    
+    //Ejecuto los hilos
+    pthread_join(dispatch_thread, NULL);
+    pthread_join(interrupt_thread, NULL);
+*/
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
 
@@ -45,23 +69,6 @@ int main(int argc, char *argv[]) {
         log_error(logger1, "Error al crear el hilo de corto plazo");
     }
 
-    //Asocio los respectivos argumentos al dispatch
-    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
-    dispatch_args->port = puerto_escucha_dispatch;
-    dispatch_args->type = "DISPATCH";
-
-    //Asocio los respectivos argumentos al interrupt
-    server_args_t *interrupt_args = malloc(sizeof(server_args_t));
-    interrupt_args->port = puerto_escucha_interrupt;
-    interrupt_args->type = "INTERRUPT";
-
-    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
-    pthread_create(&dispatch_thread, NULL, start_kernel_as_server, dispatch_args);
-    pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
-    
-    //Ejecuto los hilos
-    pthread_join(dispatch_thread, NULL);
-    pthread_join(interrupt_thread, NULL);
 
     //Creamos el hilo de IOs
     //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
@@ -76,8 +83,8 @@ int main(int argc, char *argv[]) {
     pthread_exit(dispatch_thread);
     pthread_exit(interrupt_thread);
 
-    free(dispatch_args);
-    free(interrupt_args);
+    // free(dispatch_args);
+    // free(interrupt_args);
     cleanup_kernel(); 
     
 }

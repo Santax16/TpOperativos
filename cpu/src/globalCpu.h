@@ -14,6 +14,8 @@
 #define FIFO 0
 #define LRU 1
 
+extern t_log* loggerCPU;
+
 extern char * ip_memoria;
 extern char * puerto_memoria;
 extern char * ip_kernel;
@@ -32,14 +34,8 @@ extern int socket_interrupt;
 // Variables globales para TLB
 extern t_tlb_general* tlb;
 extern int current_pid;
-extern t_log* logger;
 
 // Variables de paginación
-extern int page_size;
-extern int entries_per_table;
-extern int page_levels;
-
-// Variables globales para configuración de paginación
 extern int page_size;
 extern int entries_per_table;
 extern int page_levels;

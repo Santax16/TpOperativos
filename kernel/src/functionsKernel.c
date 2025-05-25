@@ -1,6 +1,7 @@
 #include "functionsKernel.h"
 #include "global.h"
 
+//Lectura configs Kernel
 void read_configs_kernel(t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -17,7 +18,8 @@ void read_configs_kernel(t_config * config){
 
 }
 
-void *start_kernel_as_server(void *args)
+//----------FUNCIONES PARA ENVIAR A CPU-----------------
+int start_kernel_as_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
@@ -37,30 +39,57 @@ void *start_kernel_as_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    printf("Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
         accept(server_socket, NULL, NULL);
-        printf("Nueva conexión en %s\n", type);
+        log_info(logger1,"Nueva conexión en %s\n", type);
     }
+    
+    
 
     close(server_socket);
     return 0;
 }
 
+t_package* init_package_to_send_CPU(int pid, int pc){
+    
+    t_package* package = create_package(PACKAGE, EXEC_PROC);
+    
+    t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
+    buffer->PID = pid;
+    buffer->PC = pc;
+    
+    int buffer_size;
+    package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &buffer_size);
+    package->buffer_size = buffer_size;
+
+    free(buffer);
+    return package;
+}
+
+void *send_CPU_process_dispatch(t_PCB *pcb) {
+
+    t_package *package = init_package_to_send_CPU(pcb->PID, pcb->size);
+    send_package(package, dispatch_socket);
+    free(package);
+}
+
+//-------------------FUNCIONES DE KERNEL CON MEMORIA-----------------------------
 
 int connect_kernel_memory(char *ip, char *port){
     
     int memory_socket = create_connection(ip , port);
 
     if (memory_socket == -1) {
-       printf("No se pudo conectar a Memoria\n");
+       log_error(logger1,"No se pudo conectar a Memoria\n");
         return 1;
     }
     else{
         return memory_socket;
     }
 }
+
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
 
     ID handshake = HANDSHAKE_KERNEL;
@@ -69,19 +98,15 @@ void * handshakeResultProcess(char *ip, char * port, t_package * package, int me
     recv(memory_socket, &response, sizeof(ID), 0);
    
     if (response != HANDSHAKE_KERNEL) {
-        printf("Handshake inválido con Memoria\n");
+        log_error(logger1,"Handshake inválido con Memoria\n");
         close(memory_socket);
         return false;
     }
-
-    printf("Toma memoria, te paso un proceso\n");
-
     // Enviar el paquete
     send_package(package, memory_socket);
 }
 
-t_package* init_package_to_send(int pid, int size){
-    
+t_package* init_package_to_send_MEMORY(int pid, int size){
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
     
     t_buffer_PID_SIZE_to_MEMORY * buffer = malloc(sizeof(t_buffer_PID_SIZE_to_MEMORY));
@@ -95,6 +120,8 @@ t_package* init_package_to_send(int pid, int size){
     free(buffer);
     return package;
 }
+
+//----------FUNCIONES PARA METRICAS DEL PCB-----------------
 
 //Cambiamos el estado del PCB y actualizamos las metricas
 void change_status(t_PCB* pcb, t_status_process status){
@@ -144,4 +171,3 @@ void cleanup_kernel() {
     destroy_semaphores();
     log_destroy(logger1);
 }
-//hola

@@ -12,14 +12,19 @@ char * reemplazo_cache;
 char * retardo_cache;
 char * log_level;
 
+//Sockets
 int socket_dispatch;
 int socket_interrupt;
+
+//Cache
 t_tlb_general* tlb;
 int current_pid;
-t_log* logger;
 int page_size;
 int entries_per_table;
 int page_levels;
+
+//Logger
+t_log* loggerCPU;
 
 
 int main(int argc, char *argv[]) {
@@ -27,17 +32,22 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [identificador]\n", argv[0]);
         return EXIT_FAILURE;
     }
-
+   
     char* identifier = argv[1];
-    
-    // Cargar configuración
-    t_config* config = config_create("cpu.config");
-    if (config == NULL) {
-        fprintf(stderr, "Error: No se pudo cargar el archivo de configuración\n");
-        return EXIT_FAILURE;
-    }
-    read_configs_cpu(config);
+    //Conectamos con el kernel a traves de dispatch e interrupt
 
+    t_config * configCPU = config_create("cpu.config");
+    read_configs_cpu(configCPU);
+    
+    loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
+
+    connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
+    ID 
+
+
+    connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
+
+/*
     // Inicializar logger
     char log_path[100];
     snprintf(log_path, 100, "cpu_%s.log", identifier);
@@ -50,10 +60,6 @@ int main(int argc, char *argv[]) {
                     strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, 
                     logger);
 
-    // Conectamos con el kernel y la memoria Le agrego el identificador 
-    // que antes no estaba por que lo tiene que recibir del kernel
-    connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
-    connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
     connect_cpu_memory(ip_memoria, puerto_memoria);
     
     // Liberar recursos
@@ -61,6 +67,7 @@ int main(int argc, char *argv[]) {
     config_destroy(config);
     
     return EXIT_SUCCESS;
+    */
 }
 
 

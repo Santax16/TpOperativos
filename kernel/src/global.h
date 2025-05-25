@@ -12,6 +12,10 @@ extern pthread_t dispatch_thread;
 extern pthread_t interrupt_thread;
 extern pthread_t hilo_listen_io;
 
+//Handshakes
+extern int dispatch_socket;
+extern int interrupt_socket;
+
 //Configs de Kernel
 extern char *ip_memoria;
 extern char *puerto_memoria;
