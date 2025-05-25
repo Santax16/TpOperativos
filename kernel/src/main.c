@@ -49,8 +49,8 @@ int main(int argc, char *argv[]) {
     pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
     
     //Ejecuto los hilos
-    dispatch_socket = pthread_detach(dispatch_thread);
-    interrupt_socket = pthread_detach(interrupt_thread);
+    pthread_detach(dispatch_thread);
+    pthread_detach(interrupt_thread);
 
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);

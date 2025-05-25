@@ -48,12 +48,14 @@ int main(int argc, char *argv[]) {
     loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
 
     int dispatch_socket = connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
+    get_process_from_kernel(dispatch_socket);
     
-    funcionHilo(dispatch_socket);
+    int interrupt_socket = connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
+
+    
 
     }
     
-    //connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
 
 /*
     // Inicializar logger

@@ -2,8 +2,7 @@
 #include <utils/utilsClient.h>
 
 void read_configs_kernel(t_config * config);
-
-int start_kernel_as_server(void *args);
+void start_kernel_as_server(void *args);
 int connect_cpu_kernel(char *ip, char *port);
 t_package * init_package_to_send_CPU(int pid, int pc);
 void *send_CPU_process_dispatch(t_PCB *pcb);

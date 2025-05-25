@@ -16,12 +16,10 @@ void read_configs_cpu (t_config * config){
 
 }
 
-void * funcionHilo(int *socket){
+void * get_process_from_kernel(int socket){
 
-    log_info(loggerCPU,"entro??");
     t_package *package = receive_package_CPU(socket);
 
-    log_info(loggerCPU,"esperando??");
     t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
     log_info(loggerCPU,"Recibido proceso - PID: %d, PC: %d\n", data->PID, data->PC);
@@ -43,7 +41,6 @@ int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identif
 
     // Enviar handshake
     ID handshakeDispatch = HANDSHAKE_CPU;
-    ID response;
     send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
     
     // Enviar identificador
@@ -58,7 +55,7 @@ int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identif
 
 
 
-void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
+int  connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
     int socket_interrupt = create_connection(ip_kernel, interrupt_port);
     
     if (socket_interrupt == -1) {
@@ -77,7 +74,7 @@ void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* iden
     
     log_info(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
 
-    
+    return socket_interrupt;
 }
 
 void connect_cpu_memory(char *ip, char *port){
@@ -97,8 +94,7 @@ void connect_cpu_memory(char *ip, char *port){
     recv(socket_memoria, &entries_per_table, sizeof(int), 0);
     recv(socket_memoria, &page_levels, sizeof(int), 0);
 
-    log_info(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d",
-             page_size, entries_per_table, page_levels);
+    log_info(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
 
     close(socket_memoria);
 }

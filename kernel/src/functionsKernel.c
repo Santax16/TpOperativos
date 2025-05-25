@@ -24,7 +24,7 @@ void read_configs_kernel(t_config * config){
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-int start_kernel_as_server(void *args)
+void start_kernel_as_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
@@ -47,12 +47,9 @@ int start_kernel_as_server(void *args)
     log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
-        accept(server_socket, NULL, NULL);
-        log_info(logger1,"Nueva conexión en %s\n", type);
+        dispatch_socket = accept(server_socket, NULL, NULL); // guardamos el socket del cliente cuando se acepta una conexión
     }
-    
     //close(server_socket);
-    return server_socket;
 }
 
 t_package* init_package_to_send_CPU(int pid, int pc){
