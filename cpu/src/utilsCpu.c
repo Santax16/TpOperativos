@@ -16,7 +16,23 @@ void read_configs_cpu (t_config * config){
 
 }
 
-void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
+void * funcionHilo(int *socket){
+
+    log_info(loggerCPU,"entro??");
+    t_package *package = receive_package_CPU(socket);
+
+    log_info(loggerCPU,"esperando??");
+    t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+
+    log_info(loggerCPU,"Recibido proceso - PID: %d, PC: %d\n", data->PID, data->PC);
+
+    free(package->buffer);
+    free(package);
+    free(data);
+    close(socket);
+}
+
+int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
     
     int socket_dispatch = create_connection(ip_kernel, dispatch_port);
     
@@ -27,6 +43,7 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
 
     // Enviar handshake
     ID handshakeDispatch = HANDSHAKE_CPU;
+    ID response;
     send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
     
     // Enviar identificador
@@ -35,8 +52,11 @@ void connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identi
     send(socket_dispatch, identifier, length, 0);
     
     log_info(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
-
+    
+    return socket_dispatch;
 }
+
+
 
 void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
     int socket_interrupt = create_connection(ip_kernel, interrupt_port);
@@ -56,6 +76,8 @@ void connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* iden
     send(socket_interrupt, identifier, length, 0);
     
     log_info(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
+
+    
 }
 
 void connect_cpu_memory(char *ip, char *port){
@@ -79,6 +101,23 @@ void connect_cpu_memory(char *ip, char *port){
              page_size, entries_per_table, page_levels);
 
     close(socket_memoria);
+}
+
+t_package *receive_package_CPU(int socket)
+{ 
+  loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
+  t_package* package = malloc(sizeof(t_package));
+
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+  log_info(loggerCPU,"Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
+
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+  recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
+
+  package->buffer = malloc(package->buffer_size);
+  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
+
+  return package;
 }
 
 int read_memory(int address, int* value) {

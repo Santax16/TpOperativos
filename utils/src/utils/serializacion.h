@@ -19,7 +19,6 @@ typedef enum {
 
 typedef enum {
 	//OP CODE KERNEL A MEMORIA
-
 	INIT_PROCESS = 1,
 	INIT_OK,
 	INIT_FAIL,

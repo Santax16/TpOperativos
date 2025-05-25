@@ -21,11 +21,20 @@ int main(int argc, char *argv[]) {
     
     t_config * configKernel = config_create("kernel.config");
     read_configs_kernel(configKernel);
-    
-    dispatch_socket = start_kernel_as_server(puerto_escucha_dispatch, "DISPATCH");
-    interrupt_socket = start_kernel_as_server(puerto_escucha_interrupt, "INTERRUPT");
 
-    /*//Asocio los respectivos argumentos al dispatch
+    logger1 = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
+
+    char * pseudocode_file = argv[1];
+    int process_size = atoi(argv[2]);
+
+    start_queues();
+    start_semaphores();
+ 
+    t_long_term_args* args = malloc(sizeof(t_long_term_args));
+    args->size = process_size;
+    args->pseudocode_file = strdup(pseudocode_file);
+
+    //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
     dispatch_args->type = "DISPATCH";
@@ -40,18 +49,8 @@ int main(int argc, char *argv[]) {
     pthread_create(&interrupt_thread, NULL, start_kernel_as_server, interrupt_args);
     
     //Ejecuto los hilos
-    pthread_join(dispatch_thread, NULL);
-    pthread_join(interrupt_thread, NULL);
-*/
-    char * pseudocode_file = argv[1];
-    int process_size = atoi(argv[2]);
-
-    start_queues();
-    start_semaphores();
- 
-    t_long_term_args* args = malloc(sizeof(t_long_term_args));
-    args->size = process_size;
-    args->pseudocode_file = strdup(pseudocode_file);
+    dispatch_socket = pthread_detach(dispatch_thread);
+    interrupt_socket = pthread_detach(interrupt_thread);
 
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
@@ -71,17 +70,18 @@ int main(int argc, char *argv[]) {
 
 
     //Creamos el hilo de IOs
-    //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
-    //pthread_detach(hilo_listen_io);
+    // int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
+    // pthread_detach(hilo_listen_io);
 
-    //if (err_io != 0) {
+    // if (err_io != 0) {
     //    log_error(logger1, "Error al crear el hilo de IOs");
-    //}
+    // }
 
     pthread_exit(long_term_thread);
     pthread_exit(short_term_thread);
     pthread_exit(dispatch_thread);
     pthread_exit(interrupt_thread);
+    //pthread_exit(hilo_listen_io);
 
     // free(dispatch_args);
     // free(interrupt_args);

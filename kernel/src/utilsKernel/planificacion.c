@@ -1,11 +1,13 @@
 #include "planificacion.h"
 #include "global.h"
+#include <utils/semaforos.h>
 
 int global_pid = 1;
 
 //Semaforos 
 sem_t large_term_semaphore;
 sem_t sem_memory_ready;
+sem_t connection_semaphore;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -56,6 +58,7 @@ void start_semaphores(){
 
    sem_init (&large_term_semaphore,0,0);
    sem_init(&sem_memory_ready,0,0);
+   sem_init (&connection_semaphore,0,0);
 }
 
 //Destruimos los semaforos
@@ -124,9 +127,6 @@ void* create_process(char *pseudocode_file, int process_size, int num_pid){
 
 void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
     
-    //FILE *file = pseudocode_file;
-
-    logger1 = log_create("kernel.log", "kernel", 1, LOG_LEVEL_INFO);
     log_info(logger1, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
@@ -271,19 +271,17 @@ void *stp_ready_exec_FIFO(){
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
         send_CPU_process_dispatch(pcb);
-
         log_metrics(pcb);
-
-        
+    }
+        return NULL;
     }
 
-    return NULL;
-}
+
 
 void* stp_ready_exec_SJF(){
     
     return NULL;
-}
+} 
 
 void* stp_ready_exec_SRT(){
     

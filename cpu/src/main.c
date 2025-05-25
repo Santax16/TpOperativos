@@ -1,4 +1,10 @@
 #include "globalCpu.h"
+#include <utils/semaforos.h>
+#include <utils/utilsServer.h>
+
+pthread_t cpu_pthread;
+
+sem_t connection_semaphore;
 
 char * ip_memoria;
 char * puerto_memoria;
@@ -41,11 +47,13 @@ int main(int argc, char *argv[]) {
     
     loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
 
-    connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
-    ID 
+    int dispatch_socket = connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
+    
+    funcionHilo(dispatch_socket);
 
-
-    connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
+    }
+    
+    //connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
 
 /*
     // Inicializar logger
@@ -65,9 +73,9 @@ int main(int argc, char *argv[]) {
     // Liberar recursos
     log_destroy(logger);
     config_destroy(config);
-    
+        
     return EXIT_SUCCESS;
     */
-}
+
 
 

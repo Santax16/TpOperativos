@@ -18,7 +18,12 @@ void read_configs_kernel(t_config * config){
 
 }
 
-//----------FUNCIONES PARA ENVIAR A CPU-----------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//---------------------FUNCIONES PARA ENVIAR A CPU-------------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
 int start_kernel_as_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
@@ -46,10 +51,8 @@ int start_kernel_as_server(void *args)
         log_info(logger1,"Nueva conexión en %s\n", type);
     }
     
-    
-
-    close(server_socket);
-    return 0;
+    //close(server_socket);
+    return server_socket;
 }
 
 t_package* init_package_to_send_CPU(int pid, int pc){
@@ -69,13 +72,15 @@ t_package* init_package_to_send_CPU(int pid, int pc){
 }
 
 void *send_CPU_process_dispatch(t_PCB *pcb) {
-
-    t_package *package = init_package_to_send_CPU(pcb->PID, pcb->size);
+    t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
     send_package(package, dispatch_socket);
-    free(package);
-}
+    }
 
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
 //-------------------FUNCIONES DE KERNEL CON MEMORIA-----------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
 
 int connect_kernel_memory(char *ip, char *port){
     
@@ -121,7 +126,11 @@ t_package* init_package_to_send_MEMORY(int pid, int size){
     return package;
 }
 
-//----------FUNCIONES PARA METRICAS DEL PCB-----------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//--------------------FUNCIONES PARA METRICAS DEL PCB----------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
 
 //Cambiamos el estado del PCB y actualizamos las metricas
 void change_status(t_PCB* pcb, t_status_process status){
