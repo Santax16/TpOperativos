@@ -7,25 +7,24 @@ void *init_listen_io(){
 
     while(1){
         int socket_io = accept(server_socket, NULL, NULL);
-
         
-        if(socket_io == -1){
-            log_error(logger, "Error al aceptar la conexion del socket de IO");
+        if(socket_io < 0){
+            log_error(logger, "Error al aceptar conexion IO");
             continue;
         }
         
 
-        char io_name[32];
-        recv(socket_io, io_name, sizeof(io_name), MSG_WAITALL);
+        char *io_name = malloc(32);
+        recv(socket_io, io_name, 32, MSG_WAITALL);
         log_info(logger1, "Se conectó el dispositivo IO: %s", io_name);
-
+        manage_io_connection(socket_io, io_name);
     }
 
-    close(server_socket);
+    //close(server_socket);
     return NULL;
 }
 
-void manage_io_connection(int socket_io, char* io_name){
+void manage_io_connection(int socket_io, char *io_name){
     t_io_devices* io_device = malloc(sizeof(t_io_devices));
     io_device->io_name = io_name;
     io_device->socket_io = socket_io;

@@ -15,6 +15,9 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
+    
+    t_config * configKernel = config_create("kernel.config");
+    read_configs_kernel(configKernel);
 
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
@@ -42,27 +45,8 @@ int main(int argc, char *argv[]) {
         log_error(logger1, "Error al crear el hilo de corto plazo");
     }
 
-<<<<<<< HEAD
-    //Creamos el hilo de IOs
-    //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
-    //pthread_detach(hilo_listen_io);
-
-    //if (err_io != 0) {
-    //    log_error(logger1, "Error al crear el hilo de IOs");
-    //}
-=======
-    /*/Creamos el hilo de IOs
-    int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
-    pthread_detach(hilo_listen_io);
-
-    if (err_io != 0) {
-        log_error(logger1, "Error al crear el hilo de IOs");
-    }
-        */
->>>>>>> ccb9458 (Arreglo Conexion)
-
-      //Asocio los respectivos argumentos al dispatch
-    /*server_args_t *dispatch_args = malloc(sizeof(server_args_t));
+    //Asocio los respectivos argumentos al dispatch
+    server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
     dispatch_args->type = "DISPATCH";
 
@@ -79,8 +63,21 @@ int main(int argc, char *argv[]) {
     pthread_join(dispatch_thread, NULL);
     pthread_join(interrupt_thread, NULL);
 
+    //Creamos el hilo de IOs
+    //int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
+    //pthread_detach(hilo_listen_io);
+
+    //if (err_io != 0) {
+    //    log_error(logger1, "Error al crear el hilo de IOs");
+    //}
+
+    pthread_exit(long_term_thread);
+    pthread_exit(short_term_thread);
+    pthread_exit(dispatch_thread);
+    pthread_exit(interrupt_thread);
+
     free(dispatch_args);
     free(interrupt_args);
     cleanup_kernel(); 
-    */
+    
 }
