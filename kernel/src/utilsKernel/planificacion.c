@@ -8,6 +8,9 @@ int global_pid = 1;
 sem_t large_term_semaphore;
 sem_t sem_memory_ready;
 sem_t connection_semaphore;
+pthread_mutex_t mutex_new_queue;
+pthread_mutex_t mutex_ready_queue;
+pthread_mutex_t mutex_exec_queue;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -56,9 +59,12 @@ void destroy_queues(){
 //inicializamos los semaforos
 void start_semaphores(){
 
-   sem_init (&large_term_semaphore,0,0);
+   sem_init(&large_term_semaphore,0,0);
    sem_init(&sem_memory_ready,0,0);
-   sem_init (&connection_semaphore,0,0);
+   sem_init(&connection_semaphore,0,0);
+   pthread_mutex_init(&mutex_new_queue, NULL);
+   pthread_mutex_init(&mutex_ready_queue, NULL);
+   pthread_mutex_init(&mutex_exec_queue,NULL);
 }
 
 //Destruimos los semaforos
@@ -111,19 +117,19 @@ t_PCB *createPCB (int pid){
 // }
 
 //Creacion de un proceso
-// void* create_process(int process_size, int num_pid){
+void* create_process(int process_size, int num_pid){
 
-//     logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
-//     log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
+    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+    log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     
-//     t_PCB *newPCB = createPCB(num_pid);
-//     newPCB->instructions = NULL;
-//     newPCB->size = process_size;
-//     change_status(newPCB, NEW);
-//     list_add(new_queue, newPCB);
-//     global_pid++;
-//     return newPCB;
-// }
+    t_PCB *newPCB = createPCB(num_pid);
+    newPCB->instructions = NULL;
+    newPCB->size = process_size;
+    change_status(newPCB, NEW);
+    list_add(new_queue, newPCB);
+    global_pid++;
+    return newPCB;
+}
 
 void* create_init_process(int process_size, int num_pid){
     
@@ -135,7 +141,9 @@ void* create_init_process(int process_size, int num_pid){
     newPCB->status = STOP;
     wait_large_term_init(&large_term_semaphore);
     change_status(newPCB, NEW);
+    pthread_mutex_lock(&mutex_new_queue);
     list_add(new_queue, newPCB);
+    pthread_mutex_unlock(&mutex_new_queue);
     global_pid++;
     return newPCB;
 }
@@ -203,10 +211,10 @@ void* long_term_planning(void *arg) {
     } else {
         log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
     }
+    free(args->pseudocode_file);
+    free(args);
 }
     close(memory_socket);
-    //free(args->pseudocode_file);
-    //free(args);
     return NULL;
 }
 
@@ -237,11 +245,16 @@ void* ltp_new_ready_FIFO(){
             log_info(logger1, "No hay procesos en la cola de NEW");
             return NULL;
         }
-        
+        pthread_mutex_lock(&mutex_new_queue);
         t_PCB *pcb = list_remove(new_queue, 0);
-        change_status(pcb, READY);
-        queue_push(ready_queue, pcb);
+        pthread_mutex_unlock(&mutex_new_queue);
 
+        change_status(pcb, READY);
+        
+        pthread_mutex_lock(&mutex_ready_queue);
+        queue_push(ready_queue, pcb);
+        pthread_mutex_unlock(&mutex_ready_queue);
+        
         log_info(logger1, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
 
     }
@@ -263,10 +276,16 @@ void *stp_ready_exec_FIFO(){
             log_info(logger1, "No hay procesos en la cola de READY");
             return NULL;
         }
-        
+
+        pthread_mutex_unlock(&mutex_ready_queue);
         t_PCB *pcb = queue_pop(ready_queue);
+        pthread_mutex_unlock(&mutex_ready_queue);
+
         change_status(pcb, EXEC);
+
+        pthread_mutex_lock(&mutex_exec_queue);
         queue_push(exec_queue, pcb);
+        pthread_mutex_unlock(&mutex_exec_queue);
 
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 

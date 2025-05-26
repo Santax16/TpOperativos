@@ -27,8 +27,7 @@ typedef struct {
     int size;
     t_status_process status;
     t_list *instructions;	
-    // Hacer un temporal que contabiliza cuando un proceso entra a un estado. Cuando inicia temporal init y cuando finaliza temporal final, los resto
-    // y me da el tiempo total que estuvo dentro de ese estado. 
+  
     int ME[ESTADO_CANTIDAD];
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;
