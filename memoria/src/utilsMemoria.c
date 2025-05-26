@@ -82,9 +82,10 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
     int pid = data->PID;
     int size = data->size;
+    char *path_file = data->path_file;
 
-    log_info(loggerMemoria,"Recibido proceso - PID: %d, Tamaño: %d\n", pid, size);
-  
+    log_info(loggerMemoria,"Recibido proceso - PID: %d, Tamaño: %d - File path %s\n", pid, size, path_file);
+
         if (size > atoi(tam_memoria)) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta

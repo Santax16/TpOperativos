@@ -89,48 +89,48 @@ t_PCB *createPCB (int pid){
 }
 
 //Leemos el archivo de pseudocodigo y lo guardamos en una lista
-t_list* read_instructions(char* pseudocode_file) {
+// t_list* read_instructions(char* pseudocode_file) {
     
-    FILE* f = fopen(pseudocode_file, "r");
-    if (f == NULL) {
-        printf("Error al abrir el archivo de pseudocódigo");
-        return NULL;
-    }
-    t_list* instructions = list_create();
-    char* line = NULL;
-    long length = 0;
+//     FILE* f = fopen(pseudocode_file, "r");
+//     if (f == NULL) {
+//         printf("Error al abrir el archivo de pseudocódigo");
+//         return NULL;
+//     }
+//     t_list* instructions = list_create();
+//     char* line = NULL;
+//     long length = 0;
 
-    while (getline(&line, &length, f) != -1) {
-        line[strcspn(line, "\r\n")] = '\0';
-        list_add(instructions, strdup(line));
-    }
+//     while (getline(&line, &length, f) != -1) {
+//         line[strcspn(line, "\r\n")] = '\0';
+//         list_add(instructions, strdup(line));
+//     }
 
-    free(line);
-    fclose(f);
-    return instructions;
-}
+//     free(line);
+//     fclose(f);
+//     return instructions;
+// }
 
 //Creacion de un proceso
-void* create_process(char *pseudocode_file, int process_size, int num_pid){
+// void* create_process(int process_size, int num_pid){
 
-    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
-    log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
+//     logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
+//     log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     
-    t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = read_instructions(pseudocode_file);
-    newPCB->size = process_size;
-    change_status(newPCB, NEW);
-    list_add(new_queue, newPCB);
-    global_pid++;
-    return newPCB;
-}
+//     t_PCB *newPCB = createPCB(num_pid);
+//     newPCB->instructions = NULL;
+//     newPCB->size = process_size;
+//     change_status(newPCB, NEW);
+//     list_add(new_queue, newPCB);
+//     global_pid++;
+//     return newPCB;
+// }
 
-void* create_init_process(char *pseudocode_file, int process_size, int num_pid){
+void* create_init_process(int process_size, int num_pid){
     
     log_info(logger1, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = read_instructions(pseudocode_file);
+    newPCB->instructions = NULL;
     newPCB->size = process_size;
     newPCB->status = STOP;
     wait_large_term_init(&large_term_semaphore);
@@ -181,10 +181,10 @@ void* long_term_planning(void *arg) {
 
     t_long_term_args *args = (t_long_term_args *) arg;
 
-    t_PCB *pcb = create_init_process(args->pseudocode_file, args->size, global_pid);
+    t_PCB *pcb = create_init_process(args->size, global_pid);
 
-    t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size);
-    
+    t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, args->pseudocode_file);
+
     handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
 
     char response[5];

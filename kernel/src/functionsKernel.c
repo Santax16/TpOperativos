@@ -108,13 +108,14 @@ void * handshakeResultProcess(char *ip, char * port, t_package * package, int me
     send_package(package, memory_socket);
 }
 
-t_package* init_package_to_send_MEMORY(int pid, int size){
+t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){
     t_package* package = create_package(PACKAGE, INIT_PROCESS);
     
     t_buffer_PID_SIZE_to_MEMORY * buffer = malloc(sizeof(t_buffer_PID_SIZE_to_MEMORY));
     buffer->PID = pid;
     buffer->size = size;
-    
+    buffer->path_file = strdup(path_file);
+
     int size_buffer;
     package->buffer = serialize_buffer_PID_SIZE_to_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;

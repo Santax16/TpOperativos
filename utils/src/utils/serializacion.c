@@ -26,7 +26,9 @@ void *serialize_package(t_package *package) {
 //SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS
 void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
 
-	*bytes = sizeof(int) * 2;
+    int size_path = strlen(buffer->path_file) + 1;
+	*bytes = sizeof(int) * 2 + size_path;
+    
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
 
@@ -35,6 +37,9 @@ void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, i
 
 	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
 	offset += sizeof(int);
+
+    memcpy(serialized_buffer + offset, buffer->path_file, size_path);
+	offset += size_path;
 
 	return serialized_buffer;
 }
@@ -49,6 +54,8 @@ t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_PID_SIZE_to_MEMORY(void* buffer)
 
     memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
     offset += sizeof(int);
+
+    deserialized_buffer->path_file = strdup(buffer + offset);
 
     return deserialized_buffer;
 }

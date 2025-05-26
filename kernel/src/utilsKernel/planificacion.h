@@ -18,8 +18,8 @@ typedef struct {
 
 t_PCB *createPCB (int pid);
 t_list* read_instructions(char* file);
-void *create_process(char*pseudocode_file, int process_size, int num_pid);
-void* create_init_process(char *pseudocode_file, int process_size, int num_pid);
+void *create_process(int process_size, int num_pid);
+void* create_init_process(int process_size, int num_pid);
 void start_queues();
 void destroy_queues();
 void start_semaphores();

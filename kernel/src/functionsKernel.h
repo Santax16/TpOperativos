@@ -9,7 +9,7 @@ void *send_CPU_process_dispatch(t_PCB *pcb);
 
 int connect_kernel_memory(char *ip, char *port);
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket);
-t_package * init_package_to_send_MEMORY(int pid, int size);
+t_package * init_package_to_send_MEMORY(int pid, int size, char* path_file);
 
 void change_status(t_PCB* pcb, t_status_process status);
 void log_metrics(t_PCB* pcb);

@@ -46,6 +46,7 @@ typedef struct{
 typedef struct{
 	int size;
 	int PID;
+	char *path_file;
 } t_buffer_PID_SIZE_to_MEMORY;
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
