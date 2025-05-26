@@ -103,6 +103,7 @@ void *handle_package_memory (void * socket){
     loggerUtils = log_create("utils.log", "utils", 1, LOG_LEVEL_INFO);
     t_package *package = receive_package(socket);
     t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+    
     read_init_package_kernel(data,socket);
 
     free(package->buffer);

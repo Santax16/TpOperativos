@@ -2,6 +2,7 @@
 #include <utilsKernel/planificacion.h>
 #include "functionsKernel.h"
 #include "global.h"
+#include "io.h"
 
 int dispatch_socket;
 int interrupt_socket;
@@ -29,10 +30,19 @@ int main(int argc, char *argv[]) {
 
     start_queues();
     start_semaphores();
+    start_lists();
  
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
+
+    //Creamos el hilo de IOs
+    int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, puerto_escucha_io);
+    pthread_detach(hilo_listen_io);
+
+    if (err_io != 0) {
+       log_error(logger1, "Error al crear el hilo de IOs");
+    }
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
@@ -69,22 +79,14 @@ int main(int argc, char *argv[]) {
     }
 
 
-    //Creamos el hilo de IOs
-    // int err_io = pthread_create(&hilo_listen_io, NULL, init_listen_io, NULL);
-    // pthread_detach(hilo_listen_io);
-
-    // if (err_io != 0) {
-    //    log_error(logger1, "Error al crear el hilo de IOs");
-    // }
-
     pthread_exit(long_term_thread);
     pthread_exit(short_term_thread);
     pthread_exit(dispatch_thread);
     pthread_exit(interrupt_thread);
-    //pthread_exit(hilo_listen_io);
+    pthread_exit(hilo_listen_io);
 
-    // free(dispatch_args);
-    // free(interrupt_args);
+    free(dispatch_args);
+    free(interrupt_args);
     cleanup_kernel(); 
     
 }

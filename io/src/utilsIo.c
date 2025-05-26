@@ -1,4 +1,11 @@
 #include "utilsIo.h"
+#include "globalIO.h"
+
+char* ip_kernel;
+char* puerto_kernel;
+char* log_level;
+char* interface_name;
+
 
 void read_configs_io (t_config *config){
 
@@ -8,24 +15,24 @@ void read_configs_io (t_config *config){
 
 }
 
-void connect_io_kernel(char * ip, char *port, char* interface_name){
-
+int connect_io_kernel(char * ip, char *port, char* interface_name){
+    
+    loggerIO = log_create("io.log", "io", 1, LOG_LEVEL_INFO);
     int kernel_socket = create_connection(ip, port); //Se conecta al Kernel
     
     if (kernel_socket == -1) {
-       printf("No se pudo conectar al Kernel\n");
+       log_info(loggerIO, "No se pudo conectar al Kernel\n");
         return 1;
     }
 
     ID handshake = HANDSHAKE_IO;
-    send(socket_kernel, &handshake, sizeof(ID), 0); //Manda señal "Soy IO"
+    send(kernel_socket, &handshake, sizeof(ID), 0); //Manda señal "Soy IO"
 
-    uint32_t length = strlen(nombre_interfaz) + 1; // Calcula el largo del string nombre_interfaz +1 para agregar el caracter nulo
-    send(socket_kernel, &length, sizeof(uint32_t), 0); // Envia al socket los primeros 4 bytes que representan el largo del string
-    send(socket_kernel, interface_name, length, 0);   // Manda el contenido del string
-    //Todoe esto envia el nombre de interfaz
+    int length = strlen(interface_name) + 1; // Calcula el largo del string nombre_interfaz +1 para agregar el caracter nulo
+    send(kernel_socket, &length, sizeof(int), 0); // Envia al socket los primeros 4 bytes que representan el largo del string
+    send(kernel_socket, interface_name, length, 0);   // Manda el contenido del string
 
-    printf("Handshake IO enviado con nombre: %s\n", interface_name);
+    log_info(loggerIO, "Handshake IO enviado con nombre: %s\n", interface_name);
 
     return kernel_socket;
 }

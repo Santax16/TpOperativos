@@ -1,53 +1,103 @@
-// #include "io.h"
+#include "io.h"
+#include "global.h"
+#include <utils/structsKernel.h>
 
-// void *init_listen_io(){
+pthread_mutex_t mutex_io;
+
+// t_log *logger1;
+
+t_list *devices_list;
+
+void start_lists(){
+
+   devices_list = list_create();
+}
+
+
+void *init_listen_io(void* arg){
     
-//     // Hay que hacer el codigo de la creacion y coneccion del socket
+    char* port = (char*) arg;
+    logger1 = log_create("kernel.log","kernel",1, LOG_LEVEL_INFO);
+    int err;
+    struct addrinfo hints, *server_info;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
 
-//     while(1){
-//         int socket_io = accept(server_socket, NULL, NULL);
+    err = getaddrinfo(NULL, port, &hints, &server_info);
+    if (err != 0) {
+        log_error(logger1, "getaddrinfo falló: %s", gai_strerror(err));
+        return NULL;
+    }
+
+    int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
+    setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
+    bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
+    listen(server_socket, SOMAXCONN);
+    freeaddrinfo(server_info);
+
+    log_info(logger1, "[KERNEL] Esperando conexiones de IO");
+
+    while(1){
+
+        int socket_io = accept(server_socket, NULL, NULL);
         
-//         if(socket_io < 0){
-//             log_error(logger, "Error al aceptar conexion IO");
-//             continue;
-//         }
+        if(socket_io < 0){
+            log_error(logger1, "Error al aceptar conexión IO");
+            continue;
+        }
+
+        ID handshake;
+        recv(socket_io, &handshake, sizeof(ID), MSG_WAITALL);
         
+        if(handshake != HANDSHAKE_IO){
+            log_error(logger1, "Handshake incorrecto: %d", handshake);
+            close(socket_io);
+            continue;
+        }
 
-//         char *io_name = malloc(32);
-//         recv(socket_io, io_name, 32, MSG_WAITALL);
-//         log_info(logger1, "Se conectó el dispositivo IO: %s", io_name);
-//         manage_io_connection(socket_io, io_name);
-//     }
+        int length;
+        recv(socket_io, &length, sizeof(int), MSG_WAITALL);
 
-//     //close(server_socket);
-//     return NULL;
-// }
+        char *io_name = malloc(length);
+        recv(socket_io, io_name, length, MSG_WAITALL);
 
-// void manage_io_connection(int socket_io, char *io_name){
-//     t_io_devices* io_device = malloc(sizeof(t_io_devices));
-//     io_device->io_name = io_name;
-//     io_device->socket_io = socket_io;
-//     io_device->blocked_process = queue_create();
-//     io_device->free = true;
+        log_info(logger1, "Se conectó el dispositivo IO: %s", io_name);
+        manage_io_connection(socket_io, io_name);
+    }
 
-//     list_add(t_io_devices, io_device);
+    return NULL;
+}
 
-//     pthread_t io_thread;
-//     pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
-//     pthread_detach(io_thread);
-// }
+void manage_io_connection(int socket_io, char *io_name){
+    
+    t_io_devices* io_device = malloc(sizeof(t_io_devices));
+    io_device->io_name = io_name;
+    io_device->socket_io = socket_io;
+    io_device->blocked_process = queue_create();
+    io_device->free = true;
+
+    pthread_mutex_lock(&mutex_io);
+    list_add(devices_list, io_device);
+    pthread_mutex_unlock(&mutex_io);
+    
+    log_info(logger1, "Tamaño de la lista: %d", list_size(devices_list));
+    // pthread_t io_thread;
+    // pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
+    // pthread_detach(io_thread);
+}
 
 // void *wait_end_of_io(void* arg){
+    
 //     t_io_devices* io_device = (t_io_devices*) arg;
 
 //     while(1){
 //         // Esperar a que un proceso se bloquee en el IO
 //         sem_wait(io_device->blocked_process);
 //         log_info(logger1, "Proceso %d bloqueado en el dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
-
 //         // Simular el tiempo de IO
 //         sleep(2);
-
 //         // Desbloquear el proceso
 //         sem_post(io_device->blocked_process);
 //         log_info(logger1, "Proceso %d desbloqueado del dispositivo IO: %s", io_device->blocked_process, io_device->io_name);

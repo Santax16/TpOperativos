@@ -4,6 +4,9 @@
 #include <commons/config.h>
 #include <commons/collections/dictionary.h>
 #include <semaphore.h>
+#include <commons/collections/list.h>
+
+extern t_list *devices_list;
 
 //Hilos de Kernel
 extern pthread_t long_term_thread;
@@ -32,6 +35,7 @@ extern char *log_level;
 //Semaforos de Kernel
 extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
+extern pthread_mutex_t mutex_io;
 
 //Listas y Colas de Kernel
 extern t_list *new_queue;
