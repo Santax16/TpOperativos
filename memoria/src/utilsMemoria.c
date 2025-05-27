@@ -103,8 +103,12 @@ void *handle_package_memory (void * socket){
     loggerUtils = log_create("utils.log", "utils", 1, LOG_LEVEL_INFO);
     t_package *package = receive_package(socket);
     t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+
+    int pidKernel = data->PID; // lo llamo pidKernel xq nose como llamarlo 
+    int *path_file = data->path_file; // 
     
     read_init_package_kernel(data,socket);
+    read_instrucion(path_file, pidKernel);
 
     free(package->buffer);
     free(package);
@@ -114,10 +118,47 @@ void *handle_package_memory (void * socket){
     return NULL;
 }
 
-//leo y devuelvo instrucion
-void read_instrucion(){
+
+// ORDENAR DESPUES PARA NO CONFUNDIR 
+
+char* jump_line(char* line){
+    char* pos = strchr(line, '\n');
+    if (pos) pos = '\0';
+    return line;
 }
 
+//leo y devuelvo instrucion
+char** read_path(const char *path_file, int* num_lines){
+    FILE *f = fopen(path_file,"r");
+    if(!f){
+        log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
+        *num_lines = 0;
+        return NULL;
+    } 
+    char **lines = NULL;
+    char line[256];
+    int cont = 0;
+    // Contar las líneas del archivo
+    while(fgets(line, sizeof(line),f)){
+        jump_line(line);
+        lines = realloc(lines, sizeof(char*) * (cont + 1));
+        //reservo espacio y copio la línea
+        lines[cont] = malloc(strlen(line) + 1);
+        strcpy(lines[cont], line);
+        cont++;
+    }
+
+    fclose(f);
+    *num_lines = cont;
+    return lines;
+}
+
+void read_instrucion(char* path, int pid){
+    t_process *process = malloc(sizeof(t_process));
+    process->pid = pid; 
+    process->instrucion = read_path(path, &process->cant_instrucion);
+    process->page_table = dictionary_create();
+}
 //Esperar paquetes de CPU
 void wait_request_cpu(){
 }
