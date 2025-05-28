@@ -18,20 +18,18 @@ bool fetch_instruction(cpu_context_t* context) {
         return false;
     }
 
-    if (context->pc >= list_size(context->instructions)) { // verifica si el contador de programa es mayor o igual al tamaño de la lista de instrucciones
-        log_info(context->logger, "Proceso %d finalizado - No hay más instrucciones", context->pid);
-        return false;
-    }
-
     log_info(context->logger, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
 
-    char* instruction_str = list_get(context->instructions, context->pc); // obtenemos la instruccion que esta en la posicion actual del Program Counter
+    // Solicitar la instrucción a memoria
+    char* instruction_str = request_instruction(context->pid, context->pc);
     if (instruction_str == NULL) {
         log_error(context->logger, "Error al obtener instrucción en PC=%d", context->pc);
         return false;
     }
 
     context->current_instruction = parse_instruction(instruction_str); // parseamos la instruccion
+    free(instruction_str); // Liberamos la memoria de la instrucción obtenida
+    
     context->state = DECODE;
     return true;
 }

@@ -12,6 +12,10 @@ typedef enum {
     EXIT_PROCESS
 } t_cache_op_code;
 
+typedef enum {
+    REQUEST_INSTRUCTION
+} t_memory_op_code;
+
 typedef struct{
     int pcb;
     int PID;
@@ -24,17 +28,21 @@ typedef struct {
     int cant_parameters;
 } t_instruction; 
 
-//TLB
+// Estructura para direcciones físicas
 typedef struct {
     int frame_number;
     int offset;
 } t_physical_address;
 
+//TLB
 typedef struct {
     int page_number;
     int frame_number;
     int pid;
     time_t timestamp;
+    bool present; // Flag de presencia
+    bool used; // Flag de uso
+    bool modified; // Flag de modificación
 } t_tlb_entry;
 
 typedef struct {
@@ -42,24 +50,29 @@ typedef struct {
     int entries_count;
     int replacement_algorithm;
     int fifo_position;
-    t_log* logger
+    int tlb_hits; // Contador de hits
+    int tlb_misses; // Contador de misses
+    t_log* logger;
 } t_tlb_general;
 
 //CACHE
 typedef struct {
-    int address;
+    int address;        // Dirección física
     char* data;
     size_t data_size;
     int pid;
     time_t timestamp;
+    bool modified;   // Flag de modificación
+    bool referenced; // Flag de referencia para CLOCK
 } t_cache_entry;
 
 typedef struct {
     t_cache_entry* entries;
     int entries_count;
     int replacement_algorithm;
-    int write_policy;
-    int read_policy;
+    int clock_hand; // Puntero para algoritmo CLOCK
+    int cache_hits; // Contador de hits
+    int cache_misses; // Contador de misses
     int delay;
     t_log* logger;
 } t_cache_general;
@@ -70,6 +83,12 @@ typedef struct {
     int* level_entries;  // Array con las entradas de cada nivel
     int offset;
 } t_virtual_address;
+
+// Estructura para solicitud de instrucción
+typedef struct {
+    int pid;
+    int pc;
+} t_instruction_request;
 
 // Estados del ciclo de instrucción
 typedef enum {

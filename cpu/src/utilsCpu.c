@@ -173,3 +173,33 @@ int write_memory(int address, int value) {
     close(socket_memoria);
     return 0;
 }
+
+char* request_instruction(int pid, int pc) {
+    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
+   
+
+    // Enviar handshake
+    ID handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(ID), 0);
+
+    // Enviar operación de solicitud de instrucción
+    ID operation = REQUEST_INSTRUCTION;
+    send(socket_memoria, &operation, sizeof(ID), 0);
+
+    // Enviar PID y PC
+    t_instruction_request request;
+    request.pid = pid;
+    request.pc = pc;
+    send(socket_memoria, &request, sizeof(t_instruction_request), 0);
+
+    // Recibir la instrucción
+    int instruction_size;
+    recv(socket_memoria, &instruction_size, sizeof(int), 0);
+    
+    char* instruction = malloc(instruction_size + 1);
+    recv(socket_memoria, instruction, instruction_size, 0);
+    instruction[instruction_size] = '\0';
+
+    close(socket_memoria);
+    return instruction;
+}

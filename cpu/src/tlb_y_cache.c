@@ -9,6 +9,8 @@ void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm
     tlb->entries_count = num_entries;
     tlb->replacement_algorithm = replace_algortihm;
     tlb->fifo_position = 0;
+    tlb->tlb_hits = 0;
+    tlb->tlb_misses = 0;
     tlb->logger = logger;
 
     tlb->entries = malloc(sizeof(t_tlb_entry) * num_entries);
@@ -22,6 +24,9 @@ void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm
         tlb->entries[i].frame_number = -1;
         tlb->entries[i].pid = -1;
         tlb->entries[i].timestamp = 0;
+        tlb->entries[i].present = false;
+        tlb->entries[i].used = false;
+        tlb->entries[i].modified = false;
     }
 
     log_info(logger, "TLB inicializada correctamente. Entradas: %d, Algoritmo: %s", 
@@ -36,8 +41,9 @@ void init_cache_general(t_cache_general* cache, int num_entries, int replace_alg
 
     cache->entries_count = num_entries;
     cache->replacement_algorithm = replace_algortihm;
-    cache->write_policy = WRITE_THROUGH;
-    cache->read_policy = READ_THROUGH;
+    cache->clock_hand = 0;
+    cache->cache_hits = 0;
+    cache->cache_misses = 0;
     cache->delay = 0;
     cache->logger = logger;
 
@@ -53,10 +59,12 @@ void init_cache_general(t_cache_general* cache, int num_entries, int replace_alg
         cache->entries[i].data_size = 0;
         cache->entries[i].pid = -1;
         cache->entries[i].timestamp = 0;
+        cache->entries[i].modified = false;
+        cache->entries[i].referenced = false;
     }
 
     log_info(logger, "Cache inicializada correctamente. Entradas: %d, Algoritmo: %s", 
-             num_entries, replace_algortihm == FIFO ? "FIFO" : "LRU");
+             num_entries, replace_algortihm == CLOCK ? "CLOCK" : "CLOCK-M");
 }
 
 int search_tlb(t_tlb_general* tlb, int page_number_tlb, int pid_tlb_general, t_log* logger) {
@@ -67,12 +75,18 @@ int search_tlb(t_tlb_general* tlb, int page_number_tlb, int pid_tlb_general, t_l
 
     for (int i = 0; i < tlb->entries_count; i++) {
         if (tlb->entries[i].page_number == page_number_tlb && 
-            tlb->entries[i].pid == pid_tlb_general) {
+            tlb->entries[i].pid == pid_tlb_general &&
+            tlb->entries[i].present) {
             tlb->entries[i].timestamp = time(NULL);
+            tlb->entries[i].used = true;
+            tlb->tlb_hits++;
+            log_info(logger, "PID: %d - TLB HIT - Página: %d", pid_tlb_general, page_number_tlb);
             return tlb->entries[i].frame_number;
         }
     }
 
+    tlb->tlb_misses++;
+    log_info(logger, "PID: %d - TLB MISS - Página: %d", pid_tlb_general, page_number_tlb);
     return -1;
 }
 
@@ -86,10 +100,15 @@ char* search_cache(t_cache_general* cache, int address_cache, int pid_cache_gene
         if (cache->entries[i].address == address_cache && 
             cache->entries[i].pid == pid_cache_general) {
             cache->entries[i].timestamp = time(NULL);
+            cache->entries[i].referenced = true;
+            cache->cache_hits++;
+            log_info(logger, "PID: %d - Cache Hit - Dirección: %d", pid_cache_general, address_cache);
             return cache->entries[i].data;
         }
     }
 
+    cache->cache_misses++;
+    log_info(logger, "PID: %d - Cache Miss - Dirección: %d", pid_cache_general, address_cache);
     return NULL;
 }
 
@@ -101,12 +120,12 @@ void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, i
 
     time_t current_time = time(NULL);
     int position = -1;
-    time_t oldest_timestamp = INT_MAX;
 
     if (tlb->replacement_algorithm == FIFO) {
         position = tlb->fifo_position;
         tlb->fifo_position = (tlb->fifo_position + 1) % tlb->entries_count;
     } else { // LRU
+        time_t oldest_timestamp = INT_MAX;
         for (int i = 0; i < tlb->entries_count; i++) {
             if (tlb->entries[i].timestamp < oldest_timestamp) {
                 oldest_timestamp = tlb->entries[i].timestamp;
@@ -119,6 +138,9 @@ void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, i
     tlb->entries[position].frame_number = frame_number_tlb;
     tlb->entries[position].pid = pid_tlb_general;
     tlb->entries[position].timestamp = current_time;
+    tlb->entries[position].present = true;
+    tlb->entries[position].used = true;
+    tlb->entries[position].modified = false;
 
     log_info(logger, "TLB actualizada: Página %d -> Frame %d (PID: %d)", 
              page_number_tlb, frame_number_tlb, pid_tlb_general);
@@ -132,17 +154,39 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
 
     time_t current_time = time(NULL);
     int position = -1;
-    time_t oldest_timestamp = INT_MAX;
 
-    if (cache->replacement_algorithm == FIFO) {
-        position = (position + 1) % cache->entries_count;
-    } else { // LRU
-        for (int i = 0; i < cache->entries_count; i++) {
-            if (cache->entries[i].timestamp < oldest_timestamp) {
-                oldest_timestamp = cache->entries[i].timestamp;
-                position = i;
+    if (cache->replacement_algorithm == CLOCK) {
+        while (true) {
+            if (!cache->entries[cache->clock_hand].referenced) {
+                position = cache->clock_hand;
+                cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+                break;
             }
+            cache->entries[cache->clock_hand].referenced = false;
+            cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
         }
+    } else { // CLOCK-M
+        while (true) {
+            if (!cache->entries[cache->clock_hand].referenced && !cache->entries[cache->clock_hand].modified) {
+                position = cache->clock_hand;
+                cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+                break;
+            }
+            if (cache->entries[cache->clock_hand].referenced) {
+                cache->entries[cache->clock_hand].referenced = false;
+            }
+            cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+        }
+    }
+
+    // Si la página a reemplazar está modificada, actualizar memoria principal
+    if (cache->entries[position].modified) {
+        log_info(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", 
+                 cache->entries[position].pid, 
+                 cache->entries[position].address);
+        // TODO: Implementar actualización en memoria principal
+        // Aquí deberíamos llamar a una función que envíe los datos modificados a memoria
+        // Por ejemplo: write_memory(cache->entries[position].address, cache->entries[position].data, cache->entries[position].data_size);
     }
 
     // Liberar datos anteriores si existen
@@ -162,9 +206,10 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
     cache->entries[position].data_size = data_size;
     cache->entries[position].pid = pid_cache_general;
     cache->entries[position].timestamp = current_time;
+    cache->entries[position].modified = false;
+    cache->entries[position].referenced = true;
 
-    log_info(logger, "Cache actualizada: Dirección %d (PID: %d, Tamaño: %zu)", 
-             address_cache, pid_cache_general, data_size);
+    log_info(logger, "PID: %d - Cache Actualizada o Insertada - Dirección: %d", pid_cache_general, address_cache);
 }
 
 void free_tlb(t_tlb_general * tlb, t_log * logger) {
@@ -216,18 +261,32 @@ t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, in
     
     if (frame_number != -1) {
         // TLB Hit: encontramos la traducción en la TLB
-        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, virtual_addr.page_number);
         physical_address.frame_number = frame_number;
+        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, virtual_addr.page_number);
     } else {
         // TLB Miss: necesitamos consultar las tablas de páginas
-        log_info(logger, "PID: %d - TLB MISS - Página: %d", pid, virtual_addr.page_number);
-        
-        // TODO: Aquí debemos consultar a memoria para obtener el frame
-        // Por ahora simulamos que el frame es igual al número de página
-        // physical_address.frame_number = virtual_addr.page_number;
+        // Por cada nivel de tabla de páginas, necesitamos hacer una consulta a memoria
+        int current_frame = 0;
+        for (int level = 0; level < page_levels; level++) {
+            // Calcular dirección física de la tabla de páginas
+            int table_address = current_frame * page_size + virtual_addr.level_entries[level] * sizeof(int);
+            
+            // Leer el frame de la siguiente tabla o de la página final
+            int next_frame;
+            if (read_memory(table_address, &next_frame) == -1) {
+                log_error(logger, "Error al leer tabla de páginas en nivel %d", level);
+                free(virtual_addr.level_entries);
+                physical_address.frame_number = -1;
+                physical_address.offset = 0;
+                return physical_address;
+            }
+            
+            current_frame = next_frame;
+        }
         
         // Actualizar TLB con la nueva entrada
-        update_tlb(tlb, virtual_addr.page_number, physical_address.frame_number, pid, logger);
+        update_tlb(tlb, virtual_addr.page_number, current_frame, pid, logger);
+        physical_address.frame_number = current_frame;
     }
     
     // El offset se mantiene igual en la dirección física
