@@ -23,7 +23,12 @@ void *serialize_package(t_package *package) {
     return serialized_package;
 }
 
-//SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//-----------------SERIALIZACION Y DESERIALIZACION DE LOS BUFFERS----------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
 void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes) {
 
     int size_path = strlen(buffer->path_file) + 1;
@@ -60,6 +65,8 @@ t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_PID_SIZE_to_MEMORY(void* buffer)
     return deserialized_buffer;
 }
 
+//--------------------------------------------------------------------------------
+
 void *serialize_buffer_PID_PC_to_CPU(t_buffer_PID_PC_to_CPU *buffer, int *bytes) {
 	*bytes = sizeof(int) + sizeof(uint32_t);
 	void *serialized_buffer = malloc(*bytes);
@@ -83,6 +90,31 @@ t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void* buffer) {
     offset += sizeof(int);
 
     memcpy(&(deserialized_buffer->PC), buffer + offset, sizeof(uint32_t));
+
+    return deserialized_buffer;
+}
+
+//--------------------------------------------------------------------------------
+
+void *serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer, int *bytes) {
+
+	*bytes = sizeof(int);
+	void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
+	offset += sizeof(int);
+
+	return serialized_buffer;
+}
+
+t_buffer_PID_to_MEMORY_FINALIZE_PROC *deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(void* buffer) {
+    
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC* deserialized_buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     return deserialized_buffer;
 }

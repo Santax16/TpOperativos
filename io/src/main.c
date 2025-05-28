@@ -11,23 +11,22 @@ int main(int argc, char *argv[]) {
     }
     loggerIO = log_create("io.log","io",1,LOG_LEVEL_INFO);
 
-    interface_name = argv[1]; //Lee el nombre de la interfaz
+    interface_name = argv[1];
     log_info(loggerIO,"Nombre de la interfaz IO: %s\n", interface_name);
 
     t_config * config = config_create("io.config");
     read_configs_io(config);
-    //Carga la configuracion y crea el logger
 
     int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, interface_name);
     if (kernel_socket == -1){
 
         log_error(loggerIO, "No se pudo conectar al Kernel");
         return EXIT_FAILURE;
-    } //si falla termina el programa
+    }
 
     log_info(loggerIO, "Esperando peticiones del Kernel...");
 
-    // while (1) { //Espera peticiones
+    while (1) {
     //     int cod_op; //Recibe un cod queque representa una operacion
     //     if (recv(kernel_socket, &cod_op, sizeof(int), 0) <= 0) {
     //         log_error(logger, "Se desconectó el Kernel o hubo un error");
@@ -62,6 +61,7 @@ int main(int argc, char *argv[]) {
     //         break;
     //     }
     // }
+    }
     close(kernel_socket);
     log_destroy(loggerIO);
     return 0;

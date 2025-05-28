@@ -12,9 +12,7 @@ typedef enum {
     EXIT_PROCESS
 } t_cache_op_code;
 
-typedef enum {
-    REQUEST_INSTRUCTION
-} t_memory_op_code;
+
 
 typedef struct{
     int pcb;
@@ -76,6 +74,13 @@ typedef struct {
     int delay;
     t_log* logger;
 } t_cache_general;
+
+// Algoritmos de reemplazo
+typedef enum {
+    FIFO,
+    CLOCK,
+    CLOCK_M
+} t_replacement_algorithm;
 
 // Estructura para manejar la traducción de direcciones multi-nivel
 typedef struct {

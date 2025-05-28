@@ -5,6 +5,8 @@ sem_t sem_memory_ready;
 
 t_log * loggerUtils;
 
+ID handshake;
+
 void start_semaphores_memory(){
 
    sem_init(&sem_memory_ready,0,0);
@@ -47,20 +49,21 @@ int start_memoria_as_server(char *port)
         case HANDSHAKE_CPU:
             printf("Se conectó CPU\n");
             // Creo hilos para recibir paquetes de CPU
+            handshake = HANDSHAKE_CPU;
             pthread_t threadsCPU;
-            //pthread_create(&threads, NULL, wait_request_cpu, thread_socket);
-            //pthread_detach(threadsCPU);
+            pthread_create(&threadsCPU, NULL, wait_request_cpu, client_socket);
+            pthread_detach(threadsCPU);
             break;
 
         case HANDSHAKE_KERNEL:
             log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", client_socket);
             log_info(loggerMemoria, "Se conectó KERNEL\n");
             // Creo los hilos para recibir paquetes de Kernel
-            ID handshake = HANDSHAKE_KERNEL;
+            handshake = HANDSHAKE_KERNEL;
             send(client_socket,&handshake,sizeof(ID),0);
-            pthread_t threadsWaitKernel;
-            pthread_create(&threadsWaitKernel, NULL, handle_package_memory, client_socket);
-            pthread_detach(threadsWaitKernel);
+            pthread_t threadsKernel;
+            pthread_create(&threadsKernel, NULL, handle_package_memory, client_socket);
+            pthread_detach(threadsKernel);
             break;
 
         default:
@@ -104,8 +107,8 @@ void *handle_package_memory (void * socket){
     t_package *package = receive_package(socket);
     t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
-    int pidKernel = data->PID; // lo llamo pidKernel xq nose como llamarlo 
-    int *path_file = data->path_file; // 
+    int pidKernel = data->PID; 
+    int *path_file = data->path_file; 
     
     read_init_package_kernel(data,socket);
     read_instrucion(path_file, pidKernel);
@@ -114,6 +117,7 @@ void *handle_package_memory (void * socket){
     free(package);
     free(data);
     close(socket);
+    log_destroy(loggerUtils);
     
     return NULL;
 }
@@ -154,13 +158,37 @@ char** read_path(const char *path_file, int* num_lines){
 }
 
 void read_instrucion(char* path, int pid){
+
     t_process *process = malloc(sizeof(t_process));
     process->pid = pid; 
     process->instrucion = read_path(path, &process->cant_instrucion);
     process->page_table = dictionary_create();
+
+    printf("pid:%d\n", process->pid);
+    printf("cant_instrucion:%d\n", process->cant_instrucion);
 }
-//Esperar paquetes de CPU
-void wait_request_cpu(){
+
+
+//Esperar peticion de CPU 
+void wait_request_cpu(void * socket){
+    
+    while(1){
+    t_package *package = receive_package(socket);
+    if (package == NULL) {
+        log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo");
+        close((int)socket);
+        break;
+    }
+    if (package->buffer == NULL) {
+        log_error(loggerMemoria, "El paquete recibido de CPU no contiene datos, cierro hilo");
+        close((int)socket);
+        break;
+    }
+
+    t_buffer_PID_PC_to_CPU *data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+    int pid = data->PID;
+    int pc = data->PC;
+    }
 }
 
 

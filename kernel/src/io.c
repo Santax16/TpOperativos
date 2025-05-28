@@ -4,15 +4,12 @@
 
 pthread_mutex_t mutex_io;
 
-// t_log *logger1;
-
 t_list *devices_list;
 
 void start_lists(){
 
    devices_list = list_create();
 }
-
 
 void *init_listen_io(void* arg){
     

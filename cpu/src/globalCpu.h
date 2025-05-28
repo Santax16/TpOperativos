@@ -39,3 +39,8 @@ extern int current_pid;
 extern int page_size;
 extern int entries_per_table;
 extern int page_levels;
+
+extern pthread_t cpu_pthread;
+extern pthread_t dispatch_thread;
+extern pthread_t interrupt_thread;
+extern pthread_t memory_thread;

@@ -1,8 +1,10 @@
 #include <utilsKernel/PCB.h>
 #include <utils/utilsClient.h>
+#include <utils/utilsServer.h>
 
 void read_configs_kernel(t_config * config);
-void start_kernel_as_server(void *args);
+void start_dispatch_server(void *args);
+void start_interrupt_server(void *args);
 int connect_cpu_kernel(char *ip, char *port);
 t_package * init_package_to_send_CPU(int pid, int pc);
 void *send_CPU_process_dispatch(t_PCB *pcb);
@@ -15,5 +17,4 @@ void change_status(t_PCB* pcb, t_status_process status);
 void log_metrics(t_PCB* pcb);
 char* name_status(t_status_process status);
 
-void cleanup_kernel();
 

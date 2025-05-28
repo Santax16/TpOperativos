@@ -1,5 +1,7 @@
 NO_OP
 NO_OP
 IO 5
+IO 74
 NO_OP
+IO 9
 EXIT

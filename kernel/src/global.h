@@ -4,16 +4,23 @@
 #include <commons/config.h>
 #include <commons/collections/dictionary.h>
 #include <semaphore.h>
+#include <utilsKernel/PCB.h>
 #include <commons/collections/list.h>
 
-extern t_list *devices_list;
+//Variables Globales
+extern t_PCB *pcb_global;
+extern int global_pid;
+
+//Logger de Kernel
+extern t_log * logger1;
 
 //Hilos de Kernel
 extern pthread_t long_term_thread;
 extern pthread_t short_term_thread;
 extern pthread_t dispatch_thread;
 extern pthread_t interrupt_thread;
-extern pthread_t hilo_listen_io;
+extern pthread_t syscall_receiver_thread;
+extern pthread_t listen_io_thread;
 
 //Handshakes
 extern int dispatch_socket;
@@ -35,7 +42,14 @@ extern char *log_level;
 //Semaforos de Kernel
 extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
-extern pthread_mutex_t mutex_io;
+extern sem_t connection_semaphore;
+
+//Mutex de Kernel
+extern pthread_mutex_t mutex_new_queue;
+extern pthread_mutex_t mutex_ready_queue;
+extern pthread_mutex_t mutex_exec_queue;
+extern pthread_mutex_t mutex_pcb_exec;
+extern pthread_mutex_t mutex_exit_queue;
 
 //Listas y Colas de Kernel
 extern t_list *new_queue;
@@ -45,6 +59,5 @@ extern t_queue *block_queue;
 extern t_queue *susp_block_queue;
 extern t_queue *susp_ready_queue;
 extern t_queue *exit_queue;
+extern t_list *devices_list;
 
-//Logger de Kernel
-extern t_log * logger1;

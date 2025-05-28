@@ -24,7 +24,7 @@ void read_configs_kernel(t_config * config){
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void start_kernel_as_server(void *args)
+void start_dispatch_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
@@ -47,9 +47,37 @@ void start_kernel_as_server(void *args)
     log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
-        dispatch_socket = accept(server_socket, NULL, NULL); // guardamos el socket del cliente cuando se acepta una conexión
+        dispatch_socket = accept(server_socket, NULL, NULL);
+        return;
     }
-    //close(server_socket);
+}
+
+void start_interrupt_server(void *args)
+{
+	server_args_t* server_args = (server_args_t*)args;
+    char* port = server_args->port;
+    char* type = server_args->type;
+
+    struct addrinfo hints, *server_info;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+
+    getaddrinfo(NULL, port, &hints, &server_info);
+
+    int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
+    setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
+    bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
+    listen(server_socket, SOMAXCONN);
+    freeaddrinfo(server_info);
+
+    log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+
+    while (1) {
+        interrupt_socket = accept(server_socket, NULL, NULL);
+        return;
+    }
 }
 
 t_package* init_package_to_send_CPU(int pid, int pc){
@@ -72,6 +100,40 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
     t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
     send_package(package, dispatch_socket);
     }
+
+// void *syscall_handler(int socket){
+    
+//     while (1) {
+        
+//         t_package *package = receive_package(dispatch_socket);
+        
+//         if (package == NULL) {
+//             log_error(logger1, "Error al recibir paquete de CPU");
+//             continue;
+//         }
+
+//         switch (package->op_code) {
+//             case SYSCALL_IO:
+//                 // manage_syscall_io();
+//                 break;
+//             case SYSCALL_INIT_PROC:
+//                 // manage_syscall_init_proc();
+//                 break;
+//             case SYSCALL_EXIT:
+//                 // manage_syscall_exit();
+//                 break;
+//             case SYSCALL_DUMP_MEMORY:
+//                 // manage_syscall_dump_memory();
+//                 break;
+//             default:
+//                 log_error(logger1, "Operación desconocida recibida de CPU: %d", package->op_code);
+//                 break;
+//         }
+        
+//         free(package->buffer);
+//         free(package);
+//     }
+// }
 
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
@@ -171,10 +233,4 @@ char *name_status(t_status_process status){
         case SUSP_BLOCK: return "SUSP_BLOCK";
         case EXIT: return "EXIT";
     }
-}
-
-void cleanup_kernel() {
-    destroy_queues();
-    destroy_semaphores();
-    log_destroy(logger1);
 }

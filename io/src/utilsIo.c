@@ -26,11 +26,11 @@ int connect_io_kernel(char * ip, char *port, char* interface_name){
     }
 
     ID handshake = HANDSHAKE_IO;
-    send(kernel_socket, &handshake, sizeof(ID), 0); //Manda señal "Soy IO"
+    send(kernel_socket, &handshake, sizeof(ID), 0); 
 
-    int length = strlen(interface_name) + 1; // Calcula el largo del string nombre_interfaz +1 para agregar el caracter nulo
-    send(kernel_socket, &length, sizeof(int), 0); // Envia al socket los primeros 4 bytes que representan el largo del string
-    send(kernel_socket, interface_name, length, 0);   // Manda el contenido del string
+    int length = strlen(interface_name) + 1;
+    send(kernel_socket, &length, sizeof(int), 0);
+    send(kernel_socket, interface_name, length, 0);
 
     log_info(loggerIO, "Handshake IO enviado con nombre: %s\n", interface_name);
 

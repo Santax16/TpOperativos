@@ -3,6 +3,7 @@
 #include <utils/semaforos.h>
 
 int global_pid = 1;
+t_PCB *pcb_global = NULL;
 
 //Semaforos 
 sem_t large_term_semaphore;
@@ -11,6 +12,8 @@ sem_t connection_semaphore;
 pthread_mutex_t mutex_new_queue;
 pthread_mutex_t mutex_ready_queue;
 pthread_mutex_t mutex_exec_queue;
+pthread_mutex_t mutex_pcb_exec;
+pthread_mutex_t mutex_exit_queue;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -33,6 +36,7 @@ t_queue *susp_ready_queue;
 t_queue *exit_queue;
 
 t_log *logger1;
+int memory_socket;
 
 //Inciamos las colas
 void start_queues(){
@@ -65,6 +69,7 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_new_queue, NULL);
    pthread_mutex_init(&mutex_ready_queue, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
+   pthread_mutex_init(&mutex_pcb_exec,NULL);
 }
 
 //Destruimos los semaforos
@@ -155,12 +160,12 @@ void wait_enter(){
 
     while (1) {
         log_info(logger1,"Presione ENTER para continuar...\n");
-
         if (fgets(line, sizeof(line), stdin)) {
             // Si la línea es solo un salto de línea
             if (strcmp(line, "\n") == 0) {
                 log_info(logger1,"¡Se presionó ENTER!\n");
                 sem_post(&large_term_semaphore);
+                return;
             } else {
                 log_error(logger1,"No se presionó ENTER. Inténtelo nuevamente.\n");
             }
@@ -183,7 +188,7 @@ void* long_term_planning(void *arg) {
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
-    int memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria);
+    memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria);
 
     if(list_size(new_queue) == 0){
 
@@ -287,10 +292,13 @@ void *stp_ready_exec_FIFO(){
         queue_push(exec_queue, pcb);
         pthread_mutex_unlock(&mutex_exec_queue);
 
+        pthread_mutex_lock(&mutex_pcb_exec);
+        pcb_global = pcb;
+        pthread_mutex_unlock(&mutex_pcb_exec);
+
         log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
         send_CPU_process_dispatch(pcb);
-        log_metrics(pcb);
     }
         return NULL;
     }
@@ -305,4 +313,86 @@ void* stp_ready_exec_SJF(){
 void* stp_ready_exec_SRT(){
     
     return NULL;
+}
+
+//Pasar de EXEC a EXIT
+// void* stp_exec_exit(){
+
+//     while(1) {
+//         if(queue_is_empty(exec_queue)){
+//             sleep(1);
+//             continue;
+//             log_info(logger1, "No hay procesos en la cola de EXEC");
+//             return NULL;
+//         }
+
+//         pthread_mutex_lock(&mutex_exec_queue);
+//         t_PCB *pcb = queue_pop(exec_queue);
+//         pthread_mutex_unlock(&mutex_exec_queue);
+
+//         change_status(pcb, EXIT);
+
+//         pthread_mutex_lock(&mutex_exit_queue);
+//         queue_push(exit_queue, pcb);
+//         pthread_mutex_unlock(&mutex_exit_queue);
+
+//         log_info(logger1, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
+//     }
+//     return NULL;
+// }
+
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//--------------------FUNCIONES PARA SOBRE LAS SYSCALLS--------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
+void manage_syscall_exit(){
+
+    pthread_mutex_lock(&mutex_pcb_exec);
+
+     if(pcb_global == NULL){
+     pthread_mutex_unlock(&mutex_pcb_exec);
+     log_error(logger1, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
+     return;
+    }
+
+    pthread_mutex_unlock(&mutex_exec_queue);
+    pcb_global = queue_pop(exec_queue);
+    pthread_mutex_unlock(&mutex_exec_queue);
+
+    pthread_mutex_lock(&mutex_exit_queue);
+    queue_push(exit_queue, pcb_global);
+    pthread_mutex_unlock(&mutex_exit_queue);
+
+    change_status(pcb_global, EXIT);
+
+    t_PCB* finalized_pcb = pcb_global;
+    pcb_global = NULL;
+    pthread_mutex_unlock(&mutex_pcb_exec);
+    
+    //Creo el paquete para avisarle a memoria que finaliza ese proceso
+    t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
+
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+    buffer->PID = finalized_pcb->PID;
+
+    int size_buffer;
+    package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
+
+    char response[5];
+    recv(memory_socket, &response, sizeof(response), 0);
+
+    if (strcmp(response, "OK") == 0) {
+        log_info(logger1, "## (%d) Finalización confirmada por Memoria", finalized_pcb->PID);
+    } else {
+        log_error(logger1, "## (%d) Error al finalizar proceso en Memoria", finalized_pcb->PID);
+    }
+
+    log_metrics(finalized_pcb);
+    free(finalized_pcb);
+
+    //ACA DSP HABRIA QUE VER LA PARTE DE QUE CUANDO TERMINA UN PROCESO INTENTA PLANIFICAR OTRO NUEVO
+    //VERIFICAR LOS PROCESOS DE SUSP.READY Y LOS DE NEW
 }

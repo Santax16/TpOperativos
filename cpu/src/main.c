@@ -1,8 +1,12 @@
 #include "globalCpu.h"
 #include <utils/semaforos.h>
 #include <utils/utilsServer.h>
+#include "structsCpu.h"
 
 pthread_t cpu_pthread;
+pthread_t dispatch_thread;
+pthread_t interrupt_thread;
+pthread_t memory_thread;
 
 sem_t connection_semaphore;
 
@@ -46,38 +50,42 @@ int main(int argc, char *argv[]) {
     read_configs_cpu(configCPU);
     
     loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
+    log_info(loggerCPU, "CPU %s iniciada", identifier);
 
-    int dispatch_socket = connect_dispatch_kernel(ip_kernel, puerto_kernel_dispatch, identifier);
+    t_cpu_args *interrupt_args = malloc(sizeof(t_cpu_args));
+    interrupt_args->port = puerto_kernel_interrupt;
+    interrupt_args->ip = ip_kernel;
+    interrupt_args->identifier = identifier;
+
+    pthread_create(&interrupt_thread, NULL, connect_interrupt_kernel, interrupt_args);
+    pthread_detach(interrupt_thread);
+
+    t_cpu_args *dispatch_args = malloc(sizeof(t_cpu_args));
+    interrupt_args->port = puerto_kernel_dispatch;
+    interrupt_args->ip = ip_kernel;
+    interrupt_args->identifier = identifier;
+
+    pthread_create(&dispatch_thread, NULL, connect_dispatch_kernel, dispatch_args);
+    pthread_detach(dispatch_thread);
+
     get_process_from_kernel(dispatch_socket);
     
-    int interrupt_socket = connect_interrupt_kernel(ip_kernel, puerto_kernel_interrupt, identifier);
+    t_memory_args * memory_args = malloc(sizeof(t_memory_args));
+    memory_args->ip = ip_memoria;
+    memory_args->port = puerto_memoria;
 
-    
-
-    }
-    
-
-/*
-    // Inicializar logger
-    char log_path[100];
-    snprintf(log_path, 100, "cpu_%s.log", identifier);
-    logger = log_create(log_path, "CPU", true, log_level_from_string(log_level));
-    log_info(logger, "CPU %s iniciada", identifier);
-
-    // Inicializar TLB
-    tlb = malloc(sizeof(t_tlb_general));
-    init_tlb_general(tlb, atoi(entradas_TLB), 
-                    strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, 
-                    logger);
-
-    connect_cpu_memory(ip_memoria, puerto_memoria);
+    pthread_create(&memory_thread, NULL, connect_cpu_memory, memory_args);
+    pthread_detach(memory_thread);
     
     // Liberar recursos
     log_destroy(logger);
     config_destroy(config);
         
     return EXIT_SUCCESS;
-    */
 
+}
 
+// Inicializar TLB
+// tlb = malloc(sizeof(t_tlb_general));
+// init_tlb_general(tlb, atoi(entradas_TLB), strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, loggerCPU);
 

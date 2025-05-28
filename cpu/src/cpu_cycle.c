@@ -12,26 +12,30 @@ cpu_context_t* init_cpu_context(int pid, t_list* instructions, t_log* logger) {
     return context;
 }
 
-bool fetch_instruction(cpu_context_t* context) {
-    if (context->interrupted) { // verifica si hay interrupciones
-        context->state = INTERRUPTED; 
-        return false;
-    }
+void fetch_instruction(cpu_context_t* context) {
+    // Crear buffer con PID y PC actuales
+    t_buffer_PID_PC_to_CPU* buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
+    buffer->PID = context->pid;
+    buffer->PC = context->pc;
 
     log_info(context->logger, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
 
     // Solicitar la instrucción a memoria
-    char* instruction_str = request_instruction(context->pid, context->pc);
+    char* instruction_str = request_instruction(buffer);
     if (instruction_str == NULL) {
-        log_error(context->logger, "Error al obtener instrucción en PC=%d", context->pc);
-        return false;
+        log_error(context->logger, "Error al obtener instrucción de memoria");
+        free(buffer);
+        return;
     }
 
-    context->current_instruction = parse_instruction(instruction_str); // parseamos la instruccion
-    free(instruction_str); // Liberamos la memoria de la instrucción obtenida
-    
+    // Parsear la instrucción
+    context->current_instruction = parse_instruction(instruction_str);
+    free(instruction_str);
+    free(buffer);
+
+    log_info(context->logger, "Instrucción obtenida: %s", instruction_str);
     context->state = DECODE;
-    return true;
+    
 }
 
 bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupciones y si la instruccion es valida
@@ -74,7 +78,7 @@ bool execute_instruction(cpu_context_t* context) {
     else if (strcmp(instruction_name, "WRITE") == 0) {
         if (context->current_instruction->cant_parameters != 2) {
             log_error(context->logger, "WRITE requiere exactamente 2 parámetros");
-            success = false;
+            success = false; // sacarlo proximamente todas las dobles verificaciones 
         } else {
             int address = atoi(context->current_instruction->parameters[0]);
             int value = atoi(context->current_instruction->parameters[1]);
@@ -96,7 +100,6 @@ bool execute_instruction(cpu_context_t* context) {
         } else {
             int address = atoi(context->current_instruction->parameters[0]);
             int size = atoi(context->current_instruction->parameters[1]);
-            int value;
             log_info(context->logger, "Leyendo de la dirección %d, tamaño %d", address, size);
             
             if (read_memory(address, &value) == -1) {
@@ -237,10 +240,6 @@ void run_cpu_cycle(cpu_context_t* context) {
         switch (context->state) {
             case FETCH:
                 log_info(context->logger, "Proceso %d - Se Inicio FETCH", context->pid);
-                if (!fetch_instruction(context)) {
-                    log_info(context->logger, "Proceso %d - FETCH falló o finalizó", context->pid);
-                    return;
-                }
                 break;
             
             case DECODE:

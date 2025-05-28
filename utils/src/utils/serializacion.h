@@ -28,7 +28,17 @@ typedef enum {
     //OP CODE KERNEL A CPU
 	EXEC_PROC, 
 	EXEC_OK,
-	EXEC_REPL
+	EXEC_REPL,
+
+	//SYSCALLS CPU A KERNEL
+	SYSCALL_IO,
+	SYSCALL_INIT_PROC,
+	SYSCALL_EXIT,
+	SYSCALL_DUMP_MEMORY,
+
+	//OP CODE CPU A MEMORIA
+    REQUEST_INSTRUCTION
+
 } t_op_code;
 
 typedef struct{
@@ -48,6 +58,18 @@ typedef struct{
 	int PID;
 	char *path_file;
 } t_buffer_PID_SIZE_to_MEMORY;
+
+typedef struct{
+	int PID;
+} t_buffer_PID_to_MEMORY_FINALIZE_PROC;
+
+
+// typedef struct{
+// 	char *io_name;
+// 	int socket_io;
+// 	t_queue *blocked_process;
+// 	bool free;
+// } t_buffer_IO_NAME_to_KERNEL;
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
