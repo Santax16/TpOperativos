@@ -10,12 +10,6 @@
 #include "functionsKernel.h"
 #include "PCB.h"
 
-typedef struct {
-    //int pid;
-    int size;
-    char* pseudocode_file;
-} t_long_term_args;
-
 t_PCB *createPCB (int pid);
 t_list* read_instructions(char* file);
 void *create_process(int process_size, int num_pid);
@@ -29,7 +23,6 @@ void wait_large_term_init(sem_t *large_term_semaphore);
 
 void* long_term_planning(void *arg);
 void *short_term_planning();
-void *syscall_handler(int socket);
 
 void* ltp_new_ready_FIFO();
 void* ltp_new_ready_PMCP();
@@ -37,3 +30,9 @@ void* ltp_new_ready_PMCP();
 void* stp_ready_exec_FIFO();
 void* stp_ready_exec_SJF();
 void* stp_ready_exec_SRT();
+
+void *syscall_handler(int socket);
+void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer);
+void manage_syscall_exit();
+void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer);
+void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer);

@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <netinet/in.h>
 #include "utilsMemoria.h"
+#include "kernel.h"
 
 t_log* loggerMemoria;
 t_config* configMemoria;

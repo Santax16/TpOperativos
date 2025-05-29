@@ -12,7 +12,7 @@ extern t_PCB *pcb_global;
 extern int global_pid;
 
 //Logger de Kernel
-extern t_log * logger1;
+extern t_log * loggerKernel;
 
 //Hilos de Kernel
 extern pthread_t long_term_thread;
@@ -21,10 +21,12 @@ extern pthread_t dispatch_thread;
 extern pthread_t interrupt_thread;
 extern pthread_t syscall_receiver_thread;
 extern pthread_t listen_io_thread;
+extern pthread_t memory_thread;
 
 //Handshakes
 extern int dispatch_socket;
 extern int interrupt_socket;
+extern int memory_socket;
 
 //Configs de Kernel
 extern char *ip_memoria;

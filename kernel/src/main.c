@@ -13,6 +13,7 @@ pthread_t dispatch_thread;
 pthread_t interrupt_thread;
 pthread_t syscall_receiver_thread;
 pthread_t listen_io_thread;
+pthread_t memory_thread;
 
 void cleanup_kernel() {
     
@@ -21,30 +22,31 @@ void cleanup_kernel() {
     pthread_exit(dispatch_thread);
     pthread_exit(interrupt_thread);
     pthread_exit(listen_io_thread);
+    pthread_exit(memory_thread);
 
     destroy_queues();
     destroy_semaphores();
-    log_destroy(logger1);
+    log_destroy(loggerKernel);
 }
 
 
 int main(int argc, char *argv[]) {
 
     if (argc < 3) {
-        log_error(logger1, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
+        log_error(loggerKernel, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
-//-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------
-//-----------------LECTURA DE CONFIGS,CREACION DE LOGGERS Y COLAS----------------
-//-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//-----------------LECTURA DE CONFIGS,CREACION DE LOGGERS Y COLAS-----------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
 
     t_config * configKernel = config_create("kernel.config");
     read_configs_kernel(configKernel);
 
-    logger1 = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
+    loggerKernel = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
 
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
@@ -53,15 +55,23 @@ int main(int argc, char *argv[]) {
     start_semaphores();
     start_lists();
     
-//-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------
-//-------------------------------CONEXIONES--------------------------------------
-//-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//-------------------------------CONEXIONES---------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
 
-    t_long_term_args* args = malloc(sizeof(t_long_term_args));
-    args->size = process_size;
-    args->pseudocode_file = strdup(pseudocode_file);
+    t_memory_args *memory_args = malloc(sizeof(t_memory_args));
+    memory_args->ip = ip_memoria;
+    memory_args->port = puerto_memoria; 
+    
+    //Creamos el hilo para conectarnos a la memoria
+    int err_memory = pthread_create(&memory_thread, NULL, connect_kernel_memory, memory_args);
+    pthread_detach(memory_thread);
+
+    if (err_memory != 0) {
+       log_error(loggerKernel, "Error al crear el hilo de conexion con memoria");
+    }
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
@@ -80,35 +90,39 @@ int main(int argc, char *argv[]) {
     pthread_detach(interrupt_thread);
 
     if (err_dispatch != 0) {
-       log_error(logger1, "Error al crear el hilo de Dispatch");
+       log_error(loggerKernel, "Error al crear el hilo de Dispatch");
     }
 
     if (err_interrupt != 0) {
-       log_error(logger1, "Error al crear el hilo de Interrupt");
+       log_error(loggerKernel, "Error al crear el hilo de Interrupt");
     }
 
-    //Creamos los hilos para las syscalls
-    //int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
-    //pthread_detach(syscall_receiver_thread);
-
-    //if (err_syscall != 0) {
-    //   log_error(logger1, "Error al crear el hilo de Syscalls");
-    //}
-    
     //Creamos el hilo de IOs
-    int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
-    pthread_detach(listen_io_thread);
+    // int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
+    // pthread_detach(listen_io_thread);
 
-    if (err_io != 0) {
-       log_error(logger1, "Error al crear el hilo de IOs");
+    // if (err_io != 0) {
+    //    log_error(loggerKernel, "Error al crear el hilo de IOs");
+    // }
+
+    // Creamos los hilos para las syscalls
+    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
+    pthread_detach(syscall_receiver_thread);
+
+    if (err_syscall != 0) {
+      log_error(loggerKernel, "Error al crear el hilo de Syscalls");
     }
+    
+    t_long_term_args* args = malloc(sizeof(t_long_term_args));
+    args->size = process_size;
+    args->pseudocode_file = strdup(pseudocode_file);
 
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
     pthread_detach(long_term_thread);
 
     if(err_long != 0){
-        log_error(logger1, "Error al crear el hilo de largo plazo");
+        log_error(loggerKernel, "Error al crear el hilo de largo plazo");
     }
 
     //Creamos el hilo de corto plazo
@@ -116,11 +130,12 @@ int main(int argc, char *argv[]) {
     pthread_detach(short_term_thread);
 
     if(err_short != 0){
-        log_error(logger1, "Error al crear el hilo de corto plazo");
+        log_error(loggerKernel, "Error al crear el hilo de corto plazo");
     }
 
     free(dispatch_args);
     free(interrupt_args);
+    free(memory_args);
     cleanup_kernel(); 
     
 }

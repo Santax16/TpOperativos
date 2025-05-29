@@ -55,19 +55,6 @@ t_package *create_package(t_message_type type, t_op_code op_code)
 	return package;
 }
 
-/*
-//Agregamos un valor al paquete
-void add_to_package(t_package *package, void *value, int size)
-{
-	if (package->message_type != PACKAGE || package->buffer == NULL)
-		return;
-	
-	package->buffer = realloc(package->buffer, package->buffer_size + size);
-	memcpy(package->buffer + package->buffer_size , value, size);
-	package->buffer_size += size;
-}
-*/
-
 //Enviamos el paquete
 void send_package(t_package *package, int client_socket)
 {

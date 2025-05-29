@@ -35,7 +35,7 @@ t_queue *susp_block_queue;
 t_queue *susp_ready_queue;
 t_queue *exit_queue;
 
-t_log *logger1;
+t_log *loggerKernel;
 int memory_socket;
 
 //Inciamos las colas
@@ -99,33 +99,10 @@ t_PCB *createPCB (int pid){
     return newPCB;
 }
 
-//Leemos el archivo de pseudocodigo y lo guardamos en una lista
-// t_list* read_instructions(char* pseudocode_file) {
-    
-//     FILE* f = fopen(pseudocode_file, "r");
-//     if (f == NULL) {
-//         printf("Error al abrir el archivo de pseudocódigo");
-//         return NULL;
-//     }
-//     t_list* instructions = list_create();
-//     char* line = NULL;
-//     long length = 0;
-
-//     while (getline(&line, &length, f) != -1) {
-//         line[strcspn(line, "\r\n")] = '\0';
-//         list_add(instructions, strdup(line));
-//     }
-
-//     free(line);
-//     fclose(f);
-//     return instructions;
-// }
-
 //Creacion de un proceso
 void* create_process(int process_size, int num_pid){
 
-    logger1 = log_create("kernel.log", "Kernel", 1, LOG_LEVEL_INFO);
-    log_info(logger1, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
+    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
@@ -138,7 +115,7 @@ void* create_process(int process_size, int num_pid){
 
 void* create_init_process(int process_size, int num_pid){
     
-    log_info(logger1, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
+    log_info(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
@@ -159,15 +136,15 @@ void wait_enter(){
     char line[100];
 
     while (1) {
-        log_info(logger1,"Presione ENTER para continuar...\n");
+        log_info(loggerKernel,"Presione ENTER para continuar...\n");
         if (fgets(line, sizeof(line), stdin)) {
             // Si la línea es solo un salto de línea
             if (strcmp(line, "\n") == 0) {
-                log_info(logger1,"¡Se presionó ENTER!\n");
+                log_info(loggerKernel,"¡Se presionó ENTER!\n");
                 sem_post(&large_term_semaphore);
                 return;
             } else {
-                log_error(logger1,"No se presionó ENTER. Inténtelo nuevamente.\n");
+                log_error(loggerKernel,"No se presionó ENTER. Inténtelo nuevamente.\n");
             }
         }
     }
@@ -188,38 +165,69 @@ void* long_term_planning(void *arg) {
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
 
-    memory_socket = connect_kernel_memory(ip_memoria, puerto_memoria);
+    if(global_pid == 1){
+            
+        t_long_term_args *args = (t_long_term_args *) arg;
 
-    if(list_size(new_queue) == 0){
+        t_PCB *pcb = create_init_process(args->size, global_pid);
 
-    t_long_term_args *args = (t_long_term_args *) arg;
+        t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, args->pseudocode_file);
 
-    t_PCB *pcb = create_init_process(args->size, global_pid);
+        handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
 
-    t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, args->pseudocode_file);
+        char response[5];
+        recv(memory_socket, &response, sizeof(response), 0);
+        
+        if (strcmp(response, "OK") == 0) {
 
-    handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
+            log_info(loggerKernel, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
 
-    char response[5];
-    recv(memory_socket, &response, sizeof(response), 0);
-    
-    if (strcmp(response, "OK") == 0) {
+            if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
+                ltp_new_ready_FIFO();
 
-        log_info(logger1, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
+            else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+                ltp_new_ready_PMCP();
 
-        if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
-            ltp_new_ready_FIFO();
+        } else {
+            log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+        }
 
-        else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-            ltp_new_ready_PMCP();
-
-    } else {
-        log_info(logger1, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+        free(args->pseudocode_file);
+        free(args);
+        
     }
-    free(args->pseudocode_file);
-    free(args);
-}
-    close(memory_socket);
+    
+    else{
+
+        t_long_term_args *args = (t_long_term_args *) arg;
+
+        t_PCB *pcb = create_process(args->size, global_pid);
+
+        t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, args->pseudocode_file);
+
+        handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
+
+        char response[5];
+        recv(memory_socket, &response, sizeof(response), 0);
+        
+        if (strcmp(response, "OK") == 0) {
+
+            log_info(loggerKernel, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
+
+            if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
+                ltp_new_ready_FIFO();
+
+            else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+                ltp_new_ready_PMCP();
+
+        } else {
+            log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+        }
+
+        free(args->pseudocode_file);
+        free(args);
+
+    }
     return NULL;
 }
 
@@ -247,7 +255,7 @@ void* ltp_new_ready_FIFO(){
         if(list_size(new_queue) == 0){
             sleep(1);
             continue;
-            log_info(logger1, "No hay procesos en la cola de NEW");
+            log_info(loggerKernel, "No hay procesos en la cola de NEW");
             return NULL;
         }
         pthread_mutex_lock(&mutex_new_queue);
@@ -260,7 +268,7 @@ void* ltp_new_ready_FIFO(){
         queue_push(ready_queue, pcb);
         pthread_mutex_unlock(&mutex_ready_queue);
         
-        log_info(logger1, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
+        log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
 
     }
     return NULL;
@@ -278,7 +286,7 @@ void *stp_ready_exec_FIFO(){
         if(queue_is_empty(ready_queue)){
             sleep(1);
             continue;
-            log_info(logger1, "No hay procesos en la cola de READY");
+            log_info(loggerKernel, "No hay procesos en la cola de READY");
             return NULL;
         }
 
@@ -296,7 +304,7 @@ void *stp_ready_exec_FIFO(){
         pcb_global = pcb;
         pthread_mutex_unlock(&mutex_pcb_exec);
 
-        log_info(logger1, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
+        log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
         send_CPU_process_dispatch(pcb);
     }
@@ -315,14 +323,14 @@ void* stp_ready_exec_SRT(){
     return NULL;
 }
 
-//Pasar de EXEC a EXIT
+//Pasar de EXEC a EXIT --- CREO QUE ESTA NO LA DEBERIAMOS USAR YA QUE EN LA SYSCALL DE EXIT HACEMOS ESTO ¿?
 // void* stp_exec_exit(){
 
 //     while(1) {
 //         if(queue_is_empty(exec_queue)){
 //             sleep(1);
 //             continue;
-//             log_info(logger1, "No hay procesos en la cola de EXEC");
+//             log_info(loggerKernel, "No hay procesos en la cola de EXEC");
 //             return NULL;
 //         }
 
@@ -336,7 +344,7 @@ void* stp_ready_exec_SRT(){
 //         queue_push(exit_queue, pcb);
 //         pthread_mutex_unlock(&mutex_exit_queue);
 
-//         log_info(logger1, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
+//         log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
 //     }
 //     return NULL;
 // }
@@ -347,17 +355,56 @@ void* stp_ready_exec_SRT(){
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
+void *syscall_handler(int socket){
+    
+    while (1) {
+        
+        t_package *package = receive_package(dispatch_socket);
+        //Termina de ejecutar y le hace un signal a CPU para que mande otro paquete
+        
+        if (package == NULL) {
+            log_error(loggerKernel, "Error al recibir paquete de CPU");
+            continue;
+        }
+
+        switch (package->op_code) {
+            case SYSCALL_IO:
+                t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
+                manage_syscall_io(bufferIO);
+                break;
+            case SYSCALL_INIT_PROC:
+                t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *bufferINITPROC = deserialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(package->buffer);
+                manage_syscall_init_proc(bufferINITPROC);
+                break;
+            case SYSCALL_EXIT:
+                manage_syscall_exit();
+                break;
+            case SYSCALL_DUMP_MEMORY:
+                t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
+                manage_syscall_dump_memory(bufferDUMPMEMORY);
+                break;
+            default:
+                log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
+                break;
+        }
+        
+        free(package->buffer);
+        free(package);
+    }
+}
+
+//SYSCALL_EXIT
 void manage_syscall_exit(){
 
     pthread_mutex_lock(&mutex_pcb_exec);
 
      if(pcb_global == NULL){
      pthread_mutex_unlock(&mutex_pcb_exec);
-     log_error(logger1, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
+     log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
      return;
     }
 
-    pthread_mutex_unlock(&mutex_exec_queue);
+    pthread_mutex_lock(&mutex_exec_queue);
     pcb_global = queue_pop(exec_queue);
     pthread_mutex_unlock(&mutex_exec_queue);
 
@@ -366,6 +413,8 @@ void manage_syscall_exit(){
     pthread_mutex_unlock(&mutex_exit_queue);
 
     change_status(pcb_global, EXIT);
+
+    log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb_global->PID);
 
     t_PCB* finalized_pcb = pcb_global;
     pcb_global = NULL;
@@ -381,13 +430,15 @@ void manage_syscall_exit(){
     package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
+    send_package(package, memory_socket);
+
     char response[5];
     recv(memory_socket, &response, sizeof(response), 0);
 
     if (strcmp(response, "OK") == 0) {
-        log_info(logger1, "## (%d) Finalización confirmada por Memoria", finalized_pcb->PID);
+        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria", finalized_pcb->PID);
     } else {
-        log_error(logger1, "## (%d) Error al finalizar proceso en Memoria", finalized_pcb->PID);
+        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", finalized_pcb->PID);
     }
 
     log_metrics(finalized_pcb);
@@ -395,4 +446,43 @@ void manage_syscall_exit(){
 
     //ACA DSP HABRIA QUE VER LA PARTE DE QUE CUANDO TERMINA UN PROCESO INTENTA PLANIFICAR OTRO NUEVO
     //VERIFICAR LOS PROCESOS DE SUSP.READY Y LOS DE NEW
+}
+
+//SYSCALL_INIT_PROC
+void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
+     
+    if(buffer = NULL){
+        log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
+        return;
+    }
+
+    int process_size = buffer->size;
+    char *pseudocode_file = buffer->path_file;
+
+    log_info(loggerKernel, "SYSCALL_INIT_PROC recibido con size: %d y path: %s", process_size, pseudocode_file);
+
+    t_long_term_args* args = malloc(sizeof(t_long_term_args));
+    args->size = process_size;
+    args->pseudocode_file = strdup(pseudocode_file);
+
+    long_term_planning(t_long_term_args);
+}
+
+//SYSCALL_IO
+void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
+
+    //ACA DEBERIA ESTAR LA LOGICA DE COMO SE MANEJAN LAS IOS
+
+}
+
+//SYSCALL_DUMP_MEMORY
+void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer){
+    
+    int pid = buffer->PID;
+
+    //EL PROCESO QUE HACE DUMP ES EL ACTUAL O PUEDE SER CUALQUIERA ¿? HAY QUE PREGUNTARLO!!!
+
+    change_status( ,BLOCKED);
+
+    //DEBERIA PASARSE A LA COLA DE BLOCKED
 }

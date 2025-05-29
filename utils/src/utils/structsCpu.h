@@ -12,8 +12,6 @@ typedef enum {
     EXIT_PROCESS
 } t_cache_op_code;
 
-
-
 typedef struct{
     int pcb;
     int PID;

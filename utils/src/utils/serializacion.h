@@ -37,7 +37,8 @@ typedef enum {
 	SYSCALL_DUMP_MEMORY,
 
 	//OP CODE CPU A MEMORIA
-    REQUEST_INSTRUCTION
+    REQUEST_INSTRUCTION,
+	RESPONSE_INSTRUCTION
 
 } t_op_code;
 
@@ -63,6 +64,23 @@ typedef struct{
 	int PID;
 } t_buffer_PID_to_MEMORY_FINALIZE_PROC;
 
+typedef struct{
+	int size;
+	char *path_file;
+} t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC;
+
+typedef struct{
+	int PID;
+} t_buffer_PID_to_MEMORY_DUMP_MEMORY;
+
+typedef struct{
+	int time_ms;
+	char *io_name
+} t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;
+
+typedef struct{
+	char *instruction;
+} t_buffer_INSTRUCTION_to_CPU;
 
 // typedef struct{
 // 	char *io_name;
@@ -81,3 +99,18 @@ t_buffer_PID_SIZE_to_MEMORY *deserialize_buffer_PID_SIZE_to_MEMORY(void* buffer)
 
 void *serialize_buffer_PID_PC_to_CPU(t_buffer_PID_PC_to_CPU *buffer, int *bytes);
 t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void* buffer);
+
+void *serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer, int *bytes);
+t_buffer_PID_to_MEMORY_FINALIZE_PROC *deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(void* buffer);
+
+void *serialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, int *bytes);
+t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *deserialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(void* buffer);
+
+void *serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, int *bytes);
+t_buffer_PID_to_MEMORY_DUMP_MEMORY *deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(void* buffer);
+
+void *serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, int *bytes);
+t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(void* buffer);
+
+void *serialize_buffer_INSTRUCTION_to_CPU(t_buffer_INSTRUCTION_to_CPU *buffer, int *bytes);
+t_buffer_INSTRUCTION_to_CPU *deserialize_buffer_INSTRUCTION_to_CPU(void* buffer);

@@ -1,6 +1,7 @@
 #include "io.h"
 #include "global.h"
 #include <utils/structsKernel.h>
+#include <utilsKernel/planificacion.h>
 
 pthread_mutex_t mutex_io;
 
@@ -14,7 +15,7 @@ void start_lists(){
 void *init_listen_io(void* arg){
     
     char* port = (char*) arg;
-    logger1 = log_create("kernel.log","kernel",1, LOG_LEVEL_INFO);
+    loggerKernel = log_create("kernel.log","kernel",1, LOG_LEVEL_INFO);
     int err;
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
@@ -24,7 +25,7 @@ void *init_listen_io(void* arg){
 
     err = getaddrinfo(NULL, port, &hints, &server_info);
     if (err != 0) {
-        log_error(logger1, "getaddrinfo falló: %s", gai_strerror(err));
+        log_error(loggerKernel, "getaddrinfo falló: %s", gai_strerror(err));
         return NULL;
     }
 
@@ -34,14 +35,14 @@ void *init_listen_io(void* arg){
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(logger1, "[KERNEL] Esperando conexiones de IO");
+    log_info(loggerKernel, "[KERNEL] Esperando conexiones de IO");
 
     while(1){
 
         int socket_io = accept(server_socket, NULL, NULL);
         
         if(socket_io < 0){
-            log_error(logger1, "Error al aceptar conexión IO");
+            log_error(loggerKernel, "Error al aceptar conexión IO");
             continue;
         }
 
@@ -49,7 +50,7 @@ void *init_listen_io(void* arg){
         recv(socket_io, &handshake, sizeof(ID), MSG_WAITALL);
         
         if(handshake != HANDSHAKE_IO){
-            log_error(logger1, "Handshake incorrecto: %d", handshake);
+            log_error(loggerKernel, "Handshake incorrecto: %d", handshake);
             close(socket_io);
             continue;
         }
@@ -60,7 +61,7 @@ void *init_listen_io(void* arg){
         char *io_name = malloc(length);
         recv(socket_io, io_name, length, MSG_WAITALL);
 
-        log_info(logger1, "Se conectó el dispositivo IO: %s", io_name);
+        log_info(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
         manage_io_connection(socket_io, io_name);
     }
 
@@ -79,7 +80,7 @@ void manage_io_connection(int socket_io, char *io_name){
     list_add(devices_list, io_device);
     pthread_mutex_unlock(&mutex_io);
     
-    log_info(logger1, "Tamaño de la lista: %d", list_size(devices_list));
+    log_info(loggerKernel, "Tamaño de la lista: %d", list_size(devices_list));
     // pthread_t io_thread;
     // pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
     // pthread_detach(io_thread);
@@ -92,12 +93,12 @@ void manage_io_connection(int socket_io, char *io_name){
 //     while(1){
 //         // Esperar a que un proceso se bloquee en el IO
 //         sem_wait(io_device->blocked_process);
-//         log_info(logger1, "Proceso %d bloqueado en el dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
+//         log_info(loggerKernel, "Proceso %d bloqueado en el dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
 //         // Simular el tiempo de IO
 //         sleep(2);
 //         // Desbloquear el proceso
 //         sem_post(io_device->blocked_process);
-//         log_info(logger1, "Proceso %d desbloqueado del dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
+//         log_info(loggerKernel, "Proceso %d desbloqueado del dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
 //     }
 
 //     return NULL;

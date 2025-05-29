@@ -44,7 +44,7 @@ void start_dispatch_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_info(loggerKernel,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
         dispatch_socket = accept(server_socket, NULL, NULL);
@@ -72,7 +72,7 @@ void start_interrupt_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(logger1,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_info(loggerKernel,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
         interrupt_socket = accept(server_socket, NULL, NULL);
@@ -101,52 +101,18 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
     send_package(package, dispatch_socket);
     }
 
-// void *syscall_handler(int socket){
-    
-//     while (1) {
-        
-//         t_package *package = receive_package(dispatch_socket);
-        
-//         if (package == NULL) {
-//             log_error(logger1, "Error al recibir paquete de CPU");
-//             continue;
-//         }
-
-//         switch (package->op_code) {
-//             case SYSCALL_IO:
-//                 // manage_syscall_io();
-//                 break;
-//             case SYSCALL_INIT_PROC:
-//                 // manage_syscall_init_proc();
-//                 break;
-//             case SYSCALL_EXIT:
-//                 // manage_syscall_exit();
-//                 break;
-//             case SYSCALL_DUMP_MEMORY:
-//                 // manage_syscall_dump_memory();
-//                 break;
-//             default:
-//                 log_error(logger1, "Operación desconocida recibida de CPU: %d", package->op_code);
-//                 break;
-//         }
-        
-//         free(package->buffer);
-//         free(package);
-//     }
-// }
-
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 //-------------------FUNCIONES DE KERNEL CON MEMORIA-----------------------------
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-int connect_kernel_memory(char *ip, char *port){
+void connect_kernel_memory(char *ip, char *port){
     
-    int memory_socket = create_connection(ip , port);
+    memory_socket = create_connection(ip , port);
 
     if (memory_socket == -1) {
-       log_error(logger1,"No se pudo conectar a Memoria\n");
+       log_error(loggerKernel,"No se pudo conectar a Memoria\n");
         return 1;
     }
     else{
@@ -162,7 +128,7 @@ void * handshakeResultProcess(char *ip, char * port, t_package * package, int me
     recv(memory_socket, &response, sizeof(ID), 0);
    
     if (response != HANDSHAKE_KERNEL) {
-        log_error(logger1,"Handshake inválido con Memoria\n");
+        log_error(loggerKernel,"Handshake inválido con Memoria\n");
         close(memory_socket);
         return false;
     }
@@ -218,7 +184,7 @@ void log_metrics(t_PCB* pcb){
             name_status(i), pcb->ME[i], pcb->MT[i]);
     }
 
-    log_info(logger1, "%s", log_text);
+    log_info(loggerKernel, "%s", log_text);
     free(log_text);
 }
 
