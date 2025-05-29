@@ -55,8 +55,7 @@ void *handle_package_memory (void * socket){
         break;
         
       case DUMP_MEMORY:
-      ID request = HANDSHAKE_KERNEL;
-      send(socket,&request, sizeof(ID), 0);
+
 
         break;
     }

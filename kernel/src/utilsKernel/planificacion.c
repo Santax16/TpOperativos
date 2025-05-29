@@ -476,13 +476,23 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 }
 
 //SYSCALL_DUMP_MEMORY
-void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer){
+void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCPU){
     
-    int pid = buffer->PID;
+    int pid = bufferFromCPU->PID;
+    t_package * package = create_package(PACKAGE,DUMP_MEMORY);
+
+    t_buffer_PID_to_MEMORY_DUMP_MEMORY buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
+    buffer->PID = pid;
+
+    int size_buffer;
+    package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
+
+    send_package(package, memory_socket);
 
     //EL PROCESO QUE HACE DUMP ES EL ACTUAL O PUEDE SER CUALQUIERA ¿? HAY QUE PREGUNTARLO!!!
 
-    change_status( ,BLOCKED);
+    //change_status( ,BLOCKED);
 
     //DEBERIA PASARSE A LA COLA DE BLOCKED
 }
