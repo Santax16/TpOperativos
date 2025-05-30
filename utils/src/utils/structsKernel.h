@@ -1,3 +1,5 @@
+#ifndef STRUCTS_KERNEL_H
+#define STRUCTS_KERNEL_H
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -22,3 +24,5 @@ typedef struct{
     char *ip;
     char *port;
 }t_memory_args;
+
+#endif // STRUCTS_KERNEL_H

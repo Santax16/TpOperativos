@@ -76,7 +76,7 @@ typedef struct{
 
 typedef struct{
 	int time_ms;
-	char *io_name
+	char *io_name;
 } t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;
 
 typedef struct{

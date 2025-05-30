@@ -14,6 +14,9 @@ pthread_mutex_t mutex_ready_queue;
 pthread_mutex_t mutex_exec_queue;
 pthread_mutex_t mutex_pcb_exec;
 pthread_mutex_t mutex_exit_queue;
+pthread_mutex_t mutex_susp_ready_queue;
+pthread_mutex_t mutex_susp_block_queue;
+pthread_mutex_t mutex_block_queue;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -70,6 +73,10 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_ready_queue, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
    pthread_mutex_init(&mutex_pcb_exec,NULL);
+   pthread_mutex_init(&mutex_exit_queue,NULL);
+   pthread_mutex_init(&mutex_susp_ready_queue,NULL);
+   pthread_mutex_init(&mutex_susp_block_queue,NULL);
+   pthread_mutex_init(&mutex_block_queue, NULL);
 }
 
 //Destruimos los semaforos
@@ -323,32 +330,6 @@ void* stp_ready_exec_SRT(){
     return NULL;
 }
 
-//Pasar de EXEC a EXIT --- CREO QUE ESTA NO LA DEBERIAMOS USAR YA QUE EN LA SYSCALL DE EXIT HACEMOS ESTO ¿?
-// void* stp_exec_exit(){
-
-//     while(1) {
-//         if(queue_is_empty(exec_queue)){
-//             sleep(1);
-//             continue;
-//             log_info(loggerKernel, "No hay procesos en la cola de EXEC");
-//             return NULL;
-//         }
-
-//         pthread_mutex_lock(&mutex_exec_queue);
-//         t_PCB *pcb = queue_pop(exec_queue);
-//         pthread_mutex_unlock(&mutex_exec_queue);
-
-//         change_status(pcb, EXIT);
-
-//         pthread_mutex_lock(&mutex_exit_queue);
-//         queue_push(exit_queue, pcb);
-//         pthread_mutex_unlock(&mutex_exit_queue);
-
-//         log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
-//     }
-//     return NULL;
-// }
-
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 //--------------------FUNCIONES PARA SOBRE LAS SYSCALLS--------------------------
@@ -420,7 +401,6 @@ void manage_syscall_exit(){
     pcb_global = NULL;
     pthread_mutex_unlock(&mutex_pcb_exec);
     
-    //Creo el paquete para avisarle a memoria que finaliza ese proceso
     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
@@ -437,21 +417,60 @@ void manage_syscall_exit(){
 
     if (strcmp(response, "OK") == 0) {
         log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria", finalized_pcb->PID);
-    } else {
+    } 
+    else {
         log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", finalized_pcb->PID);
     }
 
     log_metrics(finalized_pcb);
     free(finalized_pcb);
 
-    //ACA DSP HABRIA QUE VER LA PARTE DE QUE CUANDO TERMINA UN PROCESO INTENTA PLANIFICAR OTRO NUEVO
-    //VERIFICAR LOS PROCESOS DE SUSP.READY Y LOS DE NEW
+    pthread_mutex_lock(&mutex_susp_ready_queue);
+    if(!queue_is_empty(susp_ready_queue)){
+
+        while(!queue_is_empty(susp_ready_queue)){
+            
+            t_PCB *pcb = queue_pop(susp_ready_queue);
+            pthread_mutex_unlock(&mutex_susp_ready_queue);
+
+            change_status(pcb, READY);
+
+            pthread_mutex_lock(&mutex_ready_queue);
+            queue_push(ready_queue, pcb);
+            pthread_mutex_unlock(&mutex_ready_queue);
+
+            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+        }
+    }
+
+    else{
+
+        pthread_mutex_lock(&mutex_new_queue);
+        if(!list_is_empty(new_queue)){
+
+            while(!list_is_empty(new_queue)){
+
+                t_PCB *pcb = list_remove(new_queue, 0);
+                pthread_mutex_lock(&mutex_new_queue);
+                
+                change_status(pcb, READY);
+
+                pthread_mutex_lock(&mutex_ready_queue);
+                queue_push(ready_queue, pcb);
+                pthread_mutex_unlock(&mutex_ready_queue);
+
+                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
+            }
+    
+    }
+    }
+  
 }
 
 //SYSCALL_INIT_PROC
 void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
      
-    if(buffer = NULL){
+    if(buffer == NULL){
         log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
         return;
     }
@@ -465,7 +484,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
 
-    long_term_planning(t_long_term_args);
+    long_term_planning(args);
 }
 
 //SYSCALL_IO
@@ -479,9 +498,9 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCPU){
     
     int pid = bufferFromCPU->PID;
-    t_package * package = create_package(PACKAGE,DUMP_MEMORY);
+    t_package *package = create_package(PACKAGE, DUMP_MEMORY);
 
-    t_buffer_PID_to_MEMORY_DUMP_MEMORY buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
+    t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
     buffer->PID = pid;
 
     int size_buffer;
@@ -490,9 +509,51 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
 
     send_package(package, memory_socket);
 
-    //EL PROCESO QUE HACE DUMP ES EL ACTUAL O PUEDE SER CUALQUIERA ¿? HAY QUE PREGUNTARLO!!!
+    pthread_mutex_lock(&mutex_exec_queue);
+    t_PCB *pcb = queue_pop(exec_queue);
+    pthread_mutex_unlock(&mutex_exec_queue);
 
-    //change_status( ,BLOCKED);
+    change_status(pcb, BLOCKED);
 
-    //DEBERIA PASARSE A LA COLA DE BLOCKED
+    pthread_mutex_lock(&mutex_block_queue);
+    queue_push(block_queue, pcb);
+    pthread_mutex_unlock(&mutex_block_queue);
+
+    char response[5];
+    recv(memory_socket, &response, sizeof(response), 0);
+
+    if (strcmp(response, "OK") == 0) { //ACA EL PROBLEMA CREO QUE ES QUE SI HAY MAS DE UN PROCESO EN BLOCKED NO SE VA A QUITAR EL CORRECTO A READY
+
+        pthread_mutex_lock(&mutex_block_queue);
+        t_PCB *pcb = queue_pop(block_queue);
+        pthread_mutex_unlock(&mutex_block_queue);
+
+        change_status(pcb, READY);
+
+        pthread_mutex_lock(&mutex_ready_queue);
+        queue_push(ready_queue, pcb);
+        pthread_mutex_unlock(&mutex_ready_queue);
+        
+        log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, vuelve a READY", pcb->PID);
+    } 
+    else {
+
+        pthread_mutex_lock(&mutex_block_queue);
+        t_PCB *pcb = queue_pop(block_queue);
+        pthread_mutex_unlock(&mutex_block_queue);
+
+        change_status(pcb, EXIT);
+
+        pthread_mutex_lock(&mutex_exit_queue);
+        queue_push(exit_queue, pcb);
+        pthread_mutex_unlock(&mutex_exit_queue);
+
+        log_error(loggerKernel, "## (%d) DUMP_MEMORY falló, proceso a EXIT", pcb->PID);
+
+        log_metrics(pcb);
+        free(pcb);
+    }
+
+    free(buffer);
+    free(package);
 }

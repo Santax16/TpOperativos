@@ -228,7 +228,7 @@ t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_
 
 void *serialize_buffer_INSTRUCTION_to_CPU(t_buffer_INSTRUCTION_to_CPU *buffer, int *bytes) {
 
-    int size_instruction = strlen(buffer->io_name) + 1;
+    int size_instruction = strlen(buffer->instruction) + 1;
 	*bytes = size_instruction;
     
 	void *serialized_buffer = malloc(*bytes);

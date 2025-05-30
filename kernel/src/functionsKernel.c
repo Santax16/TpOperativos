@@ -111,12 +111,9 @@ void connect_kernel_memory(char *ip, char *port){
     
     memory_socket = create_connection(ip , port);
 
-    if (memory_socket == -1) {
+    if (memory_socket == -1){
        log_error(loggerKernel,"No se pudo conectar a Memoria\n");
-        return 1;
-    }
-    else{
-        return memory_socket;
+       return;
     }
 }
 
