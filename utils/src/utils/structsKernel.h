@@ -2,6 +2,7 @@
 #define STRUCTS_KERNEL_H
 #include <stdlib.h>
 #include <stdio.h>
+#include <commons/collections/queue.h>
 
 typedef enum {
     HANDSHAKE_IO,
@@ -24,5 +25,17 @@ typedef struct{
     char *ip;
     char *port;
 }t_memory_args;
+
+typedef struct {
+    char* io_name;
+    int io_socket;
+    t_queue *blocked_process;
+    bool free;
+} t_io_devices;
+
+typedef struct {
+    int pid;
+    int time;
+} t_io_blocked;
 
 #endif // STRUCTS_KERNEL_H

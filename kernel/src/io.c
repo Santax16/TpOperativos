@@ -7,6 +7,8 @@ pthread_mutex_t mutex_io;
 
 t_list *devices_list;
 
+int io_socket;
+
 void start_lists(){
 
    devices_list = list_create();
@@ -39,40 +41,40 @@ void *init_listen_io(void* arg){
 
     while(1){
 
-        int socket_io = accept(server_socket, NULL, NULL);
+         io_socket = accept(server_socket, NULL, NULL);
         
-        if(socket_io < 0){
+        if(io_socket < 0){
             log_error(loggerKernel, "Error al aceptar conexión IO");
             continue;
         }
 
         ID handshake;
-        recv(socket_io, &handshake, sizeof(ID), MSG_WAITALL);
+        recv(io_socket, &handshake, sizeof(ID), MSG_WAITALL);
         
         if(handshake != HANDSHAKE_IO){
             log_error(loggerKernel, "Handshake incorrecto: %d", handshake);
-            close(socket_io);
+            close(io_socket);
             continue;
         }
 
         int length;
-        recv(socket_io, &length, sizeof(int), MSG_WAITALL);
+        recv(io_socket, &length, sizeof(int), MSG_WAITALL);
 
         char *io_name = malloc(length);
-        recv(socket_io, io_name, length, MSG_WAITALL);
+        recv(io_socket, io_name, length, MSG_WAITALL);
 
         log_info(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
-        manage_io_connection(socket_io, io_name);
+        manage_io_connection(io_socket, io_name);
     }
 
     return NULL;
 }
 
-void manage_io_connection(int socket_io, char *io_name){
+void manage_io_connection(int io_socket, char *io_name){
     
     t_io_devices* io_device = malloc(sizeof(t_io_devices));
     io_device->io_name = io_name;
-    io_device->socket_io = socket_io;
+    io_device->io_socket = io_socket;
     io_device->blocked_process = queue_create();
     io_device->free = true;
 

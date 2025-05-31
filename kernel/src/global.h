@@ -27,6 +27,7 @@ extern pthread_t memory_thread;
 extern int dispatch_socket;
 extern int interrupt_socket;
 extern int memory_socket;
+extern int io_socket;
 
 //Configs de Kernel
 extern char *ip_memoria;
@@ -52,6 +53,8 @@ extern pthread_mutex_t mutex_ready_queue;
 extern pthread_mutex_t mutex_exec_queue;
 extern pthread_mutex_t mutex_pcb_exec;
 extern pthread_mutex_t mutex_exit_queue;
+extern pthread_mutex_t mutex_io;
+extern pthread_mutex_t io_blocked_mutex;
 
 //Listas y Colas de Kernel
 extern t_list *new_queue;

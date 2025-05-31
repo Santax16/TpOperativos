@@ -2,14 +2,16 @@
 #include "global.h"
 #include <utils/semaforos.h>
 
-int global_pid = 1;
-t_PCB *pcb_global = NULL;
-
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 //----------------INICIO DE SEMAFOROS, VARIABLES, COLAS Y LISTAS------------------
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
+
+int global_pid = 1;
+t_PCB *pcb_global = NULL;
+
+t_list * io_devices; 
 
 //Semaforos 
 sem_t large_term_semaphore;
@@ -23,6 +25,7 @@ pthread_mutex_t mutex_exit_queue;
 pthread_mutex_t mutex_susp_ready_queue;
 pthread_mutex_t mutex_susp_block_queue;
 pthread_mutex_t mutex_block_queue;
+pthread_mutex_t io_blocked_mutex;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -37,6 +40,7 @@ char *tiempo_suspension;
 char *log_level;
 
 t_list *new_queue;
+t_list *blocked_io_devices;
 t_queue *ready_queue;
 t_queue *exec_queue;
 t_queue *block_queue;
@@ -83,6 +87,8 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_susp_ready_queue,NULL);
    pthread_mutex_init(&mutex_susp_block_queue,NULL);
    pthread_mutex_init(&mutex_block_queue, NULL);
+   pthread_mutex_init(&mutex_io,NULL);
+   pthread_mutex_init(&io_blocked_mutex,NULL);
 }
 
 //Destruimos los semaforos
@@ -399,7 +405,7 @@ void* stp_ready_exec_SRT(){
 //-------------------------------------------------------------------------------
 
 void *syscall_handler(int socket){
-    
+    t_PCB *pcb;
     while (1) {
         
         t_package *package = receive_package(dispatch_socket);
@@ -413,7 +419,7 @@ void *syscall_handler(int socket){
         switch (package->op_code) {
             case SYSCALL_IO:
                 t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
-                manage_syscall_io(bufferIO);
+                manage_syscall_io(bufferIO,pcb);
                 break;
             case SYSCALL_INIT_PROC:
                 t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *bufferINITPROC = deserialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(package->buffer);
@@ -554,9 +560,53 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
 }
 
 //SYSCALL_IO
-void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
+void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb){
 
-    //ACA DEBERIA ESTAR LA LOGICA DE COMO SE MANEJAN LAS IOS
+    t_io_devices * searched_io = NULL;
+
+    for (int i = 0; i < list_size(devices_list); i++){
+
+       t_io_devices *device = list_get(devices_list,i);
+       
+       if(strcmp(device->io_name, buffer->io_name) == 0){  //Fran, fijate despues lo del casteo que no entiendo muy bien como hacerlo
+        searched_io = device;
+        return;
+       }
+    }
+
+    if (searched_io == NULL) {
+
+     log_error (loggerKernel, "No se pudo encontrar el dispositivo %d", buffer->io_name); //En esta funcion, si no encuentra el dispositivo, hace EXIT del PCB
+     change_status(pcb, EXIT); //Fijate si esta bien, porque en esto sos crack vos ajaja
+     pthread_mutex_lock(&mutex_exit_queue);
+     queue_push(exit_queue, pcb);
+     pthread_mutex_unlock(&mutex_exit_queue);
+     return;
+    }
+    else{
+     change_status(pcb, BLOCKED);
+     t_io_blocked * blocked_io = malloc(sizeof(t_io_blocked));
+     blocked_io->time = buffer->time_ms;
+     blocked_io->pid = pcb->PID;
+
+     pthread_mutex_lock(&io_blocked_mutex);
+     queue_push(searched_io->blocked_process, blocked_io);
+     pthread_mutex_unlock(&io_blocked_mutex);
+
+     if(searched_io->free == true && list_size (searched_io->blocked_process) > 0)
+     {
+        t_io_blocked * to_send = queue_pop(searched_io->blocked_process); 
+        searched_io->free = false;
+
+        send(io_socket, &to_send->time, sizeof(uint32_t), 0); //Esto habria que mandarlo como un paquete
+        send(io_socket, &to_send->pid, sizeof(uint32_t), 0);
+
+        free(to_send);
+
+     }
+
+     return;
+    }
 
     return NULL;
 }
