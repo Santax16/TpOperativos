@@ -23,24 +23,58 @@ void send_pic_pc_to_memory(int pid,int pc)
     // Enviar handshake 
     ID handshake = HANDSHAKE_CPU;
     send(socket_memoria, &handshake, sizeof(ID),0);
-    // Enviar PID y el PC
+    // Recibir Respuesta del handshake
+    ID response;
+    recv(socket_memoria, &response, sizeof(ID),0);
+    //Podriamos poner un if para verificar que la respuesta sea HANDSHAKE_CPU
+    // Crear buffer con PID y PC
     t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
     buffer->PID = pid;
-    buffer->PC = pc;
-    // Serializar y enviar 
+    buffer->PC = pc; // estos son los que recibimos del kernel en get_proccess_from_kernel
+
+    // Serializar el buffer
     int bytes;
     void * serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
-    send(socket_memoria,serialized_buffer,bytes,0);
-
-    // Liberamos
+    
+    // Crear y configurar el paquete
+    t_package * package = malloc(sizeof(t_package));
+    package->message_type = PACKAGE;
+    package->op_code = INIT_PROCESS;
+    package->buffer_size=bytes;
+    package->buffer = serialized_buffer;
+    // serializar y enviar el paquete
+    void * serialized_package = serialize_package(package);
+    send(socket_memoria,serialized_package,sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes,0);
+    // liberar memoria
     free(buffer);
-    free(serialized_buffer);
+    free(package);
+    free(serialized_package);
     close(socket_memoria);
+
 }
 
 void * get_process_from_kernel(int socket){
-
     t_package *package = receive_package_CPU(socket);
+    if(package->op_code == EXEC_PROC)
+    {
+        int offset = 0; // usamos el offset para leer el buffer y poder ir desplazandonos por este
+        int pid = 0;
+        int pc;
+        // leer pid y pc del buffer del kernel
+        memcpy(&pid, package->buffer + offset,sizeof(int));
+        offset += sizeof(int); 
+        memcpy(&pc, package->buffer + offset,sizeof(int));
+        log_info(loggerCPU,"Recibido el proceso - PID: %d, PC: %d", pid, pc);
+        // Llamar a funcion que conecta memoria(le envia pid y pc no la de paginacion)
+
+        send_pic_pc_to_memory(pid,pc);
+
+        
+        // liberar memoria 
+        free(package->buffer);
+        free(package);
+        return;
+    }
 
     t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
@@ -201,57 +235,36 @@ int write_memory(int address, int value) {
 char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
     int socket_memoria = create_connection(ip_memoria, puerto_memoria);
 
+    // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
     send(socket_memoria, &handshake, sizeof(ID), 0);
+    //
+     Serializar el buffer con Pid y pclose
+     int bytes;
+     void* serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
+     // crear paquete para pedir la instruccion
+     t_package * package = malloc(sizeof(t_package));
+     package->message_type = PACKAGE;
+     package->op_code = REQUEST_INSTRUCTION; // le decimos a memoria que queremos una instruccion
+     package->buffer_size = bytes;
+     package->buffer = serialized_buffer; // le enviamos el pid y pc
+     // serializar y enviar el paquete a memoria
+     void* serialized_package = serialize_package(package);
+     send(socket_memoria, serialized_package, sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes, 0);
 
-    // Recibir respuesta del handshake
-    ID response;
-    recv(socket_memoria, &response, sizeof(ID), 0);
-   
-    if (response != HANDSHAKE_CPU) {
-        log_error(loggerCPU, "Handshake inválido con Memoria");
-        close(socket_memoria);
-        return NULL;
-    }
- 
-    // Serializar el buffer
-    int bytes;
-    void* serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
+     // recibir la instruccion de memoria
+     t_package* responses = receive_package_CPU(socket_memoria);
+     char* instruction = NULL;
+     if (responses->op_code == EXEC_OK)
+     {
+        instruction = strdup(responses->buffer); // esta es la instruccion que pedimos
+     }
 
-    // 
-
-    // Creamos el paquete
-    t_package* package = malloc(sizeof(package));
-    package->message_type = PACKAGE;
-    package->op_code = REQUEST_INSTRUCTION;
-    package->buffer_size = bytes;
-    package->buffer = serialized_buffer;
-    // serializar el paquete completo
-    void* serialized_package = serialize_package(package);
-    // Enviamos el paquete 
-    send(socket_memoria, serialized_package, sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+ bytes, 0);
-    // Recibir la respuesta
-    t_package* responses = receive_package_CPU(socket_memoria);
-    if (responses == NULL) {
-        log_error(loggerCPU, "Error al recibir respuesta de memoria");
-        free(serialized_buffer);
-        free(package);
-        free(serialized_package);
-        return NULL;
-    }
-    // Procesar la respuesta
-    char* instruction = NULL;
-    if (responses->op_code == EXEC_OK){
-        instruction = strdup(responses->buffer);
-    } 
-    // Liberar memoria
-    free(serialized_buffer);
-    free(package);
-    free(serialized_package);
-    free(responses->buffer);
-    free(responses);
-    close(socket_memoria);
-
-    return instruction;
-
+     free(package->buffer);
+     free(package);
+     free(serialized_package);
+     free(responses->buffer);
+     free(responses);
+     close(socket_memoria);
+     return instruction;
 }
