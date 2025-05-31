@@ -259,13 +259,15 @@ void* ltp_new_ready_FIFO(){
 
     while(1) {
 
+        pthread_mutex_lock(&mutex_new_queue);
         if(list_size(new_queue) == 0){
+            pthread_mutex_unlock(&mutex_new_queue);
             sleep(1);
             continue;
             log_info(loggerKernel, "No hay procesos en la cola de NEW");
             return NULL;
         }
-        pthread_mutex_lock(&mutex_new_queue);
+        
         t_PCB *pcb = list_remove(new_queue, 0);
         pthread_mutex_unlock(&mutex_new_queue);
 
@@ -283,6 +285,22 @@ void* ltp_new_ready_FIFO(){
 
 void* ltp_new_ready_PMCP(){
 
+    while(1){
+        
+        pthread_mutex_lock(&mutex_new_queue);
+        if(list_size(new_queue) == 0){
+            pthread_mutex_unlock(&mutex_new_queue);
+            sleep(1);
+            continue;
+            log_info(loggerKernel, "No hay procesos en la cola de NEW");
+            return NULL;
+        }
+        
+        //Ordena la cola de NEW por tamaño ¿Ascendente o descendente?
+        list_sort(new_queue, compare_process_size);
+
+        //FALTA CONTINUAR CON LA LOGICA DE PMCP
+    }
     return NULL;
 }
 
