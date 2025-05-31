@@ -27,11 +27,9 @@ typedef struct {
     int size;
     t_status_process status;
     t_list *instructions;	
-  
     int ME[ESTADO_CANTIDAD];
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;
-
     int burst_estimate;
     int previous_actual_burst;
 }t_PCB;

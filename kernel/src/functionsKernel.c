@@ -199,16 +199,10 @@ char *name_status(t_status_process status){
 }
 
 //Funcion para comparar por tamaño los proceso de la cola de NEW
-int compare_process_size(void *p1, void *p2){
+bool compare_process_size(void *p1, void *p2){
     t_PCB *pcb1 = (t_PCB *)p1;
     t_PCB *pcb2 = (t_PCB *)p2;
    
-   if(pcb1->size < pcb2->size)
-        return -1;
-   
-   else if(pcb1->size > pcb2->size)
-        return 1;
+   return pcb1->size <= pcb2->size;
     
-   else
-        return 0;
 }
