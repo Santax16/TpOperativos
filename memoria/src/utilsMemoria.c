@@ -2,13 +2,21 @@
 #include <utils/globalUtils.h>
 
 sem_t sem_memory_ready;
-t_memory memory;
+t_memory *memory;
 
 ID handshake;
 
 void start_semaphores_memory(){
 
    sem_init(&sem_memory_ready,0,0);
+   return NULL;
+}
+
+void init_memory_list(){
+    memory = malloc(sizeof(t_memory));
+    memory->process = list_create();    
+    memory->cant_process = 0;         
+    memory->space_memory = NULL;     
 }
 
 int start_memoria_as_server(char *port)
@@ -98,7 +106,7 @@ void handle_package_cpu(void * socket){
             int pid = data->PID;
             int pc = data->PC;
             
-            char* instruction = get_instrucion(pid, pc);
+            char* instruction = get_instruction(pid, pc);
 
             if(instruction == NULL){
                 log_error(loggerMemoria, "Error al obtener la instrucción para PID: %d, PC: %d", pid, pc);
@@ -117,6 +125,26 @@ void handle_package_cpu(void * socket){
     }
 }
 
+// t_process* process_id_search(int pid){
+//     for (int i=0; i < memory->cant_process; i++){
+//         if(memory->process[i]->pid == pid){
+//             return &memory->process[i];
+//         }
+//     }
+//     return NULL; 
+// }
+
+t_process* process_id_search(int pid) {
+    for (int i = 0; i < memory->cant_process; i++) {
+        t_process* process = list_get(memory->process, i);
+        if (process->pid == pid) {
+            return process;
+        }
+    }
+    return NULL;
+}
+
+
 char* get_instruction(int pid, int pc){
     t_process* process = process_id_search(pid);
     if(pc < 0 || process == NULL || pc >= process->cant_instrucion){
@@ -124,28 +152,3 @@ char* get_instruction(int pid, int pc){
     }
     return process->instrucion[pc]; 
 }
-
-t_process* process_id_search(int pid){
-    for (int i=0; i < memory.cant_process; i++){
-        if(memory.process[i].pid == pid){
-            return &memory.process[i];
-        }
-    }
-    return NULL; 
-}
-
-//     t_package* package = create_package(PACKAGE, INIT_PROCESS);
-    
-//     t_buffer_PID_SIZE_to_MEMORY * buffer = malloc(sizeof(t_buffer_PID_SIZE_to_MEMORY));
-//     buffer->PID = pid;
-//     buffer->size = size;
-//     buffer->path_file = strdup(path_file);
-
-//     int size_buffer;
-//     package->buffer = serialize_buffer_PID_SIZE_to_MEMORY(buffer, &size_buffer);
-//     package->buffer_size = size_buffer;
-
-//     free(buffer);
-//     return package;
-
-

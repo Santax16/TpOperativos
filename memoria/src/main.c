@@ -4,7 +4,6 @@
 #include <unistd.h>
 #include <netinet/in.h>
 #include "utilsMemoria.h"
-#include "kernel.h"
 
 t_log* loggerMemoria;
 t_config* configMemoria;
@@ -20,7 +19,6 @@ char* retardo_swap;
 char* log_level;
 char* dump_path;
 char* path_instrucciones;
-
 
 void read_configs_memory (t_config * config){
 
@@ -42,6 +40,8 @@ int main(){
 
     loggerMemoria = log_create("memoria.log", "memoria", 1, LOG_LEVEL_INFO); 
     configMemoria = config_create("memoria.config");
+
+    init_memory_list();
     read_configs_memory(configMemoria);
     start_memoria_as_server(puerto_escucha);
     config_destroy(configMemoria);

@@ -1,6 +1,7 @@
 #include "utilsServer.h"
 #include "globalUtils.h"
 
+t_log * loggerUtils;
 // int receive_operation(int client_socket)
 // {
 // 	int code_op;

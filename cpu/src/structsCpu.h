@@ -1,7 +1,5 @@
-#include <stdlib.h>
 #include <stdio.h>
-
-ip_kernel, puerto_kernel_dispatch, identifier
+#include <stdlib.h>
 
 typedef struct{
  

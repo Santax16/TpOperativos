@@ -16,6 +16,28 @@ void read_configs_cpu (t_config * config){
 
 }
 
+void send_pic_pc_to_memory(int pid,int pc)
+{
+    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
+
+    // Enviar handshake 
+    ID handshake = HANDSHAKE_CPU;
+    send(socket_memoria, &handshake, sizeof(ID),0);
+    // Enviar PID y el PC
+    t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
+    buffer->PID = pid;
+    buffer->PC = pc;
+    // Serializar y enviar 
+    int bytes;
+    void * serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
+    send(socket_memoria,serialized_buffer,bytes,0);
+
+    // Liberamos
+    free(buffer);
+    free(serialized_buffer);
+    close(socket_memoria);
+}
+
 void * get_process_from_kernel(int socket){
 
     t_package *package = receive_package_CPU(socket);
@@ -29,6 +51,8 @@ void * get_process_from_kernel(int socket){
     free(data);
     close(socket);
 }
+
+
 
 int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
     

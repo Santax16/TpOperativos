@@ -107,14 +107,21 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void connect_kernel_memory(char *ip, char *port){
+void connect_kernel_memory(void *args){
     
-    memory_socket = create_connection(ip , port);
+    t_memory_args* memory_args = (t_memory_args*)args;
+    
+    char* ip = memory_args->ip;
+    char* port = memory_args->port;
+    
+    memory_socket = create_connection(ip ,port);
 
     if (memory_socket == -1){
        log_error(loggerKernel,"No se pudo conectar a Memoria\n");
        return;
     }
+
+    log_info(loggerKernel, "Se envio el handshake a memoria");
 }
 
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){

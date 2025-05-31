@@ -1,7 +1,6 @@
 #include "utilsClient.h"
 #include "globalUtils.h"
 
-t_log * loggerUtils;
 
 t_config *iniciar_config(char *path)
 {

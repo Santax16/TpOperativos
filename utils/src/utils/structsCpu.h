@@ -1,16 +1,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef enum {
-    VERIFY_INTERRUPT,
-    INTERRUPT_RECEIVED,
-    INTERRUPT_RESPONSE,
-    READ_MEMORY,
-    WRITE_MEMORY,
-    START_PROCESS,
-    DUMP_MEMORY,
-    EXIT_PROCESS
-} t_cache_op_code;
+// typedef enum {
+//     VERIFY_INTERRUPT,
+//     INTERRUPT_RECEIVED,
+//     INTERRUPT_RESPONSE,
+//     READ_MEMORY,
+//     WRITE_MEMORY,
+//     START_PROCESS,
+//     DUMP_MEMORY,
+//     EXIT_PROCESS
+// } t_cache_op_code;
 
 typedef struct{
     int pcb;
@@ -113,3 +113,19 @@ typedef struct {
     int quantum;
     t_instruction* current_instruction;
 } cpu_context_t;
+/*
+ip_kernel, puerto_kernel_dispatch, identifier
+
+typedef struct{
+ 
+ char *ip;
+ char *port;
+ char *identifier;
+}t_cpu_args;
+
+typedef struct{
+
+  char *ip;
+  char *port;
+}t_memory_args;
+*/

@@ -359,7 +359,7 @@ void *stp_ready_exec_FIFO(){
             return NULL;
         }
 
-        pthread_mutex_unlock(&mutex_ready_queue);
+        pthread_mutex_lock(&mutex_ready_queue);
         t_PCB *pcb = queue_pop(ready_queue);
         pthread_mutex_unlock(&mutex_ready_queue);
 
