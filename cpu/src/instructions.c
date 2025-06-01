@@ -80,9 +80,6 @@ void free_instruction(t_instruction* instruction) {
         free(instruction->parameters[i]);
     }
     
-    
     free(instruction->parameters);
-    
-   
     free(instruction);
 } 

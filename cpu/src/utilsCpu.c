@@ -1,5 +1,8 @@
 #include "globalCpu.h"
 
+int socket_dispatch;
+int socket_interrupt;
+
 void read_configs_cpu (t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -55,12 +58,12 @@ void send_pic_pc_to_memory(int pid,int pc)
 
 void * get_process_from_kernel(int socket){
     t_package *package = receive_package_CPU(socket);
+    
     if(package->op_code == EXEC_PROC)
     {
-        int offset = 0; // usamos el offset para leer el buffer y poder ir desplazandonos por este
+        int offset = 0;
         int pid = 0;
         int pc;
-        // leer pid y pc del buffer del kernel
         memcpy(&pid, package->buffer + offset,sizeof(int));
         offset += sizeof(int); 
         memcpy(&pc, package->buffer + offset,sizeof(int));
@@ -68,7 +71,6 @@ void * get_process_from_kernel(int socket){
         // Llamar a funcion que conecta memoria(le envia pid y pc no la de paginacion)
 
         send_pic_pc_to_memory(pid,pc);
-
         
         // liberar memoria 
         free(package->buffer);
@@ -88,9 +90,9 @@ void * get_process_from_kernel(int socket){
 
 
 
-int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
+void* connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
     
-    int socket_dispatch = create_connection(ip_kernel, dispatch_port);
+    socket_dispatch = create_connection(ip_kernel, dispatch_port);
     
     if (socket_dispatch == -1) {
         log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
@@ -108,13 +110,14 @@ int connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identif
     
     log_info(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
     
-    return socket_dispatch;
+    return NULL;
 }
 
 
 
-int  connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
-    int socket_interrupt = create_connection(ip_kernel, interrupt_port);
+void* connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
+    
+    socket_interrupt = create_connection(ip_kernel, interrupt_port);
     
     if (socket_interrupt == -1) {
         log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
@@ -132,7 +135,7 @@ int  connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* iden
     
     log_info(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
 
-    return socket_interrupt;
+    return NULL;
 }
 
 void connect_cpu_memory(char *ip, char *port){
@@ -175,7 +178,7 @@ t_package *receive_package_CPU(int socket)
 }
 
 int read_memory(int address, int* value) {
-    // Traducir dirección virtual a física
+    // Traducir dirección logica a física
     t_physical_address *physical_address;
     physical_address = translate_address(tlb, address, current_pid, loggerCPU); // translate address no esta definida
     
@@ -207,7 +210,7 @@ int read_memory(int address, int* value) {
 }
 
 int write_memory(int address, int value) {
-    // Traducir dirección virtual a física
+    // Traducir dirección logica a física
     t_physical_address *physical_address = translate_address(tlb, address, current_pid, loggerCPU);
     
     // Calcular dirección física final usando page_size
@@ -238,8 +241,7 @@ char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
     send(socket_memoria, &handshake, sizeof(ID), 0);
-    //
-     Serializar el buffer con Pid y pclose
+    //Serializar el buffer con Pid y pclose
      int bytes;
      void* serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
      // crear paquete para pedir la instruccion

@@ -298,7 +298,7 @@ void* ltp_new_ready_FIFO(){
         pthread_mutex_lock(&mutex_new_queue);
         if(list_size(new_queue) == 0){
             pthread_mutex_unlock(&mutex_new_queue);
-            sleep(1);
+            sleep(1); //Reemplazar por semaforos
             continue;
             log_info(loggerKernel, "No hay procesos en la cola de NEW");
             return NULL;
@@ -326,7 +326,7 @@ void* ltp_new_ready_PMCP(){
         pthread_mutex_lock(&mutex_new_queue);
         if(list_size(new_queue) == 0){
             pthread_mutex_unlock(&mutex_new_queue);
-            sleep(1);
+            sleep(1); //Reemplazar por semaforos
             continue;
             log_info(loggerKernel, "No hay procesos en la cola de NEW");
             return NULL;
@@ -359,7 +359,7 @@ void *stp_ready_exec_FIFO(){
 
     while(1) {
         if(queue_is_empty(ready_queue)){
-            sleep(1);
+            sleep(1); //Reemplazar por semaforos
             continue;
             log_info(loggerKernel, "No hay procesos en la cola de READY");
             return NULL;
@@ -530,11 +530,9 @@ void manage_syscall_exit(){
 
                 log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
             }
+    }
+    }
     
-    }
-    }
-  
-    //ACA DEBERIAMOS VOLVER A PLANIFICAR¿?
     return NULL;
 }
 
@@ -555,12 +553,12 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
 
-    long_term_planning(args);
+    //ACA HABRIA QUE USAR SEMAFOROS PARA AVISARLE A LONG TERM PLANNING 
     return NULL;
 }
 
 //SYSCALL_IO
-void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb){
+void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 
     t_io_devices * searched_io = NULL;
 
@@ -577,17 +575,18 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb){
     if (searched_io == NULL) {
 
      log_error (loggerKernel, "No se pudo encontrar el dispositivo %d", buffer->io_name); //En esta funcion, si no encuentra el dispositivo, hace EXIT del PCB
-     change_status(pcb, EXIT); //Fijate si esta bien, porque en esto sos crack vos ajaja
+     change_status(pcb_global, EXIT); //Fijate si esta bien, porque en esto sos crack vos ajaja
      pthread_mutex_lock(&mutex_exit_queue);
-     queue_push(exit_queue, pcb);
+     queue_push(exit_queue, pcb_global);
      pthread_mutex_unlock(&mutex_exit_queue);
+     //funcion para matar el proceso
      return;
     }
     else{
-     change_status(pcb, BLOCKED);
+     change_status(pcb_global, BLOCKED);
      t_io_blocked * blocked_io = malloc(sizeof(t_io_blocked));
      blocked_io->time = buffer->time_ms;
-     blocked_io->pid = pcb->PID;
+     blocked_io->pid = pcb_global->PID;
 
      pthread_mutex_lock(&io_blocked_mutex);
      queue_push(searched_io->blocked_process, blocked_io);

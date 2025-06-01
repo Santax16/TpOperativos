@@ -36,7 +36,6 @@ int page_levels;
 //Logger
 t_log* loggerCPU;
 
-
 int main(int argc, char *argv[]) {
     if (argc != 2) {
         fprintf(stderr, "Uso: %s [identificador]\n", argv[0]);
@@ -75,12 +74,10 @@ int main(int argc, char *argv[]) {
     pthread_create(&dispatch_thread, NULL, connect_dispatch_kernel, dispatch_args);
     pthread_detach(dispatch_thread);
 
-    get_process_from_kernel(dispatch_socket); // obtenemos el proceso de kernel
+    get_process_from_kernel(socket_dispatch); // obtenemos el proceso de kernel
 
     cpu_context_t* context = init_cpu_context(pid, instructions, loggerCPU); // inicialiamos el contexto de la cpu (hay que arreglar errores todavia)
     run_cpu_cycle(context);// corremos el ciclo de instrucciones
-    
-    
     
     // Liberar recursos
     log_destroy(loggerCPU);

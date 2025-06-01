@@ -200,8 +200,13 @@ bool execute_instruction(cpu_context_t* context) {
     if (success) {
         if (strcmp(instruction_name, "GOTO") != 0) {
             context->pc++; // Incrementamos el PC solo si no es GOTO
+            
         }
+        // enviar el pid y el pc actualizado a memoria
+     send_pic_pc_to_memory(context->pid, context->pc)
     }
+
+   
 
     free_instruction(context->current_instruction);
     context->state = FETCH; // cambiamos el estado a FETCH
