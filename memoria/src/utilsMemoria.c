@@ -53,6 +53,7 @@ int start_memoria_as_server(char *port)
             printf("Se conectó CPU\n");
             // Creo hilos para recibir paquetes de CPU
             handshake = HANDSHAKE_CPU;
+            send(client_socket, &handshake, sizeof(ID), 0);
             pthread_t threadsCPU;
             pthread_create(&threadsCPU, NULL, handle_package_cpu, client_socket);
             pthread_detach(threadsCPU);

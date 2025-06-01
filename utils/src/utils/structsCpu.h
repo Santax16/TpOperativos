@@ -113,19 +113,15 @@ typedef struct {
     int quantum;
     t_instruction* current_instruction;
 } cpu_context_t;
-/*
-ip_kernel, puerto_kernel_dispatch, identifier
 
 typedef struct{
  
  char *ip;
  char *port;
  char *identifier;
-}t_cpu_args;
+}t_cpu_kernel_args;
 
 typedef struct{
-
   char *ip;
   char *port;
-}t_memory_args;
-*/
+}t_cpu_memory_args;

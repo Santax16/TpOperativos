@@ -6,9 +6,10 @@
 
 // Funciones de conexión
 void read_configs_cpu(t_config * config);
-void connect_cpu_memory(char *ip, char *port);
-void* connect_dispatch_kernel(char *ip_kernel, char *dispatch_port, char* identifier);
-void* connect_interrupt_kernel(char *ip_kernel, char *interrupt_port, char* identifier);
+void connect_cpu_memory(void *args);
+void get_definitions_of_memory();
+void* connect_dispatch_kernel(void* args);
+void* connect_interrupt_kernel(void* args);
 t_package *receive_package_CPU(int socket);
 void * get_process_from_kernel(int socket);
 void send_pic_pc_to_memory(int pid, int pc);

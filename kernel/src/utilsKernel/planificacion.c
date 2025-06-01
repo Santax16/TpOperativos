@@ -419,7 +419,7 @@ void *syscall_handler(int socket){
         switch (package->op_code) {
             case SYSCALL_IO:
                 t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
-                manage_syscall_io(bufferIO,pcb);
+                manage_syscall_io(bufferIO);
                 break;
             case SYSCALL_INIT_PROC:
                 t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *bufferINITPROC = deserialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(package->buffer);

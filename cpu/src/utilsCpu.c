@@ -1,8 +1,5 @@
 #include "globalCpu.h"
 
-int socket_dispatch;
-int socket_interrupt;
-
 void read_configs_cpu (t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -19,44 +16,62 @@ void read_configs_cpu (t_config * config){
 
 }
 
+void connect_cpu_memory(void *args){
+    
+    t_cpu_memory_args* cpu_args = (t_cpu_memory_args*)args;
+    
+    char* ip = cpu_args->ip;
+    char* port = cpu_args->port;
+    
+    memory_socket = create_connection(ip ,port);
+
+    if (memory_socket == -1){
+       log_error(loggerCPU,"No se pudo conectar a Memoria\n");
+       return;
+    }
+
+    log_info(loggerCPU, "Se envio el handshake a memoria");
+}
+
 void send_pic_pc_to_memory(int pid,int pc)
 {
-    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
 
-    // Enviar handshake 
     ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID),0);
-    // Recibir Respuesta del handshake
     ID response;
-    recv(socket_memoria, &response, sizeof(ID),0);
-    //Podriamos poner un if para verificar que la respuesta sea HANDSHAKE_CPU
-    // Crear buffer con PID y PC
+    send(memory_socket, &handshake, sizeof(ID),0);
+    recv(memory_socket, &response, sizeof(ID),0);
+
+    if (response == HANDSHAKE_CPU){
+   
     t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
     buffer->PID = pid;
-    buffer->PC = pc; // estos son los que recibimos del kernel en get_proccess_from_kernel
+    buffer->PC = pc; 
 
-    // Serializar el buffer
     int bytes;
     void * serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
     
-    // Crear y configurar el paquete
     t_package * package = malloc(sizeof(t_package));
     package->message_type = PACKAGE;
     package->op_code = INIT_PROCESS;
     package->buffer_size=bytes;
     package->buffer = serialized_buffer;
-    // serializar y enviar el paquete
-    void * serialized_package = serialize_package(package);
-    send(socket_memoria,serialized_package,sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes,0);
-    // liberar memoria
+
+    send_package(package, memory_socket);
+    // void * serialized_package = serialize_package(package);
+    // send(memory_socket,serialized_package,sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes,0);
+    
     free(buffer);
     free(package);
-    free(serialized_package);
-    close(socket_memoria);
+    }
+    
+    else
+        log_error(loggerCPU, "No se pudo identificar el handshake con Memoria");
 
+    return NULL;
 }
 
 void * get_process_from_kernel(int socket){
+    
     t_package *package = receive_package_CPU(socket);
     
     if(package->op_code == EXEC_PROC)
@@ -69,9 +84,7 @@ void * get_process_from_kernel(int socket){
         memcpy(&pc, package->buffer + offset,sizeof(int));
         log_info(loggerCPU,"Recibido el proceso - PID: %d, PC: %d", pid, pc);
         // Llamar a funcion que conecta memoria(le envia pid y pc no la de paginacion)
-
         send_pic_pc_to_memory(pid,pc);
-        
         // liberar memoria 
         free(package->buffer);
         free(package);
@@ -88,11 +101,14 @@ void * get_process_from_kernel(int socket){
     close(socket);
 }
 
-
-
-void* connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* identifier){
+void* connect_dispatch_kernel(void *args){
     
-    socket_dispatch = create_connection(ip_kernel, dispatch_port);
+    t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
+    char* ip = cpu_args->ip;
+    char* port = cpu_args->port;
+    char *identifier = cpu_args->identifier;
+
+    socket_dispatch = create_connection(ip,port);
     
     if (socket_dispatch == -1) {
         log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
@@ -113,11 +129,14 @@ void* connect_dispatch_kernel(char * ip_kernel, char *dispatch_port, char* ident
     return NULL;
 }
 
-
-
-void* connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* identifier){
+void* connect_interrupt_kernel(void *args){
     
-    socket_interrupt = create_connection(ip_kernel, interrupt_port);
+    t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
+    char* ip = cpu_args->ip;
+    char* port = cpu_args->port;
+    char *identifier = cpu_args->identifier;
+
+    socket_interrupt = create_connection(ip, port);
     
     if (socket_interrupt == -1) {
         log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
@@ -138,26 +157,20 @@ void* connect_interrupt_kernel(char * ip_kernel, char *interrupt_port, char* ide
     return NULL;
 }
 
-void connect_cpu_memory(char *ip, char *port){
-    int socket_memoria = create_connection(ip , port);
-
-    if (socket_memoria == -1) {
-        log_error(loggerCPU, "No se pudo conectar a Memoria");
-        return;
-    }
+void get_definitions_of_memory(){
 
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
+    send(memory_socket, &handshake, sizeof(ID), 0);
 
     // Recibir configuración de paginación
-    recv(socket_memoria, &page_size, sizeof(int), 0);
-    recv(socket_memoria, &entries_per_table, sizeof(int), 0);
-    recv(socket_memoria, &page_levels, sizeof(int), 0);
+    recv(memory_socket, &page_size, sizeof(int), 0);
+    recv(memory_socket, &entries_per_table, sizeof(int), 0);
+    recv(memory_socket, &page_levels, sizeof(int), 0);
 
     log_info(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
 
-    close(socket_memoria);
+    return NULL;
 }
 
 t_package *receive_package_CPU(int socket)
@@ -257,7 +270,7 @@ char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
      // recibir la instruccion de memoria
      t_package* responses = receive_package_CPU(socket_memoria);
      char* instruction = NULL;
-     if (responses->op_code == EXEC_OK)
+     if (responses->op_code == RESPONSE_INSTRUCTION)
      {
         instruction = strdup(responses->buffer); // esta es la instruccion que pedimos
      }

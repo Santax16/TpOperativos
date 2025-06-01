@@ -39,9 +39,9 @@ void *handle_package_memory (void * socket){
         log_error(loggerUtils, "Error al recibir el paquete. Saliendo del hilo.");
         log_destroy(loggerUtils);
         close(socket);
-        break;
+        return NULL;
       }
-    switch(package->op_code){
+      switch(package->op_code){
       case INIT_PROCESS:    
         t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
@@ -51,13 +51,11 @@ void *handle_package_memory (void * socket){
         read_init_package_kernel(data,socket);
         read_instruction(path_file, pidKernel);
         
-
         free(package->buffer);
         free(package);
         free(data);
         close(socket);
         log_destroy(loggerUtils);
-        return 0;
         break;
       case FINALIZE_PROCESS:
         break;
@@ -65,6 +63,7 @@ void *handle_package_memory (void * socket){
       case DUMP_MEMORY:
         break;
     }
+    return NULL;
 }
 }
 
@@ -111,6 +110,6 @@ void read_instruction(char* path, int pid){
     memory->cant_process++;
 
     log_info(loggerMemoria, "Proceso creado con PID: %d, Cantidad instrucciones: %d\n", process->pid, process->cant_instrucion);
-    printf("pid:%d\n", process->pid);
-    printf("cant_instrucion:%d\n", process->cant_instrucion);
+    // printf("pid:%d\n", process->pid);
+    // printf("cant_instrucion:%d\n", process->cant_instrucion);
 }

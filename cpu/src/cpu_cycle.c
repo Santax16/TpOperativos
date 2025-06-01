@@ -62,6 +62,9 @@ bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupcio
 }
 
 bool execute_instruction(cpu_context_t* context) {
+
+    int value;
+
     if (context->interrupted) {
         context->state = INTERRUPTED;
         return false;
@@ -77,7 +80,7 @@ bool execute_instruction(cpu_context_t* context) {
     }
     else if (strcmp(instruction_name, "WRITE") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
-            int value = atoi(context->current_instruction->parameters[1]);
+            value = atoi(context->current_instruction->parameters[1]);
             log_info(context->logger, "Escribiendo el valor %d en la dirección %d", value, address);
             
             if (write_memory(address, value) == -1) {
@@ -203,7 +206,7 @@ bool execute_instruction(cpu_context_t* context) {
             
         }
         // enviar el pid y el pc actualizado a memoria
-     send_pic_pc_to_memory(context->pid, context->pc)
+     send_pic_pc_to_memory(context->pid, context->pc);
     }
 
    
