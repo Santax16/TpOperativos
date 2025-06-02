@@ -27,6 +27,7 @@ typedef struct {
     int size;
     t_status_process status;
     t_list *instructions;	
+    char *pseudocode_file;
     int ME[ESTADO_CANTIDAD];
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;

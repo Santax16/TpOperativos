@@ -12,8 +12,8 @@
 
 t_PCB *createPCB (int pid);
 t_list* read_instructions(char* file);
-void *create_process(int process_size, int num_pid);
-void* create_init_process(int process_size, int num_pid);
+void *create_process(int process_size, int num_pid, char *pseudocode_file);
+void* create_init_process(int process_size, int num_pid, char *pseudocode_file);
 void start_queues();
 void destroy_queues();
 void start_semaphores();
