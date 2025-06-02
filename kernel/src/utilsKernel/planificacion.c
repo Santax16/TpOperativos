@@ -29,6 +29,8 @@ pthread_mutex_t io_blocked_mutex;
 
 sem_t sem_new_queue;
 sem_t sem_ready_queue;
+// sem_t sem_exec_queue;
+
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -95,6 +97,7 @@ void start_semaphores(){
 
    sem_init(&sem_new_queue, 0, 0);
    sem_init(&sem_ready_queue, 0, 0);
+//    sem_init(&sem_exec_queue, 0 ,0);
 }
 
 //Destruimos los semaforos
@@ -152,7 +155,6 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
     pthread_mutex_unlock(&mutex_new_queue);
     sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
     global_pid++;
-    return newPCB;
 }
 
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
@@ -171,7 +173,6 @@ void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     pthread_mutex_unlock(&mutex_new_queue);
     sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
     global_pid++;
-    return newPCB;
 }
 
 //--------------------------------------------------------------------------------
@@ -219,28 +220,7 @@ void* long_term_planning(void *arg) {
             
         t_long_term_args *args = (t_long_term_args *) arg;
 
-        t_PCB *pcb = create_init_process(args->size, global_pid, args->pseudocode_file);
-
-        // t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-
-        // handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
-
-        // char response[5];
-        // recv(memory_socket, &response, sizeof(response), 0);
-        
-        // if (strcmp(response, "OK") == 0) {
-
-        //     log_info(loggerKernel, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
-
-        //     if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
-        //         ltp_new_ready_FIFO();
-
-        //     else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-        //         ltp_new_ready_PMCP();
-
-        // } else {
-        //     log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
-        // }
+        create_init_process(args->size, global_pid, args->pseudocode_file);;
 
         if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
                 ltp_new_ready_FIFO();
@@ -251,11 +231,9 @@ void* long_term_planning(void *arg) {
 
         free(args->pseudocode_file);
         free(args);
-        
     }
     
     while(1){
-        sem_wait(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
 
         pthread_mutex_lock(&mutex_new_queue);
         if(list_size(new_queue) == 0){
@@ -264,42 +242,14 @@ void* long_term_planning(void *arg) {
             continue;
         }
         pthread_mutex_unlock(&mutex_new_queue);
-    //     t_PCB *pcb = list_get(new_queue, 0);
-    //     pthread_mutex_unlock(&mutex_new_queue);
+ 
+        if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
+                    ltp_new_ready_FIFO();
 
-    //     t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-
-    //     handshakeResultProcess(ip_memoria, puerto_memoria, package ,memory_socket);
-
-    //     char response[5];
-    //     recv(memory_socket, &response, sizeof(response), 0);
-        
-    //     if (strcmp(response, "OK") == 0) {
-
-    //         log_info(loggerKernel, "Proceso %d enviado a memoria y encolado en NEW", pcb->PID);
-
-    //         if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
-    //             ltp_new_ready_FIFO();
-
-    //         else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-    //             ltp_new_ready_PMCP();
-
-    //     } else {
-    //         log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
-    //     }
-
-    //     free(pcb->pseudocode_file);
-    //     free(pcb);
-    // }
-
-    if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
-                ltp_new_ready_FIFO();
-
-    else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-                ltp_new_ready_PMCP();
-
-    return NULL;
+        else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+                    ltp_new_ready_PMCP();
     }
+    return NULL;
 }
 
 
@@ -329,16 +279,8 @@ void* ltp_new_ready_FIFO(){
 
     while(1) {
 
-        // sem_wait(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
-
-        // pthread_mutex_lock(&mutex_new_queue);
-        // if(list_size(new_queue) == 0){
-        //     pthread_mutex_unlock(&mutex_new_queue);
-        //     // sleep(1); //Reemplazar por semaforos
-        //     log_info(loggerKernel, "No hay procesos en la cola de NEW");
-        //     continue;
-        // }
-        
+        sem_wait(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+        pthread_mutex_lock(&mutex_new_queue);
         t_PCB *pcb = list_remove(new_queue, 0);
         pthread_mutex_unlock(&mutex_new_queue);
 
@@ -365,8 +307,9 @@ void* ltp_new_ready_FIFO(){
             pthread_mutex_lock(&mutex_new_queue);
             list_add(new_queue, pcb);
             pthread_mutex_unlock(&mutex_new_queue);
-            // sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+            sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
             log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+            continue;
         }
     }
     return NULL;
@@ -375,17 +318,10 @@ void* ltp_new_ready_FIFO(){
 void* ltp_new_ready_PMCP(){
 
     while(1){
-
-        // sem_wait(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
-
-        // pthread_mutex_lock(&mutex_new_queue);
-        // if(list_size(new_queue) == 0){
-        //     pthread_mutex_unlock(&mutex_new_queue);
-        //     // sleep(1); //Reemplazar por semaforos
-        //     log_info(loggerKernel, "No hay procesos en la cola de NEW");
-        //     continue;
-        // }
         
+        sem_wait(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+
+        pthread_mutex_lock(&mutex_new_queue);
         list_sort(new_queue, compare_process_size);
 
         t_PCB *pcb = list_remove(new_queue, 0);
@@ -414,8 +350,9 @@ void* ltp_new_ready_PMCP(){
             pthread_mutex_lock(&mutex_new_queue);
             list_add(new_queue, pcb);
             pthread_mutex_unlock(&mutex_new_queue);
-            // sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+            sem_post(&sem_new_queue); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
             log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+            continue;
         }
     }
     return NULL;
@@ -437,10 +374,10 @@ void *stp_ready_exec_FIFO(){
         pthread_mutex_lock(&mutex_ready_queue);
         if(queue_is_empty(ready_queue)){
             pthread_mutex_unlock(&mutex_ready_queue);
-            // sleep(1); //Reemplazar por semaforos
             log_info(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
+
         t_PCB *pcb = queue_pop(ready_queue);
         pthread_mutex_unlock(&mutex_ready_queue);
 
@@ -463,14 +400,73 @@ void *stp_ready_exec_FIFO(){
 
 
 
-void* stp_ready_exec_SJF(){
+void* stp_ready_exec_SJF(){ //FALTA TODA LA LOGICA DEL SJF
     
-    return NULL;
+    // while(1) {
+
+    //     sem_wait(&sem_ready_queue); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+
+    //     pthread_mutex_lock(&mutex_ready_queue);
+    //     if(queue_is_empty(ready_queue)){
+    //         pthread_mutex_unlock(&mutex_ready_queue);
+    //         log_info(loggerKernel, "No hay procesos en la cola de READY");
+    //         continue;
+    //     }
+
+    //     t_PCB *pcb = queue_pop(ready_queue);
+    //     pthread_mutex_unlock(&mutex_ready_queue);
+
+    //     change_status(pcb, EXEC);
+
+    //     pthread_mutex_lock(&mutex_exec_queue);
+    //     queue_push(exec_queue, pcb);
+    //     pthread_mutex_unlock(&mutex_exec_queue);
+
+    //     pthread_mutex_lock(&mutex_pcb_exec);
+    //     pcb_global = pcb;
+    //     pthread_mutex_unlock(&mutex_pcb_exec);
+
+
+    //     log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
+
+    //     send_CPU_process_dispatch(pcb);
+    // }
+    //     return NULL;
 } 
 
-void* stp_ready_exec_SRT(){
+void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
     
-    return NULL;
+    // while(1) {
+
+    //     sem_wait(&sem_ready_queue); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+
+    //     pthread_mutex_lock(&mutex_ready_queue);
+    //     if(queue_is_empty(ready_queue)){
+    //         pthread_mutex_unlock(&mutex_ready_queue);
+    //         log_info(loggerKernel, "No hay procesos en la cola de READY");
+    //         continue;
+    //     }
+
+    //     t_PCB *pcb = queue_pop(ready_queue);
+    //     pthread_mutex_unlock(&mutex_ready_queue);
+
+    //     change_status(pcb, EXEC);
+
+    //     pthread_mutex_lock(&mutex_exec_queue);
+    //     queue_push(exec_queue, pcb);
+    //     pthread_mutex_unlock(&mutex_exec_queue);
+
+    //     pthread_mutex_lock(&mutex_pcb_exec);
+    //     pcb_global = pcb;
+    //     pthread_mutex_unlock(&mutex_pcb_exec);
+
+
+    //     log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
+
+    //     send_CPU_process_dispatch(pcb);
+    // }
+    
+    // return NULL;
 }
 
 //-------------------------------------------------------------------------------
@@ -480,7 +476,7 @@ void* stp_ready_exec_SRT(){
 //-------------------------------------------------------------------------------
 
 void *syscall_handler(int socket){
-    t_PCB *pcb;
+  
     while (1) {
         
         t_package *package = receive_package(dispatch_socket);
@@ -737,41 +733,43 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
         log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, vuelve a READY", pcb->PID);
     } 
 
-    // else {
+    else {
 
-    //     pthread_mutex_lock(&mutex_block_queue);
-    //     t_PCB *pcb = queue_pop(block_queue);
-    //     pthread_mutex_unlock(&mutex_block_queue);
+        pthread_mutex_lock(&mutex_block_queue);
+        t_PCB *pcb = queue_pop(block_queue);
+        pthread_mutex_unlock(&mutex_block_queue);
 
-    //     change_status(pcb, EXIT);
+        change_status(pcb, EXIT);
 
-    //     pthread_mutex_lock(&mutex_exit_queue);
-    //     queue_push(exit_queue, pcb);
-    //     pthread_mutex_unlock(&mutex_exit_queue);
+        pthread_mutex_lock(&mutex_exit_queue);
+        queue_push(exit_queue, pcb);
+        pthread_mutex_unlock(&mutex_exit_queue);
 
-    //     log_error(loggerKernel, "## (%d) DUMP_MEMORY falló, proceso a EXIT", pcb->PID);
+        log_error(loggerKernel, "## (%d) DUMP_MEMORY falló, proceso a EXIT", pcb->PID);
 
-    //     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
-    //     t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
-    //     buffer->PID = pcb->PID;
+        t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
+        t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+        buffer->PID = pcb->PID;
 
-    //     int size_buffer;
-    //     package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
-    //     package->buffer_size = size_buffer;
+        int size_buffer;
+        package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+        package->buffer_size = size_buffer;
 
-    //     send_package(package, memory_socket);
+        send_package(package, memory_socket);
 
-    //     char response[5];
-    //     recv(memory_socket, &response, sizeof(response), 0);
+        char response[5];
+        recv(memory_socket, &response, sizeof(response), 0);
 
-    //    if (strcmp(response, "OK") == 0)
-    //     log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria", pcb->PID);
+       if (strcmp(response, "OK") == 0)
+        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria", pcb->PID);
     
-    //     else 
-    //         log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
+        else 
+            log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
 
-    //     log_metrics(pcb);
-    //     free(pcb);
+        log_metrics(pcb);
+        free(pcb);
+
+        //ACA TENEMOS UN QUILOMBO GORDO XQ TENEMOS QUE VER COMO HACEMOS CON EL PLANIFICADOR DE MEDIANO PLAZO Y SUS ALGORITMOS
 
     //     pthread_mutex_lock(&mutex_susp_ready_queue);
     //     if(!queue_is_empty(susp_ready_queue)){
@@ -786,6 +784,8 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     //             pthread_mutex_lock(&mutex_ready_queue);
     //             queue_push(ready_queue, pcb);
     //             pthread_mutex_unlock(&mutex_ready_queue);
+
+    //             sem_post(&sem_ready_queue);
 
     //             log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
     //         }
@@ -807,15 +807,19 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     //                 queue_push(ready_queue, pcb);
     //                 pthread_mutex_unlock(&mutex_ready_queue);
 
+    //                 sem_post(&sem_ready_queue);
+
     //                 log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
     //             }
         
     //     }
     // }
     // }
+    }
+    
+    free(buffer);
+    free(pcb);
+    free(package);
 
-    // free(buffer);
-    // free(pcb);
-    // free(package);
     return NULL;
 }
