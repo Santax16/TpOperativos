@@ -67,12 +67,14 @@ int main(int argc, char *argv[]) {
     memory_args->port = puerto_memoria; 
     
     //Creamos el hilo para conectarnos a la memoria
-    int err_memory = pthread_create(&memory_thread, NULL, connect_kernel_memory, memory_args);
-    pthread_detach(memory_thread);
+    // int err_memory = pthread_create(&memory_thread, NULL, connect_kernel_memory, memory_args);
+    // pthread_detach(memory_thread);
 
-    if (err_memory != 0) {
-       log_error(loggerKernel, "Error al crear el hilo de conexion con memoria");
-    }
+    // if (err_memory != 0) {
+    //    log_error(loggerKernel, "Error al crear el hilo de conexion con memoria");
+    // }
+
+    connect_kernel_memory(memory_args);
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
@@ -127,17 +129,27 @@ int main(int argc, char *argv[]) {
     }
 
     //Creamos el hilo de corto plazo
+    // int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
+    // pthread_detach(short_term_thread);
+
+    // if(err_short != 0){
+    //     log_error(loggerKernel, "Error al crear el hilo de corto plazo");
+    // }
+
+
+    free(dispatch_args);
+    free(interrupt_args);
+    free(memory_args);
+
     int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
-    pthread_detach(short_term_thread);
+    pthread_join(short_term_thread, NULL);
 
     if(err_short != 0){
         log_error(loggerKernel, "Error al crear el hilo de corto plazo");
     }
 
-    free(dispatch_args);
-    free(interrupt_args);
-    free(memory_args);
-    cleanup_kernel(); 
+    
+    // cleanup_kernel(); 
     
 }
 

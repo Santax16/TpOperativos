@@ -31,8 +31,8 @@ typedef struct {
     int ME[ESTADO_CANTIDAD];
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;
-    int burst_estimate;
-    int previous_actual_burst;
+    double burst_estimate; // (Est(n))
+    double previous_actual_burst; // (R(n))
 }t_PCB;
 
 #endif /* PCB_H */

@@ -211,5 +211,22 @@ bool compare_process_size(void *p1, void *p2){
     t_PCB *pcb2 = (t_PCB *)p2;
    
    return pcb1->size <= pcb2->size;
-    
+}
+
+//Funcion para comparar estimacion de los procesos
+bool compare_burst_estimate(void *burst1, void *burst2){
+    t_PCB *pcb1 = (t_PCB *)burst1;
+    t_PCB *pcb2 = (t_PCB *)burst2;
+
+   return pcb1->burst_estimate < pcb2->burst_estimate;
+}
+
+void update_burst_estimate() {
+
+    // burst_estimate (Est(n))
+    // previous_actual_burst (R(n))
+    double atoi_alfa = atof(alfa);
+    double actual_burst = (double) temporal_gettime(pcb_global->chronometer);
+    pcb_global->previous_actual_burst = actual_burst;
+    pcb_global->burst_estimate = atoi_alfa * actual_burst + (1 - atoi_alfa) * pcb_global->burst_estimate;
 }

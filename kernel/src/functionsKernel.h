@@ -18,6 +18,7 @@ void log_metrics(t_PCB* pcb);
 char* name_status(t_status_process status);
 
 bool compare_process_size(void *p1, void *p2);
-
+bool compare_burst_estimate(void *burst1, void *burst2);
+void update_burst_estimate();
 
 
