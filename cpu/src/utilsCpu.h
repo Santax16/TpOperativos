@@ -6,13 +6,12 @@
 
 // Funciones de conexión
 void read_configs_cpu(t_config * config);
-void connect_cpu_memory(void *args);
-void get_definitions_of_memory();
+void* connect_cpu_memory(void *args);
 void* connect_dispatch_kernel(void* args);
 void* connect_interrupt_kernel(void* args);
 t_package *receive_package_CPU(int socket);
 void * get_process_from_kernel(int socket);
-void send_pic_pc_to_memory(int pid, int pc);
+void send_pic_pc_to_memory(int pid,int pc);
 
 // Funciones de interpretación y ejecución
 t_instruction* parse_instruction(char* instruccion);

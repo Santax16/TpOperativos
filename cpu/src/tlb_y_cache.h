@@ -16,7 +16,8 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
 void free_cache(t_cache_general* cache, t_log* logger);
 
 // Función para traducir dirección virtual a física
-t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, int pid, t_log* logger);
+t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, int pid, t_log* logger); // esta funcion no se donde tendria que  estar si en structcpu.h o en globalcpu.h
+
 
 // Funciones de traducción de direcciones
 int calculate_page_number(int virtual_address);

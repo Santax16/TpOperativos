@@ -29,7 +29,7 @@ void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm
         tlb->entries[i].modified = false;
     }
 
-    log_info(logger, "TLB inicializada correctamente. Entradas: %d, Algoritmo: %s", 
+    log_debug(logger, "TLB inicializada correctamente. Entradas: %d, Algoritmo: %s", 
              num_entries, replace_algortihm == FIFO ? "FIFO" : "LRU");
 }
 
@@ -63,7 +63,7 @@ void init_cache_general(t_cache_general* cache, int num_entries, int replace_alg
         cache->entries[i].referenced = false;
     }
 
-    log_info(logger, "Cache inicializada correctamente. Entradas: %d, Algoritmo: %s", 
+    log_debug(logger, "Cache inicializada correctamente. Entradas: %d, Algoritmo: %s", 
              num_entries, replace_algortihm == CLOCK ? "CLOCK" : "CLOCK-M");
 }
 
@@ -142,7 +142,7 @@ void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, i
     tlb->entries[position].used = true;
     tlb->entries[position].modified = false;
 
-    log_info(logger, "TLB actualizada: Página %d -> Frame %d (PID: %d)", 
+    log_debug(logger, "TLB actualizada: Página %d -> Frame %d (PID: %d)", 
              page_number_tlb, frame_number_tlb, pid_tlb_general);
 }
 
@@ -181,7 +181,7 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
 
     // Si la página a reemplazar está modificada, actualizar memoria principal
     if (cache->entries[position].modified) {
-        log_info(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", 
+        log_debug(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", 
                  cache->entries[position].pid, 
                  cache->entries[position].address);
         // TODO: Implementar actualización en memoria principal
@@ -209,7 +209,7 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
     cache->entries[position].modified = false;
     cache->entries[position].referenced = true;
 
-    log_info(logger, "PID: %d - Cache Actualizada o Insertada - Dirección: %d", pid_cache_general, address_cache);
+    log_debug(logger, "PID: %d - Cache Actualizada o Insertada - Dirección: %d", pid_cache_general, address_cache);
 }
 
 void free_tlb(t_tlb_general * tlb, t_log * logger) {
@@ -253,7 +253,7 @@ t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, in
     virtual_addr.level_entries = malloc(sizeof(int) * page_levels);
     for (int i = 0; i < page_levels; i++) {
         virtual_addr.level_entries[i] = calculate_level_entry(virtual_addr.page_number, i);
-        log_info(logger, "PID: %d - Nivel %d - Entrada: %d", pid, i, virtual_addr.level_entries[i]);
+        log_debug(logger, "PID: %d - Nivel %d - Entrada: %d", pid, i, virtual_addr.level_entries[i]);
     }
     
     // Buscar en TLB

@@ -33,7 +33,7 @@ void fetch_instruction(cpu_context_t* context) {
     free(instruction_str);
     free(buffer);
 
-    log_info(context->logger, "Instrucción obtenida: %s", instruction_str);
+    log_debug(context->logger, "Instrucción obtenida: %s", instruction_str);
     context->state = DECODE;
     
 }
@@ -76,12 +76,12 @@ bool execute_instruction(cpu_context_t* context) {
     log_info(context->logger, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
 
     if (strcmp(instruction_name, "NO_OP") == 0) {
-        log_info(context->logger, "Ejecutando NO_OP");
+        log_debug(context->logger, "Ejecutando NO_OP");
     }
     else if (strcmp(instruction_name, "WRITE") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
             value = atoi(context->current_instruction->parameters[1]);
-            log_info(context->logger, "Escribiendo el valor %d en la dirección %d", value, address);
+            
             
             if (write_memory(address, value) == -1) {
                 log_error(context->logger, "Error al escribir en memoria");
@@ -95,7 +95,7 @@ bool execute_instruction(cpu_context_t* context) {
     else if (strcmp(instruction_name, "READ") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
             int size = atoi(context->current_instruction->parameters[1]);
-            log_info(context->logger, "Leyendo de la dirección %d, tamaño %d", address, size);
+            
             
             if (read_memory(address, &value) == -1) {
                 log_error(context->logger, "Error al leer de memoria");
@@ -113,21 +113,21 @@ bool execute_instruction(cpu_context_t* context) {
                 success = false;
             } else {
                 context->pc = target;
-                log_info(context->logger, "Saltando a la instrucción %d", target);
+                log_debug(context->logger, "Saltando a la instrucción %d", target);
             }
         
     }
     else if (strcmp(instruction_name, "IO") == 0) {
          char* device = context->current_instruction->parameters[0];
             int time = atoi(context->current_instruction->parameters[1]);
-            log_info(context->logger, "Ejecutando IO en dispositivo %s por %d ms", device, time);
+            log_debug(context->logger, "Ejecutando IO en dispositivo %s por %d ms", device, time);
             // TODO: Implementar comunicación con Kernel para que este despues vaya a IO
         
     }
     else if (strcmp(instruction_name, "INIT_PROC") == 0) {
             char* file = context->current_instruction->parameters[0];
             int size = atoi(context->current_instruction->parameters[1]);
-            log_info(context->logger, "Iniciando proceso con archivo %s, tamaño %d", file, size);
+            log_debug(context->logger, "Iniciando proceso con archivo %s, tamaño %d", file, size);
             
             // Crear paquete para enviar al Kernel
             int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
@@ -157,7 +157,7 @@ bool execute_instruction(cpu_context_t* context) {
             }
     }
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
-        log_info(context->logger, "Solicitando dump de memoria");
+        log_debug(context->logger, "Solicitando dump de memoria");
         
         // Crear paquete para enviar al Kernel
         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
@@ -176,7 +176,7 @@ bool execute_instruction(cpu_context_t* context) {
         }
     }
     else if (strcmp(instruction_name, "EXIT") == 0) {
-        log_info(context->logger, "Ejecutando EXIT, finalizando el proceso");
+        log_debug(context->logger, "Ejecutando EXIT, finalizando el proceso");
         
         // Crear paquete para enviar al Kernel
         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
@@ -226,11 +226,11 @@ void run_cpu_cycle(cpu_context_t* context) {
     while (!context->interrupted) {
         switch (context->state) {
             case FETCH:
-                log_info(context->logger, "Proceso %d - Se Inicio FETCH", context->pid);
+                log_debug(context->logger, "Proceso %d - Se Inicio FETCH", context->pid);
                 break;
             
             case DECODE:
-                log_info(context->logger, "Proceso %d - Se inicio el DECODE", context->pid);
+                log_debug(context->logger, "Proceso %d - Se inicio el DECODE", context->pid);
                 if (!decode_instruction(context)) {
                     log_error(context->logger, "Proceso %d - El DECODE falló", context->pid);
                     return;
@@ -238,7 +238,7 @@ void run_cpu_cycle(cpu_context_t* context) {
                 break;
             
             case EXECUTE:
-                log_info(context->logger, "Proceso %d - Iniciando EXECUTE", context->pid);
+                log_debug(context->logger, "Proceso %d - Iniciando EXECUTE", context->pid);
                 if (!execute_instruction(context)) {
                     log_error(context->logger, "Proceso %d - EXECUTE falló", context->pid);
                     return;
@@ -247,7 +247,7 @@ void run_cpu_cycle(cpu_context_t* context) {
                 break;
 
             case CHECK_INTERRUPT:
-                log_info(context->logger, "Proceso %d - Verificando interrupciones", context->pid);
+                log_debug(context->logger, "Proceso %d - Verificando interrupciones", context->pid);
                 // Verificar si hay interrupciones pendientes
                 if (check_interrupt(context)) {
                     log_info(context->logger, "## Llega interrupción al puerto Interrupt");
@@ -258,11 +258,11 @@ void run_cpu_cycle(cpu_context_t* context) {
                 break;
             
             case INTERRUPTED:
-                log_info(context->logger, "Proceso %d , el estado INTERRUPTED fue detectado", context->pid);
+                log_debug(context->logger, "Proceso %d , el estado INTERRUPTED fue detectado", context->pid);
                 return;
         }
     }
-    log_info(context->logger, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
+    log_debug(context->logger, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
 }
 
 /*

@@ -15,6 +15,7 @@
 #define LRU 1
 
 extern t_log* loggerCPU;
+extern t_log* loggerCPUdebug;
 
 extern char * ip_memoria;
 extern char * puerto_memoria;

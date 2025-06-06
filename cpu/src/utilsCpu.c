@@ -16,7 +16,7 @@ void read_configs_cpu (t_config * config){
 
 }
 
-void connect_cpu_memory(void *args){
+void* connect_cpu_memory(void *args){
     
     t_cpu_memory_args* cpu_args = (t_cpu_memory_args*)args;
     
@@ -30,7 +30,7 @@ void connect_cpu_memory(void *args){
        return;
     }
 
-    log_info(loggerCPU, "Se envio el handshake a memoria");
+    log_debug(loggerCPU, "Se envio el handshake a memoria");
 }
 
 void send_pic_pc_to_memory(int pid,int pc)
@@ -73,16 +73,26 @@ void send_pic_pc_to_memory(int pid,int pc)
 void * get_process_from_kernel(int socket){
     
     t_package *package = receive_package_CPU(socket);
+
+    t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+    log_debug(loggerCPU,"Recibido proceso - PID: %d, PC: %d\n", data->PID, data->PC);
+
+     if (package == NULL) {
+        log_error(loggerCPU, "Error: package es NULL");
+        return NULL;
+    }
+
+    if (package->buffer == NULL) {
+        log_error(loggerCPU, "Error: package->buffer es NULL");
+        free(package);
+        return NULL;
+    }
     
     if(package->op_code == EXEC_PROC)
     {
         int offset = 0;
-        int pid = 0;
-        int pc;
-        memcpy(&pid, package->buffer + offset,sizeof(int));
-        offset += sizeof(int); 
-        memcpy(&pc, package->buffer + offset,sizeof(int));
-        log_info(loggerCPU,"Recibido el proceso - PID: %d, PC: %d", pid, pc);
+        int pid = data->PID;
+        int pc = data->PC;
         // Llamar a funcion que conecta memoria(le envia pid y pc no la de paginacion)
         send_pic_pc_to_memory(pid,pc);
         // liberar memoria 
@@ -91,9 +101,9 @@ void * get_process_from_kernel(int socket){
         return;
     }
 
-    t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+     // t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
-    log_info(loggerCPU,"Recibido proceso - PID: %d, PC: %d\n", data->PID, data->PC);
+    
 
     free(package->buffer);
     free(package);
@@ -124,7 +134,7 @@ void* connect_dispatch_kernel(void *args){
     send(socket_dispatch, &length, sizeof(uint32_t), 0);
     send(socket_dispatch, identifier, length, 0);
     
-    log_info(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
+    log_debug(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
     
     return NULL;
 }
@@ -152,7 +162,7 @@ void* connect_interrupt_kernel(void *args){
     send(socket_interrupt, &length, sizeof(uint32_t), 0);
     send(socket_interrupt, identifier, length, 0);
     
-    log_info(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
+    log_debug(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
 
     return NULL;
 }
@@ -168,7 +178,7 @@ void get_definitions_of_memory(){
     recv(memory_socket, &entries_per_table, sizeof(int), 0);
     recv(memory_socket, &page_levels, sizeof(int), 0);
 
-    log_info(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
+    log_debug(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
 
     return NULL;
 }
@@ -179,7 +189,7 @@ t_package *receive_package_CPU(int socket)
   t_package* package = malloc(sizeof(t_package));
 
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
-  log_info(loggerCPU,"Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
+  log_debug(loggerCPU,"Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
 
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
