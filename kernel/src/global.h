@@ -13,9 +13,11 @@ extern int global_pid;
 
 //Logger de Kernel
 extern t_log * loggerKernel;
+extern t_log * loggerKernelDebug;
 
 //Hilos de Kernel
 extern pthread_t long_term_thread;
+extern pthread_t mid_term_thread;
 extern pthread_t short_term_thread;
 extern pthread_t dispatch_thread;
 extern pthread_t interrupt_thread;
@@ -46,6 +48,8 @@ extern char *log_level;
 extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
 extern sem_t connection_semaphore;
+extern sem_t large_to_short_p_semaphore;
+
 
 //Mutex de Kernel
 extern pthread_mutex_t mutex_new_queue;

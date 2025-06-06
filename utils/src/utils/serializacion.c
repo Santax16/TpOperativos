@@ -100,9 +100,9 @@ t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void* buffer) {
     return deserialized_buffer;
 }
 
-//-----------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA KERNEL A MEMORIA CON PID DEL PROCESO A FINALIZAR
-//-----------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------------
 
 void *serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer, int *bytes) {
 
@@ -127,7 +127,7 @@ t_buffer_PID_to_MEMORY_FINALIZE_PROC *deserialize_buffer_PID_to_MEMORY_FINALIZE_
     return deserialized_buffer;
 }
 
-//-------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA CPU A KERNEL CON TAMAÑO DEL PROCESO Y FILE PATH PARA INICIALIZAR UN PROCESO
 //--------------------------------------------------------------------------------------------------------------
 
@@ -161,9 +161,9 @@ t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *deserialize_buffer_SIZE_PATH_to_KERNEL_I
     return deserialized_buffer;
 }
 
-//-----------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA KERNEL A MEMORIA CON PID PARA DUMP MEMORY
-//-----------------------------------------------------------------------------------
+//---------------------------------------------------------------------------------------------------------------------
 
 void *serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, int *bytes) {
 
@@ -188,9 +188,9 @@ t_buffer_PID_to_MEMORY_DUMP_MEMORY *deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY
     return deserialized_buffer;
 }
 
-//------------------------------------------------------------------------------------------------------
+//---------------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA CPU A KERNEL CON IO NAME Y TIME MS PARA SYSCALL IO
-//------------------------------------------------------------------------------------------------------
+//---------------------------------------------------------------------------------------------------------------------
 
 void *serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, int *bytes) {
 
@@ -222,9 +222,9 @@ t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_
     return deserialized_buffer;
 }
 
-//------------------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA MEMORIA A CPU CON CHAR* PARA MANDAR INSTRUCCIONES
-//------------------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------------------------------------
 
 void *serialize_buffer_INSTRUCTION_to_CPU(t_buffer_INSTRUCTION_to_CPU *buffer, int *bytes) {
 
@@ -246,6 +246,34 @@ t_buffer_INSTRUCTION_to_CPU *deserialize_buffer_INSTRUCTION_to_CPU(void* buffer)
     int offset = 0;
 
     deserialized_buffer->instruction = strdup(buffer + offset);
+
+    return deserialized_buffer;
+}
+
+
+//-------------------------------------------------------------------------------------------------------------
+// BUFFER PARA EL PAQUETE QUE ENVIA KERNEL A CPU CON PID DEL PROCESO QUE VA A INTERRUMPIRSE
+//-------------------------------------------------------------------------------------------------------------
+
+void *serialize_buffer_PID_to_CPU_INTERRUPT_PROC(t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer, int *bytes) {
+
+	*bytes = sizeof(int);
+	void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
+	offset += sizeof(int);
+
+	return serialized_buffer;
+}
+
+t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC(void* buffer) {
+    
+    t_buffer_PID_to_CPU_INTERRUPT_PROC* deserialized_buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     return deserialized_buffer;
 }

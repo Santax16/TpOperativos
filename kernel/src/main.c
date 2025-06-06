@@ -8,6 +8,7 @@ int dispatch_socket;
 int interrupt_socket;
 
 pthread_t long_term_thread;
+pthread_t mid_term_thread;
 pthread_t short_term_thread;
 pthread_t dispatch_thread;
 pthread_t interrupt_thread;
@@ -48,6 +49,7 @@ int main(int argc, char *argv[]) {
     read_configs_kernel(configKernel);
 
     loggerKernel = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
+    loggerKernelDebug = log_create("kernelDebug.log", "kernel", 1, LOG_LEVEL_DEBUG);
 
     char * pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
@@ -66,14 +68,6 @@ int main(int argc, char *argv[]) {
     memory_args->ip = ip_memoria;
     memory_args->port = puerto_memoria; 
     
-    //Creamos el hilo para conectarnos a la memoria
-    // int err_memory = pthread_create(&memory_thread, NULL, connect_kernel_memory, memory_args);
-    // pthread_detach(memory_thread);
-
-    // if (err_memory != 0) {
-    //    log_error(loggerKernel, "Error al crear el hilo de conexion con memoria");
-    // }
-
     connect_kernel_memory(memory_args);
 
     //Asocio los respectivos argumentos al dispatch
@@ -128,18 +122,13 @@ int main(int argc, char *argv[]) {
         log_error(loggerKernel, "Error al crear el hilo de largo plazo");
     }
 
-    //Creamos el hilo de corto plazo
-    // int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
-    // pthread_detach(short_term_thread);
+    //Creamos el hilo de mediano plazo
+    int err_mid = pthread_create(&mid_term_thread, NULL, mid_term_planning, NULL);
+    pthread_detach(mid_term_thread);
 
-    // if(err_short != 0){
-    //     log_error(loggerKernel, "Error al crear el hilo de corto plazo");
-    // }
-
-
-    free(dispatch_args);
-    free(interrupt_args);
-    free(memory_args);
+    if(err_mid != 0){
+        log_error(loggerKernel, "Error al crear el hilo de mediano plazo");
+    }
 
     int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
     pthread_join(short_term_thread, NULL);
@@ -148,8 +137,11 @@ int main(int argc, char *argv[]) {
         log_error(loggerKernel, "Error al crear el hilo de corto plazo");
     }
 
-    
-    // cleanup_kernel(); 
+    free(dispatch_args);
+    free(interrupt_args);
+    free(memory_args);
+
+    //(cleanup_kernel(); 
     
 }
 

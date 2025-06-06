@@ -27,41 +27,41 @@ int main(int argc, char *argv[]) {
     log_info(loggerIO, "Esperando peticiones del Kernel...");
 
     while (1) {
-    //     int cod_op; //Recibe un cod queque representa una operacion
-    //     if (recv(kernel_socket, &cod_op, sizeof(int), 0) <= 0) {
-    //         log_error(logger, "Se desconectó el Kernel o hubo un error");
-    //         break;
-    //     } //Espera que el kernel le mande un int que indica el tipo de mensaje
+        int cod_op; //Recibe un cod queque representa una operacion
+        if (recv(kernel_socket, &cod_op, sizeof(int), 0) <= 0) {
+            log_error(logger, "Se desconectó el Kernel o hubo un error");
+            break;
+        } //Espera que el kernel le mande un int que indica el tipo de mensaje
 
-    //     switch (cod_op) {
-    //         case 2:  //si cod_op == 2 recibe un tiempo y el pid
-    //             uint32_t io_time;
-    //             uint32_t pid;
+        switch (cod_op) {
+            case 2:  //si cod_op == 2 recibe un tiempo y el pid
+                uint32_t io_time;
+                uint32_t pid;
 
-    //             //Recibo los datos Tiempo y Pid
-    //             if (recv(kernel_socket, &io_time, sizeof(uint32_t), 0) <= 0 || recv(kernel_socket, &pid, sizeof(uint32_t), 0) <= 0){
+                //Recibo los datos Tiempo y Pid
+                if (recv(kernel_socket, &io_time, sizeof(uint32_t), 0) <= 0 || recv(kernel_socket, &pid, sizeof(uint32_t), 0) <= 0){
 
-    //                 log_error(logger, "Error al recibir datos de IO");
-    //                 break;
+                    log_error(logger, "Error al recibir datos de IO");
+                    break;
 
-    //             log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, io_time);
+                    log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, io_time);
 
-    //             usleep(io_time * 1000); //Simula la operacion de IO
+                    usleep(io_time * 1000); //Simula la operacion de IO
 
-    //             log_info(logger, "## PID: %d - Fin de IO", pid);
+                    log_info(logger, "## PID: %d - Fin de IO", pid);
 
-    //             int response = 1; 
-    //             send(kernel_socket, &response, sizeof(int), 0);
+                    int response = 1; 
+                    send(kernel_socket, &response, sizeof(int), 0);
 
-    //             break;
-    //         }
+                    break;
+                }
                 
-    //     default:
-    //         log_warning(logger, "Código de operación desconocido: %d", cod_op);
-    //         break;
-    //     }
-    // }
+        default:
+            log_warning(logger, "Código de operación desconocido: %d", cod_op);
+            break;
+        }
     }
+    
     close(kernel_socket);
     log_destroy(loggerIO);
     return 0;

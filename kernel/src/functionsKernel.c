@@ -44,7 +44,7 @@ void start_dispatch_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(loggerKernel,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
         dispatch_socket = accept(server_socket, NULL, NULL);
@@ -72,7 +72,7 @@ void start_interrupt_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(loggerKernel,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
     while (1) {
         interrupt_socket = accept(server_socket, NULL, NULL);
@@ -121,7 +121,7 @@ void connect_kernel_memory(void *args){
        return;
     }
 
-    log_info(loggerKernel, "Se envio el handshake a memoria");
+    log_debug(loggerKernelDebug, "Se envio el handshake a memoria\n");
 }
 
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
@@ -229,4 +229,16 @@ void update_burst_estimate() {
     double actual_burst = (double) temporal_gettime(pcb_global->chronometer);
     pcb_global->previous_actual_burst = actual_burst;
     pcb_global->burst_estimate = atoi_alfa * actual_burst + (1 - atoi_alfa) * pcb_global->burst_estimate;
+}
+
+void send_interrupt(int pid){
+    t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
+    t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
+    buffer->PID = pid;
+    int buffer_size;
+    package->buffer = serialize_buffer_PID_to_CPU_INTERRUPT_PROC(buffer, &buffer_size);
+    package->buffer_size = buffer_size;
+    send_package(package, interrupt_socket);
+    free(buffer);
+    return;
 }

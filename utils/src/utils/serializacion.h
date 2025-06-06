@@ -30,6 +30,7 @@ typedef enum {
 	EXEC_PROC, 
 	EXEC_OK,
 	EXEC_REPL,
+	INTERRUPT_PROCESS,
 
 	//SYSCALLS CPU A KERNEL
 	SYSCALL_IO,
@@ -93,6 +94,10 @@ typedef struct{
 	char *instruction;
 } t_buffer_INSTRUCTION_to_CPU;
 
+typedef struct{
+	int PID;
+} t_buffer_PID_to_CPU_INTERRUPT_PROC;
+
 // typedef struct{
 // 	char *io_name;
 // 	int socket_io;
@@ -102,7 +107,6 @@ typedef struct{
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
-//t_package *deserialize_package(void* package);
 
 //SERIALIZACION Y DESEREALIZACION DE BUFFERS
 void *serialize_buffer_PID_SIZE_to_MEMORY(t_buffer_PID_SIZE_to_MEMORY *buffer, int *bytes);
@@ -125,3 +129,6 @@ t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_
 
 void *serialize_buffer_INSTRUCTION_to_CPU(t_buffer_INSTRUCTION_to_CPU *buffer, int *bytes);
 t_buffer_INSTRUCTION_to_CPU *deserialize_buffer_INSTRUCTION_to_CPU(void* buffer);
+
+void *serialize_buffer_PID_to_CPU_INTERRUPT_PROC(t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer, int *bytes);
+t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC(void* buffer);
