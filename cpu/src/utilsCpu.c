@@ -23,14 +23,14 @@ void* connect_cpu_memory(void *args){
     char* ip = cpu_args->ip;
     char* port = cpu_args->port;
     
-    memory_socket = create_connection(ip ,port);
+    memory_cpu_socket = create_connection(ip ,port);
 
-    if (memory_socket == -1){
+    if (memory_cpu_socket == -1){
        log_error(loggerCPU,"No se pudo conectar a Memoria\n");
        return;
     }
 
-    log_debug(loggerCPU, "Se envio el handshake a memoria");
+    log_debug(loggerCPUdebug, "Se envio el handshake a memoria");
 }
 
 void send_pic_pc_to_memory(int pid,int pc)
@@ -38,8 +38,8 @@ void send_pic_pc_to_memory(int pid,int pc)
 
     ID handshake = HANDSHAKE_CPU;
     ID response;
-    send(memory_socket, &handshake, sizeof(ID),0);
-    recv(memory_socket, &response, sizeof(ID),0);
+    send(memory_cpu_socket, &handshake, sizeof(ID),0);
+    recv(memory_cpu_socket, &response, sizeof(ID),0);
 
     if (response == HANDSHAKE_CPU){
    
@@ -56,7 +56,7 @@ void send_pic_pc_to_memory(int pid,int pc)
     package->buffer_size=bytes;
     package->buffer = serialized_buffer;
 
-    send_package(package, memory_socket);
+    send_package(package, memory_cpu_socket);
     // void * serialized_package = serialize_package(package);
     // send(memory_socket,serialized_package,sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes,0);
     
@@ -171,12 +171,12 @@ void get_definitions_of_memory(){
 
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
-    send(memory_socket, &handshake, sizeof(ID), 0);
+    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
 
     // Recibir configuración de paginación
-    recv(memory_socket, &page_size, sizeof(int), 0);
-    recv(memory_socket, &entries_per_table, sizeof(int), 0);
-    recv(memory_socket, &page_levels, sizeof(int), 0);
+    recv(memory_cpu_socket, &page_size, sizeof(int), 0);
+    recv(memory_cpu_socket, &entries_per_table, sizeof(int), 0);
+    recv(memory_cpu_socket, &page_levels, sizeof(int), 0);
 
     log_debug(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
 
@@ -207,28 +207,21 @@ int read_memory(int address, int* value) {
     
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
-    
-    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
-    if (socket_memoria == -1) {
-        log_error(loggerCPU, "Error al conectar con memoria para la lectura");
-        return -1;
-    }
 
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
+    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
 
     // Enviar operación de lectura
     ID operation = READ_MEMORY;
-    send(socket_memoria, &operation, sizeof(ID), 0);
+    send(memory_cpu_socket, &operation, sizeof(ID), 0);
 
     // Enviar dirección física
-    send(socket_memoria, &physical_address_int, sizeof(int), 0);
+    send(memory_cpu_socket, &physical_address_int, sizeof(int), 0);
 
     // Recibir valor
-    recv(socket_memoria, value, sizeof(int), 0);
+    recv(memory_cpu_socket, value, sizeof(int), 0);
 
-    close(socket_memoria);
     return 0;
 }
 
@@ -239,31 +232,24 @@ int write_memory(int address, int value) {
     // Calcular dirección física final usando page_size
     int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
     
-    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
-    if (socket_memoria == -1) {
-        log_error(loggerCPU, "Error al conectar con memoria para la escritura");
-        return -1;
-    }
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
+    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
     // Enviar operación de escritura
     ID operacion = WRITE_MEMORY;
-    send(socket_memoria, &operacion, sizeof(ID), 0);
+    send(memory_cpu_socket, &operacion, sizeof(ID), 0);
 
     // Enviar dirección física y valor
-    send(socket_memoria, &physical_address_int, sizeof(int), 0);
-    send(socket_memoria, &value, sizeof(int), 0);
-    close(socket_memoria);
+    send(memory_cpu_socket, &physical_address_int, sizeof(int), 0);
+    send(memory_cpu_socket, &value, sizeof(int), 0);
     return 0;
 }
 
 char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
-    int socket_memoria = create_connection(ip_memoria, puerto_memoria);
-
+    
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
-    send(socket_memoria, &handshake, sizeof(ID), 0);
+    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
     //Serializar el buffer con Pid y pclose
      int bytes;
      void* serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
@@ -275,10 +261,10 @@ char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
      package->buffer = serialized_buffer; // le enviamos el pid y pc
      // serializar y enviar el paquete a memoria
      void* serialized_package = serialize_package(package);
-     send(socket_memoria, serialized_package, sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes, 0);
+     send(memory_cpu_socket, serialized_package, sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes, 0);
 
      // recibir la instruccion de memoria
-     t_package* responses = receive_package_CPU(socket_memoria);
+     t_package* responses = receive_package_CPU(memory_cpu_socket);
      char* instruction = NULL;
      if (responses->op_code == RESPONSE_INSTRUCTION)
      {
@@ -290,6 +276,5 @@ char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
      free(serialized_package);
      free(responses->buffer);
      free(responses);
-     close(socket_memoria);
      return instruction;
 }

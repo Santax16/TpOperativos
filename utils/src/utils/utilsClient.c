@@ -24,7 +24,8 @@ int create_connection(char* ip, char* port) {
     getaddrinfo(ip, port, &hints, &servinfo);
 
     int socket_cliente = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
-    if (socket_cliente == -1) return -1;
+    if (socket_cliente == -1) 
+		return -1;
 
     if (connect(socket_cliente, servinfo->ai_addr, servinfo->ai_addrlen) == -1) 
 	  return -1;

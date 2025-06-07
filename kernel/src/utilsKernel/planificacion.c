@@ -197,10 +197,10 @@ void wait_enter(){
         if (fgets(line, sizeof(line), stdin)) {
            
             if (strcmp(line, "\n") == 0) {
-                log_debug(loggerKernelDebug,"¡Se presionó ENTER!\n");
+                 log_debug(loggerKernelDebug,"¡Se presionó ENTER!\n");
                  printf("---------------------------------------------------------------------------------------Se inicia planificacion a Largo Plazo--------------------------------------------------------------------------------\n\n");
-                sem_post(&large_term_semaphore);
-                return;
+                 sem_post(&large_term_semaphore);
+                 return;
             } else {
                 log_error(loggerKernel,"No se presionó ENTER. Inténtelo nuevamente.\n");
             }
@@ -982,7 +982,60 @@ void *suspension_timer(t_PCB *pcb){
         queue_push(susp_block_queue, pcb);
         pthread_mutex_unlock(&mutex_susp_block_queue);
 
-        //ACA HAY QUE HACER UNA FUNCION QUE AVISE A MEMORIA QUE HAY QUE SUSPENDER EL PRCESO
+        //Avisamos a Memoria que tiene que pasar a SUSP_BLOCK el proceso
+        t_package *package = create_package(PACKAGE, SUSPEND_PROCESS);
+        t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+        buffer->PID = pcb->PID;
+
+        int size_buffer;
+        package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+        package->buffer_size = size_buffer;
+
+        send_package(package, memory_socket);
+
+        pthread_mutex_lock(&mutex_susp_ready_list);
+        if(!queue_is_empty(susp_ready_list)){
+
+            while(!queue_is_empty(susp_ready_list)){
+                
+                t_PCB *pcb = queue_pop(susp_ready_list);
+                pthread_mutex_unlock(&mutex_susp_ready_list);
+
+                change_status(pcb, READY);
+
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
+
+                sem_post(&sem_ready_list);
+
+                log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
+            }
+    }
+
+        else{
+
+            pthread_mutex_lock(&mutex_new_list);
+            if(!list_is_empty(new_list)){
+
+                while(!list_is_empty(new_list)){
+
+                    t_PCB *pcb = list_remove(new_list, 0);
+                    pthread_mutex_lock(&mutex_new_list);
+                    
+                    change_status(pcb, READY);
+
+                    pthread_mutex_lock(&mutex_ready_list);
+                    list_add(ready_list, pcb);
+                    pthread_mutex_unlock(&mutex_ready_list);
+
+                    sem_post(&sem_ready_list);
+
+                    log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+                }
+        }
+    }
+
     }
 
     else{

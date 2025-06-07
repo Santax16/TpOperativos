@@ -25,7 +25,7 @@ char * log_level;
 //Sockets
 int socket_dispatch;
 int socket_interrupt;
-int memory_socket;
+int memory_cpu_socket;
 
 //Cache
 t_tlb_general* tlb;
@@ -47,52 +47,64 @@ int main(int argc, char *argv[]) {
     }
    
     char* identifier = argv[1];
-    //Conectamos con el kernel a traves de dispatch e interrupt
 
     t_config * configCPU = config_create("cpu.config");
     read_configs_cpu(configCPU);
 
-
-
-    
     loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
     loggerCPUdebug = log_create("cpu.log", "cpu", 1, LOG_LEVEL_DEBUG);
-    log_info(loggerCPU, "CPU %s iniciada", identifier);
+    log_info(loggerCPUdebug, "CPU %s iniciada", identifier);
 
-
-
-    t_cpu_args *interrupt_args = malloc(sizeof(t_cpu_args));
-    interrupt_args->port = puerto_kernel_interrupt;
-    interrupt_args->ip = ip_kernel; // verificar esto hay 2 variables ip_kernel
-    interrupt_args->identifier = identifier;
-
-    pthread_create(&interrupt_thread, NULL, connect_interrupt_kernel, interrupt_args);
-    pthread_detach(interrupt_thread);
+    t_cpu_memory_args * memory_args = malloc(sizeof(t_cpu_memory_args));
+    memory_args->ip = ip_memoria;
+    memory_args->port = puerto_memoria;
 
     t_cpu_args *dispatch_args = malloc(sizeof(t_cpu_args));
     dispatch_args->port = puerto_kernel_dispatch;
     dispatch_args->ip = ip_kernel;
     dispatch_args->identifier = identifier;
 
-    pthread_create(&dispatch_thread, NULL, connect_dispatch_kernel, dispatch_args);
-    pthread_detach(dispatch_thread);
+    t_cpu_args *interrupt_args = malloc(sizeof(t_cpu_args));
+    interrupt_args->port = puerto_kernel_interrupt;
+    interrupt_args->ip = ip_kernel;
+    interrupt_args->identifier = identifier;
 
-    get_process_from_kernel(socket_dispatch);
-    
-    t_cpu_memory_args * memory_args = malloc(sizeof(t_cpu_memory_args));
-    memory_args->ip = ip_memoria;
-    memory_args->port = puerto_memoria;
+    connect_cpu_memory(memory_args);
+    connect_dispatch_kernel(dispatch_args);
+    connect_interrupt_kernel(interrupt_args);
 
-    pthread_create(&memory_thread, NULL, connect_cpu_memory, memory_args);
-    pthread_detach(memory_thread);
-    
-    // Liberar recursos
+    // int err_memory = pthread_create(&memory_thread, NULL, connect_cpu_memory, memory_args);
+    // pthread_detach(memory_thread);
+
+    //   if (err_memory != 0) {
+    //    log_error(loggerCPUdebug, "Error al crear el hilo de Memoria");
+    // }
+
+    // int err_interrupt = pthread_create(&interrupt_thread, NULL, connect_interrupt_kernel, interrupt_args);
+    // pthread_detach(interrupt_thread);
+
+    // if (err_interrupt != 0) {
+    //    log_error(loggerCPUdebug, "Error al crear el hilo de Interrupt");
+    // }
+
+    // int err_dispatch = pthread_create(&dispatch_thread, NULL, connect_dispatch_kernel, dispatch_args);
+    // pthread_detach(dispatch_thread);
+
+    // if (err_dispatch != 0) {
+    //    log_error(loggerCPUdebug, "Error al crear el hilo de Dispatch");
+    // }
+
+    // //get_process_from_kernel(socket_dispatch);
+    // // Liberar recursos
+    // pthread_exit(&memory_thread);
+    // pthread_exit(&interrupt_thread);
+    // pthread_exit(&dispatch_thread);
+
     log_destroy(loggerCPU);
     log_destroy(loggerCPUdebug);
     config_destroy(configCPU);
         
     return EXIT_SUCCESS;
-
 }
 
 // Inicializar TLB

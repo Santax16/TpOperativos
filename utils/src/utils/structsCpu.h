@@ -115,10 +115,9 @@ typedef struct {
 } cpu_context_t;
 
 typedef struct{
- 
- char *ip;
- char *port;
- char *identifier;
+  char *ip;
+  char *port;
+  char *identifier;
 }t_cpu_kernel_args;
 
 typedef struct{

@@ -31,7 +31,7 @@ extern char * log_level;
 
 extern int socket_dispatch;
 extern int socket_interrupt;
-extern int memory_socket;
+extern int memory_cpu_socket;
 
 // Variables globales para TLB
 extern t_tlb_general* tlb;

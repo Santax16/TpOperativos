@@ -141,7 +141,7 @@ int main(int argc, char *argv[]) {
     free(interrupt_args);
     free(memory_args);
 
-    //(cleanup_kernel(); 
+    //cleanup_kernel(); 
     
 }
 
