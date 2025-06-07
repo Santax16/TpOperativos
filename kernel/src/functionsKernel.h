@@ -22,4 +22,6 @@ bool compare_burst_estimate(void *burst1, void *burst2);
 void update_burst_estimate();
 void send_interrupt(int pid);
 
-
+bool queue_contains(t_queue* queue, t_PCB* pcb);
+bool _pcb_pointer_equals(void* element, void* pcb_ptr);
+void queue_remove(t_queue* queue, t_PCB* pcb);

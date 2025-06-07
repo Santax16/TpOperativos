@@ -40,3 +40,5 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer);
 void manage_syscall_exit();
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer);
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer);
+
+void *suspension_timer(t_PCB *pcb);

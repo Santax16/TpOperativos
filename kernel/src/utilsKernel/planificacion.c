@@ -507,14 +507,12 @@ void* stp_ready_exec_SJF(){
             log_info(loggerKernel, "No hay procesos en la cola de READY\n");
             continue;
         }
-        pthread_mutex_unlock(&mutex_ready_list);
 
         // pthread_mutex_lock(&mutex_pcb_exec);
         // if(pcb_global != NULL){
         //     pthread_mutex_lock(&mutex_pcb_exec);
         //     continue;
         // }
-
 
         list_sort(ready_list, compare_burst_estimate);
 
@@ -852,6 +850,10 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     queue_push(block_queue, pcb);
     pthread_mutex_unlock(&mutex_block_queue);
 
+    pthread_t timer_blocked_thread;
+    pthread_create(&timer_blocked_thread, NULL, suspension_timer, pcb);
+    pthread_detach(timer_blocked_thread);
+
     char response[5];
     recv(memory_socket, &response, sizeof(response), 0);
 
@@ -960,5 +962,31 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     free(pcb);
     free(package);
 
+    return NULL;
+}
+
+//FUNCIONES PARA SUSPENSION DE PROCESOS
+void *suspension_timer(t_PCB *pcb){
+    sleep(tiempo_suspension);
+
+    pthread_mutex_lock(&mutex_block_queue);
+    bool is_in_block_queue = queue_contains(block_queue, pcb);
+
+    if(is_in_block_queue){
+        queue_remove(block_queue, pcb); 
+        pthread_mutex_unlock(&mutex_block_queue);
+
+        change_status(pcb, SUSP_BLOCK);
+
+        pthread_mutex_lock(&mutex_susp_block_queue);
+        queue_push(susp_block_queue, pcb);
+        pthread_mutex_unlock(&mutex_susp_block_queue);
+
+        //ACA HAY QUE HACER UNA FUNCION QUE AVISE A MEMORIA QUE HAY QUE SUSPENDER EL PRCESO
+    }
+
+    else{
+        pthread_mutex_unlock(&mutex_block_queue);
+    }
     return NULL;
 }

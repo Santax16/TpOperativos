@@ -242,3 +242,32 @@ void send_interrupt(int pid){
     free(buffer);
     return;
 }
+
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//--------------------FUNCIONES PARA SUSPENSION DE PROCESOS----------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
+bool queue_contains(t_queue* queue, t_PCB* pcb) {
+    int size = list_size(queue->elements);
+    for (int i = 0; i < size; i++) {
+        if (list_get(queue->elements, i) == pcb)
+            return true;
+    }
+    return false;
+}
+
+bool _pcb_pointer_equals(void* element, void* pcb_ptr) {
+    return element == pcb_ptr;
+}
+
+void queue_remove(t_queue* queue, t_PCB* pcb) {
+    int size = list_size(queue->elements);
+    for (int i = 0; i < size; i++) {
+        if (list_get(queue->elements, i) == pcb) {
+            list_remove(queue->elements, i);
+            break;
+        }
+    }
+}
