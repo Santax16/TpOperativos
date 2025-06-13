@@ -1,3 +1,6 @@
+#ifndef STRUCTS_CPU_H
+#define STRUCTS_CPU_H
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -124,3 +127,5 @@ typedef struct{
   char *ip;
   char *port;
 }t_cpu_memory_args;
+
+#endif /* STRUCTS_CPU_H */

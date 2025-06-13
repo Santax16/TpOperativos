@@ -1,15 +1,19 @@
+#ifndef FUNCTIONS_KERNEL_H
+#define FUNCTIONS_KERNEL_H
+
 #include <utilsKernel/PCB.h>
 #include <utils/utilsClient.h>
 #include <utils/utilsServer.h>
 
 void read_configs_kernel(t_config * config);
-void start_dispatch_server(void *args);
-void start_interrupt_server(void *args);
-int connect_cpu_kernel(char *ip, char *port);
+int start_dispatch_server(void *args);
+int start_interrupt_server(void *args);
+void wait_conections_kernel(int server_socket);
+void connectTwoModules(char *ip, ID module, char *port, char *destiny);
 t_package * init_package_to_send_CPU(int pid, int pc);
 void *send_CPU_process_dispatch(t_PCB *pcb);
 
-void connect_kernel_memory(void *args);
+//void connect_kernel_memory(void *args);
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket);
 t_package * init_package_to_send_MEMORY(int pid, int size, char* path_file);
 
@@ -25,3 +29,5 @@ void send_interrupt(int pid);
 bool queue_contains(t_queue* queue, t_PCB* pcb);
 bool _pcb_pointer_equals(void* element, void* pcb_ptr);
 void queue_remove(t_queue* queue, t_PCB* pcb);
+
+#endif /* FUNCTIONS_KERNEL_H */

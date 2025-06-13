@@ -1,3 +1,6 @@
+#ifndef PLANIFICACION_H
+#define PLANIFICACION_H
+
 #include <commons/collections/queue.h>
 #include <commons/collections/dictionary.h>
 #include <commons/collections/list.h>
@@ -42,3 +45,5 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer);
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer);
 
 void *suspension_timer(t_PCB *pcb);
+
+#endif /* PLANIFICACION_H */

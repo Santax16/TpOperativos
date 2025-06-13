@@ -20,11 +20,51 @@ void read_configs_kernel(t_config * config){
 
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
+//---------------------FUNCIONES KERNEL SERVER ----------------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
+void wait_conections_kernel(int server_socket) {
+
+    int client_socket;
+    client_socket = accept(server_socket, NULL, NULL);
+
+    uint32_t handshake;
+    uint32_t resultOk = 0;
+    uint32_t resultError = -1;
+
+    recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
+
+    if (handshake == HANDSHAKE_INTERRUPT) {
+        log_info(loggerKernel, "Se conectó INTERRUPT!");
+        send(client_socket, &resultOk, sizeof(uint32_t), 0);
+        interrupt_socket = client_socket;
+
+    } else if (handshake == HANDSHAKE_DISPATCH) {
+        log_info(loggerKernel, "Se conectó DISPATCH!");
+        send(client_socket, &resultOk, sizeof(uint32_t), 0);
+        dispatch_socket = client_socket;
+    
+    } else if (handshake == HANDSHAKE_IO) {
+        log_info(loggerKernel, "Se conectó un IO!");
+        send(client_socket, &resultOk, sizeof(uint32_t), 0);
+        io_socket = client_socket;
+    
+    } else {
+        log_error(loggerKernel, "Se conectó un cliente desconocido");
+        send(client_socket, &resultError, sizeof(uint32_t), 0);
+    }
+
+
+}
+
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
 //---------------------FUNCIONES PARA ENVIAR A CPU-------------------------------
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void start_dispatch_server(void *args)
+int start_dispatch_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
@@ -45,14 +85,12 @@ void start_dispatch_server(void *args)
     freeaddrinfo(server_info);
 
     log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
-
-    while (1) {
-        dispatch_socket = accept(server_socket, NULL, NULL);
-        return;
-    }
+    
+    return server_socket;
+    
 }
 
-void start_interrupt_server(void *args)
+int start_interrupt_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
@@ -74,10 +112,7 @@ void start_interrupt_server(void *args)
 
     log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
 
-    while (1) {
-        interrupt_socket = accept(server_socket, NULL, NULL);
-        return;
-    }
+    return server_socket;
 }
 
 t_package* init_package_to_send_CPU(int pid, int pc){
@@ -107,22 +142,32 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void connect_kernel_memory(void *args){
-    
-    t_memory_args* memory_args = (t_memory_args*)args;
-    
-    char* ip = memory_args->ip;
-    char* port = memory_args->port;
-    
-    memory_socket = create_connection(ip ,port);
 
-    if (memory_socket == -1){
-       log_error(loggerKernel,"No se pudo conectar a Memoria\n");
-       return;
+void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
+    log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+    int conection = create_connection(ip, port);
+
+    if (conection < 0) {
+        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
+        return -1;
     }
 
-    log_debug(loggerKernelDebug, "Se envio el handshake a memoria\n");
+    uint32_t handshake = module;
+    uint32_t result;
+    send(conection, &handshake, sizeof(uint32_t), 0);
+    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
+    
+    if (result == -1) {
+        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
+        return -1;
+        
+    } else {
+        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", destiny, ip, port, conection);
+    }
+
+    memory_socket = conection;
 }
+
 
 void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
 

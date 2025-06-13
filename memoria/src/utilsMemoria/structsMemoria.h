@@ -4,10 +4,6 @@
 #include <stdlib.h>
 #include <utils/structsKernel.h>
 
-typedef struct{
-    int client_socket;
-    ID module;
-} t_client_info;
 
 //struct para recibir instruccion 
 typedef struct{

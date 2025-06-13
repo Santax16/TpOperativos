@@ -1,3 +1,6 @@
+#ifndef SERIALIZACION_H
+#define SERIALIZACION_H
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <signal.h>
@@ -132,3 +135,5 @@ t_buffer_INSTRUCTION_to_CPU *deserialize_buffer_INSTRUCTION_to_CPU(void* buffer)
 
 void *serialize_buffer_PID_to_CPU_INTERRUPT_PROC(t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer, int *bytes);
 t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC(void* buffer);
+
+#endif /* SERIALIZACION_H */

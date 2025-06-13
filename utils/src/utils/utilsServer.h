@@ -20,9 +20,7 @@
 #include "serializacion.h"
 #include "structsKernel.h"
 
-// int receive_operation(int client_socket);
-// void* receive_buffer(int* size, int client_socket);
-// void receive_message(int client_socket);
+int start_server(char *port, t_log *logger);
 t_package *receive_package(int socket);
 
 #endif /* UTILS_H_ */

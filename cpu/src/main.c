@@ -51,7 +51,7 @@ int main(int argc, char *argv[]) {
     t_config * configCPU = config_create("cpu.config");
     read_configs_cpu(configCPU);
 
-    loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
+    loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_TRACE);
     loggerCPUdebug = log_create("cpu.log", "cpu", 1, LOG_LEVEL_DEBUG);
     log_info(loggerCPUdebug, "CPU %s iniciada", identifier);
 
@@ -69,9 +69,9 @@ int main(int argc, char *argv[]) {
     interrupt_args->ip = ip_kernel;
     interrupt_args->identifier = identifier;
 
-    connect_cpu_memory(memory_args);
-    connect_dispatch_kernel(dispatch_args);
-    connect_interrupt_kernel(interrupt_args);
+    socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel");
+    socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel");
+    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria");
 
     // int err_memory = pthread_create(&memory_thread, NULL, connect_cpu_memory, memory_args);
     // pthread_detach(memory_thread);

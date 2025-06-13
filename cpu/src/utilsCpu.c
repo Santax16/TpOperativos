@@ -111,61 +111,87 @@ void * get_process_from_kernel(int socket){
     close(socket);
 }
 
-void* connect_dispatch_kernel(void *args){
+int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny) {
     
-    t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
-    char* ip = cpu_args->ip;
-    char* port = cpu_args->port;
-    char *identifier = cpu_args->identifier;
+    log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+    int conection = create_connection(ip, port);
 
-    socket_dispatch = create_connection(ip,port);
-    
-    if (socket_dispatch == -1) {
-        log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
-        return;
+    if (conection < 0) {
+        log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
+        return -1;
     }
 
-    // Enviar handshake
-    ID handshakeDispatch = HANDSHAKE_CPU;
-    send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
+    uint32_t handshake = module;
+    uint32_t result;
+    send(conection, &handshake, sizeof(uint32_t), 0);
+    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
     
-    // Enviar identificador
-    uint32_t length = strlen(identifier) + 1;
-    send(socket_dispatch, &length, sizeof(uint32_t), 0);
-    send(socket_dispatch, identifier, length, 0);
-    
-    log_debug(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
-    
-    return NULL;
-}
-
-void* connect_interrupt_kernel(void *args){
-    
-    t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
-    char* ip = cpu_args->ip;
-    char* port = cpu_args->port;
-    char *identifier = cpu_args->identifier;
-
-    socket_interrupt = create_connection(ip, port);
-    
-    if (socket_interrupt == -1) {
-        log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
-        return;
+    if (result == -1) {
+        log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
+        return -1;
+        
+    } else {
+        log_debug(loggerCPU, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", destiny, ip, port, conection);
     }
 
-    // Enviar handshake
-    ID handshakeInterrupt = HANDSHAKE_CPU;
-    send(socket_interrupt, &handshakeInterrupt, sizeof(ID), 0);
-    
-    // Enviar identificador
-    uint32_t length = strlen(identifier) + 1;
-    send(socket_interrupt, &length, sizeof(uint32_t), 0);
-    send(socket_interrupt, identifier, length, 0);
-    
-    log_debug(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
-
-    return NULL;
+    return conection;
 }
+
+// void* connect_dispatch_kernel(void *args){
+    
+//     t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
+//     char* ip = cpu_args->ip;
+//     char* port = cpu_args->port;
+//     char *identifier = cpu_args->identifier;
+
+//     socket_dispatch = create_connection(ip,port);
+    
+//     if (socket_dispatch == -1) {
+//         log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
+//         return;
+//     }
+
+//     // Enviar handshake
+//     ID handshakeDispatch = HANDSHAKE_CPU;
+//     send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
+    
+//     // Enviar identificador
+//     uint32_t length = strlen(identifier) + 1;
+//     send(socket_dispatch, &length, sizeof(uint32_t), 0);
+//     send(socket_dispatch, identifier, length, 0);
+    
+//     log_debug(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
+    
+//     return NULL;
+// }
+
+// void* connect_interrupt_kernel(void *args){
+    
+//     t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
+//     char* ip = cpu_args->ip;
+//     char* port = cpu_args->port;
+//     char *identifier = cpu_args->identifier;
+
+//     socket_interrupt = create_connection(ip, port);
+    
+//     if (socket_interrupt == -1) {
+//         log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
+//         return;
+//     }
+
+//     // Enviar handshake
+//     ID handshakeInterrupt = HANDSHAKE_CPU;
+//     send(socket_interrupt, &handshakeInterrupt, sizeof(ID), 0);
+    
+//     // Enviar identificador
+//     uint32_t length = strlen(identifier) + 1;
+//     send(socket_interrupt, &length, sizeof(uint32_t), 0);
+//     send(socket_interrupt, identifier, length, 0);
+    
+//     log_debug(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
+
+//     return NULL;
+// }
 
 void get_definitions_of_memory(){
 

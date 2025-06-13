@@ -4,8 +4,15 @@
 #include "global.h"
 #include "io.h"
 
+int kernel_dispatch_socket;
+int kernel_interrupt_socket;
+int memory_socket;
+int kernel_socket;
 int dispatch_socket;
 int interrupt_socket;
+int io_socket;
+
+Handshake aux2,aux1;
 
 pthread_t long_term_thread;
 pthread_t mid_term_thread;
@@ -34,11 +41,6 @@ void cleanup_kernel() {
 
 int main(int argc, char *argv[]) {
 
-    if (argc < 3) {
-        log_error(loggerKernel, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
-        return EXIT_FAILURE;
-    }
-
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 //-----------------LECTURA DE CONFIGS,CREACION DE LOGGERS Y COLAS-----------------
@@ -48,10 +50,10 @@ int main(int argc, char *argv[]) {
     t_config * configKernel = config_create("kernel.config");
     read_configs_kernel(configKernel);
 
-    loggerKernel = log_create("kernel.log","kernel",1,LOG_LEVEL_INFO);
+    loggerKernel = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
     loggerKernelDebug = log_create("kernelDebug.log", "kernel", 1, LOG_LEVEL_DEBUG);
 
-    char * pseudocode_file = argv[1];
+    char *pseudocode_file = argv[1];
     int process_size = atoi(argv[2]);
 
     start_queues();
@@ -64,11 +66,12 @@ int main(int argc, char *argv[]) {
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 
-    t_memory_args *memory_args = malloc(sizeof(t_memory_args));
-    memory_args->ip = ip_memoria;
-    memory_args->port = puerto_memoria; 
+    if (argc < 3) {
+        log_error(loggerKernel, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
     
-    connect_kernel_memory(memory_args);
+    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
@@ -80,19 +83,25 @@ int main(int argc, char *argv[]) {
     interrupt_args->port = puerto_escucha_interrupt;
     interrupt_args->type = "INTERRUPT";
     
-    //Creamos los hilos para levantar a la vez el dispatch y el interrupt
-    int err_dispatch = pthread_create(&dispatch_thread, NULL, start_dispatch_server, dispatch_args);
-    int err_interrupt = pthread_create(&interrupt_thread, NULL, start_interrupt_server, interrupt_args);
-    pthread_detach(dispatch_thread);
+    kernel_interrupt_socket = start_interrupt_server(interrupt_args);
+    kernel_dispatch_socket = start_dispatch_server(dispatch_args);
+    
+    int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_conections_kernel, kernel_interrupt_socket);
     pthread_detach(interrupt_thread);
 
-    if (err_dispatch != 0) {
-       log_error(loggerKernel, "Error al crear el hilo de Dispatch");
-    }
+    int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_conections_kernel, kernel_dispatch_socket);
+    pthread_join(dispatch_thread, NULL);
 
     if (err_interrupt != 0) {
-       log_error(loggerKernel, "Error al crear el hilo de Interrupt");
-    }
+        log_error(loggerKernel, "Error al crear el hilo de Interrupt");
+     }
+    
+    if (err_dispatch != 0) {
+        log_error(loggerKernel, "Error al crear el hilo de Dispatch");
+     }
+   
+
+    //kernel_io_socket = start_kernel_server(puerto_escucha_io)
 
     //Creamos el hilo de IOs
     // int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
@@ -139,9 +148,8 @@ int main(int argc, char *argv[]) {
 
     free(dispatch_args);
     free(interrupt_args);
-    free(memory_args);
-
-    //cleanup_kernel(); 
+    config_destroy(configKernel);
+    cleanup_kernel(); 
     
 }
 

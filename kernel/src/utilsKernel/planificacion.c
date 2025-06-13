@@ -18,6 +18,11 @@ sem_t large_term_semaphore;
 sem_t sem_memory_ready;
 sem_t connection_semaphore;
 sem_t large_to_short_p_semaphore;
+sem_t sem_new_list;
+sem_t sem_susp_ready_list;
+sem_t sem_exec_queue;
+sem_t sem_block_list;
+sem_t sem_ready_list;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_exec_queue;
@@ -28,11 +33,7 @@ pthread_mutex_t mutex_susp_block_queue;
 pthread_mutex_t mutex_block_queue;
 pthread_mutex_t io_blocked_mutex;
 
-sem_t sem_new_list;
-sem_t sem_susp_ready_list;
-sem_t sem_exec_queue;
-sem_t sem_block_list;
-sem_t sem_ready_list;
+
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -57,7 +58,6 @@ t_queue *exit_queue;
 
 t_log *loggerKernel;
 t_log *loggerKernelDebug;
-int memory_socket;
 
 //Inciamos las colas
 void start_queues(){
@@ -88,6 +88,11 @@ void start_semaphores(){
    sem_init(&sem_memory_ready,0,0);
    sem_init(&connection_semaphore,0,0);
    sem_init(&large_to_short_p_semaphore, 0, 0);
+   sem_init(&sem_new_list, 0, 0);
+   sem_init(&sem_susp_ready_list, 0, 0);
+   sem_init(&sem_ready_list, 0, 0);
+   sem_init(&sem_block_list, 0, 0);
+   sem_init(&sem_exec_queue, 0 ,0);
    pthread_mutex_init(&mutex_new_list, NULL);
    pthread_mutex_init(&mutex_ready_list, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
@@ -98,18 +103,31 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_block_queue, NULL);
    pthread_mutex_init(&mutex_io,NULL);
    pthread_mutex_init(&io_blocked_mutex,NULL);
-
-   sem_init(&sem_new_list, 0, 0);
-   sem_init(&sem_susp_ready_list, 0, 0);
-   sem_init(&sem_susp_ready_list, 0, 0);
-   sem_init(&sem_block_list, 0, 0);
-   sem_init(&sem_exec_queue, 0 ,0);
 }
 
 //Destruimos los semaforos
 void destroy_semaphores(){
 
     sem_destroy(&large_term_semaphore);
+    sem_destroy(&large_term_semaphore);
+    sem_destroy(&sem_memory_ready);
+    sem_destroy(&connection_semaphore);
+    sem_destroy(&large_to_short_p_semaphore);
+    sem_destroy(&sem_new_list);
+    sem_destroy(&sem_susp_ready_list);
+    sem_destroy(&sem_exec_queue);
+    sem_destroy(&sem_block_list);
+    sem_destroy(&sem_ready_list);
+    pthread_mutex_destroy(&mutex_new_list);
+    pthread_mutex_destroy(&mutex_ready_list);
+    pthread_mutex_destroy(&mutex_exec_queue);
+    pthread_mutex_destroy(&mutex_pcb_exec);
+    pthread_mutex_destroy(&mutex_exit_queue);
+    pthread_mutex_destroy(&mutex_susp_ready_list);
+    pthread_mutex_destroy(&mutex_susp_block_queue);
+    pthread_mutex_destroy(&mutex_block_queue);
+    pthread_mutex_destroy(&io_blocked_mutex);
+
 }
 
 //--------------------------------------------------------------------------------

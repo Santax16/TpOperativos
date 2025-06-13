@@ -8,8 +8,15 @@ typedef enum {
     HANDSHAKE_IO,
     HANDSHAKE_CPU,
     HANDSHAKE_KERNEL,
-    HANDSHAKE_MEMORIA
+    HANDSHAKE_MEMORIA,
+    HANDSHAKE_INTERRUPT,
+    HANDSHAKE_DISPATCH
 } ID;
+
+typedef struct {
+	ID module;
+	int socket;
+} Handshake;
 
 typedef struct {
     char* port;

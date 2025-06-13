@@ -32,6 +32,35 @@ t_log * loggerUtils;
 // 	free(buffer);
 // }
 
+int start_server(char *port, t_log *logger) {
+    int memory_socket;
+
+    struct addrinfo hints, *servinfo;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+
+    getaddrinfo(NULL, port, &hints, &servinfo);
+
+    // Creamos el socket de escucha del servidor
+    memory_socket = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
+
+    // Asociamos el socket a un puerto
+    bind(memory_socket, servinfo->ai_addr, servinfo->ai_addrlen);
+
+    // Escuchamos las conexiones entrantes
+    int ret = listen(memory_socket, SOMAXCONN);
+    if (ret == -1) {
+        log_error(logger, "Error al escuchar las conexiones entrantes");
+    }
+
+    freeaddrinfo(servinfo);
+
+    return memory_socket;
+}
+
 t_package *receive_package(int socket)
 { 
   t_package* package = malloc(sizeof(t_package));

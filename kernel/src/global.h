@@ -1,3 +1,6 @@
+#ifndef GLOBAL_H
+#define GLOBAL_H
+
 #include <commons/log.h>
 #include <commons/collections/queue.h>
 #include <pthread.h>
@@ -26,9 +29,12 @@ extern pthread_t listen_io_thread;
 extern pthread_t memory_thread;
 
 //Handshakes
+
+extern int kernel_dispatch_socket;
+extern int kernel_interrupt_socket;
+extern int memory_socket;
 extern int dispatch_socket;
 extern int interrupt_socket;
-extern int memory_socket;
 extern int io_socket;
 
 //Configs de Kernel
@@ -70,3 +76,4 @@ extern t_queue *susp_ready_queue;
 extern t_queue *exit_queue;
 extern t_list *devices_list;
 
+#endif /* GLOBAL_H */

@@ -1,3 +1,6 @@
+#ifndef IO_H
+#define IO_H
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <netdb.h>
@@ -8,3 +11,5 @@ void start_lists();
 void *init_listen_io(void *arg);
 void manage_io_connection(int socket_io, char *io_name);
 void *wait_end_of_io(void* arg);
+
+#endif /* IO_H */

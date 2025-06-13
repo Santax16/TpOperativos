@@ -33,6 +33,7 @@ int create_connection(char* ip, char* port) {
     freeaddrinfo(servinfo);
     return socket_cliente;
 }
+
 //Creamos el buffer y lo inicializamos
 void create_buffer(t_package *package)
 {

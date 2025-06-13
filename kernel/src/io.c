@@ -7,8 +7,6 @@ pthread_mutex_t mutex_io;
 
 t_list *devices_list;
 
-int io_socket;
-
 void start_lists(){
 
    devices_list = list_create();

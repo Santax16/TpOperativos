@@ -29,12 +29,12 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 }
 
 
-void *handle_package_memory (void * socket){
+void *handle_package_kernel(){
     
     loggerUtils = log_create("utils.log", "utils", 1, LOG_LEVEL_INFO);
     
     while(1){
-      t_package *package = receive_package(socket);
+      t_package *package = receive_package(kernel_socket);
       if(package == NULL){
         log_error(loggerUtils, "Error al recibir el paquete. Saliendo del hilo.");
         log_destroy(loggerUtils);
