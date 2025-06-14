@@ -94,30 +94,31 @@ int main(int argc, char *argv[]) {
     interrupt_args->port = puerto_escucha_interrupt;
     interrupt_args->type = "INTERRUPT";
     
-    // kernel_interrupt_socket = start_interrupt_server(interrupt_args);
-    // kernel_dispatch_socket = start_dispatch_server(dispatch_args);
+    kernel_interrupt_socket = start_interrupt_server(interrupt_args);
+    kernel_dispatch_socket = start_dispatch_server(dispatch_args);
     
-    // int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_conections_kernel, kernel_interrupt_socket);
-    // pthread_detach(interrupt_thread);
+    int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_conections_kernel, kernel_interrupt_socket);
+    pthread_detach(interrupt_thread);
 
-    // int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_conections_kernel, kernel_dispatch_socket);
-    // pthread_join(dispatch_thread, NULL);
-    // if (err_interrupt != 0) {
-    //     log_error(loggerKernel, "Error al crear el hilo de Interrupt");
-    //  }
+    int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_conections_kernel, kernel_dispatch_socket);
+    pthread_join(dispatch_thread, NULL);
+
+    if (err_interrupt != 0) {
+         log_error(loggerKernel, "Error al crear el hilo de Interrupt");
+    }
     
-    // if (err_dispatch != 0) {
-    //     log_error(loggerKernel, "Error al crear el hilo de Dispatch");
-    // }
+     if (err_dispatch != 0) {
+         log_error(loggerKernel, "Error al crear el hilo de Dispatch");
+    }
    
 
     //Creamos los hilos para las syscalls
-    //int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
-    //pthread_detach(syscall_receiver_thread);
+    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
+    pthread_detach(syscall_receiver_thread);
 
-    //if (err_syscall != 0) {
-    // log_error(loggerKernel, "Error al crear el hilo de Syscalls");
-    //}
+    if (err_syscall != 0) {
+    log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+    }
     
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
     args->size = process_size;

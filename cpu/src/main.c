@@ -69,6 +69,7 @@ int main(int argc, char *argv[]) {
     interrupt_args->ip = ip_kernel;
     interrupt_args->identifier = identifier;
 
+
     socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel");
     socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel");
     memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria");

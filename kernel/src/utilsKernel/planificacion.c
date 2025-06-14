@@ -183,8 +183,8 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
 
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     
-    log_info(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
-    printf("------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
+    log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
+    printf("--------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
     newPCB->size = process_size;
@@ -216,7 +216,7 @@ void wait_enter(){
            
             if (strcmp(line, "\n") == 0) {
                  log_debug(loggerKernelDebug,"¡Se presionó ENTER!\n");
-                 printf("---------------------------------------------------------------------------------------Se inicia planificacion a Largo Plazo--------------------------------------------------------------------------------\n\n");
+                 printf("------------------------------------------------------------------Se inicia planificacion a Largo Plazo--------------------------------------------------------------------\n\n");
                  sem_post(&large_term_semaphore);
                  return;
             } else {
@@ -231,7 +231,7 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
    
     pthread_t large_term_wait_thread;
     pthread_create(&large_term_wait_thread, NULL, wait_enter, NULL); 
-    pthread_detach(large_term_wait_thread);
+    pthread_join(large_term_wait_thread, NULL);
     sem_wait(&large_term_semaphore); 
     }
 
@@ -359,7 +359,7 @@ void* ltp_new_ready_FIFO(){
             list_add(new_list, pcb);
             pthread_mutex_unlock(&mutex_new_list);
             sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
-            log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+            log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
             continue;
         }
     }
@@ -402,7 +402,7 @@ void* ltp_new_ready_PMCP(){
             list_add(new_list, pcb);
             pthread_mutex_unlock(&mutex_new_list);
             sem_post(&sem_ready_list);
-            log_info(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+            log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
             continue;
         }
     }
@@ -490,7 +490,7 @@ void *stp_ready_exec_FIFO(){
         pthread_mutex_lock(&mutex_ready_list);
         if(list_is_empty(ready_list)){
             pthread_mutex_unlock(&mutex_ready_list);
-            log_info(loggerKernel, "No hay procesos en la cola de READY \n");
+            log_debug(loggerKernel, "No hay procesos en la cola de READY \n");
             continue;
         }
 
@@ -524,7 +524,7 @@ void* stp_ready_exec_SJF(){
         pthread_mutex_lock(&mutex_ready_list);
         if(list_is_empty(ready_list)){
             pthread_mutex_unlock(&mutex_ready_list);
-            log_info(loggerKernel, "No hay procesos en la cola de READY\n");
+            log_debug(loggerKernel, "No hay procesos en la cola de READY\n");
             continue;
         }
 
@@ -566,7 +566,7 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
         pthread_mutex_lock(&mutex_ready_list);
         if(list_size(ready_list) == 0){
             pthread_mutex_unlock(&mutex_ready_list);
-            log_info(loggerKernel, "No hay procesos en la cola de READY");
+            log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -629,7 +629,7 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
 //-------------------------------------------------------------------------------
 
 void *syscall_handler(int socket){
-  
+
     while (1) {
         
         t_package *package = receive_package(dispatch_socket);
