@@ -28,36 +28,44 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
 
 void *handle_package_kernel(){
+
+    log_debug(loggerMemoria, "Esperando paquetes de KERNEL en el socket: %d\n",kernel_socket);
     
     while(1){
       t_package *package = receive_package(kernel_socket);
+
+      log_debug(loggerMemoria, "messagetype: %d\n", package->message_type);
+      log_debug(loggerMemoria, "op_code: %d\n", package->op_code);
+
       if(package == NULL){
-        log_error(loggerUtils, "Error al recibir el paquete. Saliendo del hilo. \n");
-        log_destroy(loggerUtils);
+        log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
+        log_destroy(loggerMemoria);
         close(kernel_socket);
         return NULL;
       }
-      switch(package->op_code){
-      case INIT_PROCESS:    
-        t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
-        int pidKernel = data->PID; 
-        int *path_file = data->path_file; 
+      switch(package->op_code){
+        case INIT_PROCESS:    
+          t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+
+          int pidKernel = data->PID; 
+          int *path_file = data->path_file; 
+          
+          read_init_package_kernel(data,kernel_socket);
+          read_instruction(path_file, pidKernel);
+          
+          // free(package->buffer);
+          // free(package);
+          // free(data);
+          // close(kernel_socket);
+          // log_destroy(loggerUtils);
+          break;
+
+        case FINALIZE_PROCESS:
+          break;
         
-        read_init_package_kernel(data,kernel_socket);
-        read_instruction(path_file, pidKernel);
-        
-        free(package->buffer);
-        free(package);
-        free(data);
-        close(kernel_socket);
-        log_destroy(loggerUtils);
-        break;
-      case FINALIZE_PROCESS:
-        break;
-        
-      case DUMP_MEMORY:
-        break;
+        case DUMP_MEMORY:
+          break;
     }
     return NULL;
 }

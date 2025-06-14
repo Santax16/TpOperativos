@@ -12,6 +12,7 @@ pthread_t handle_package_cpu_thread;
 
 t_log* loggerMemoria;
 t_config* configMemoria;
+t_op_code result;
 
 int cpu_socket;
 int kernel_socket;
@@ -102,14 +103,14 @@ void memory_handler(int socket) {
             case HANDSHAKE_CPU:
                 log_debug(loggerMemoria, "## CPU Conectado - FD del socket: %d \n", *client);
                 cpu_socket = *client;
-                // pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, *client);
+                // pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, cpu_socket);
                 // pthread_detach(handle_package_cpu_thread);
                 break;
 
             case HANDSHAKE_KERNEL:
                 log_debug(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
-                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
+                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, *client);
                 pthread_detach(handle_package_kernel_thread);
                 break;
 
@@ -118,12 +119,9 @@ void memory_handler(int socket) {
                 break;
         }
     }
-
-    printf("Memoria inicializada, esperando hilos\n");
 }
 
 int main(){
-    
 
     loggerMemoria = log_create ("memoria.log", "memoria", 1, LOG_LEVEL_TRACE);
     configMemoria = config_create("memoria.config");

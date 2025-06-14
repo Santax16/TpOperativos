@@ -37,22 +37,18 @@ void wait_conections_kernel(int server_socket) {
 
     if (handshake == HANDSHAKE_INTERRUPT) {
         log_info(loggerKernel, "Se conectó INTERRUPT!");
-        send(client_socket, &resultOk, sizeof(uint32_t), 0);
         interrupt_socket = client_socket;
 
     } else if (handshake == HANDSHAKE_DISPATCH) {
         log_info(loggerKernel, "Se conectó DISPATCH!");
-        send(client_socket, &resultOk, sizeof(uint32_t), 0);
         dispatch_socket = client_socket;
     
     } else if (handshake == HANDSHAKE_IO) {
         log_info(loggerKernel, "Se conectó un IO!");
-        send(client_socket, &resultOk, sizeof(uint32_t), 0);
         io_socket = client_socket;
     
     } else {
         log_error(loggerKernel, "Se conectó un cliente desconocido");
-        send(client_socket, &resultError, sizeof(uint32_t), 0);
     }
 
 

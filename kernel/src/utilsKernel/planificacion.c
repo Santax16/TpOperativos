@@ -190,7 +190,7 @@ void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
     newPCB->status = STOP;
-    //wait_large_term_init(&large_term_semaphore);
+    wait_large_term_init(&large_term_semaphore);
     change_status(newPCB, NEW);
     pthread_mutex_lock(&mutex_new_list);
     list_add(new_list, newPCB);
@@ -334,7 +334,9 @@ void* ltp_new_ready_FIFO(){
         pthread_mutex_unlock(&mutex_new_list);
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
+        //handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
+        send_package(package, memory_socket);
+
 
         char response[5];
         recv(memory_socket, &response, sizeof(response), 0);

@@ -29,6 +29,8 @@ typedef enum {
 	FINALIZE_PROCESS,
 	DUMP_MEMORY,
 
+    HANDSHAKE_OK,
+
     //OP CODE KERNEL A CPU
 	EXEC_PROC, 
 	EXEC_OK,
