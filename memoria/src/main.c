@@ -47,8 +47,7 @@ void read_configs_memory (t_config * config){
 
 Handshake wait_conections_memory(int server_socket) {
 
-    int client_socket;
-    client_socket = accept(server_socket, NULL, NULL);
+    int client_socket = accept(server_socket, NULL, NULL);
 
     uint32_t handshake;
     uint32_t resultOk = 0;
@@ -58,19 +57,19 @@ Handshake wait_conections_memory(int server_socket) {
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
     if (client_socket == -1) {
-        log_error(loggerMemoria, "Error al aceptar un nuevo cliente");
+        log_error(loggerMemoria, "Error al aceptar un nuevo cliente \n");
         send(client_socket, &resultError, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_CPU) {
-        log_info(loggerMemoria, "Se conectó un CPU!");
+        log_debug(loggerMemoria, "Se conectó un CPU! \n");
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_KERNEL) {
-        log_info(loggerMemoria, "Se conectó un Kernel!");
+        log_debug(loggerMemoria, "Se conectó un Kernel! \n");
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
 
     } else {
-        log_error(loggerMemoria, "Se conectó un cliente desconocido");
+        log_error(loggerMemoria, "Se conectó un cliente desconocido \n");
         send(client_socket, &resultError, sizeof(uint32_t), 0);
     }
 
@@ -81,29 +80,41 @@ Handshake wait_conections_memory(int server_socket) {
 }
 
 void memory_handler(int socket) {
+    
+    if(socket < 0) {
+        log_error(loggerMemoria, "Socket de servidor inválido \n");
+        return;
+    }
+
     while (1) {
         Handshake result = wait_conections_memory(socket);
+
+        if (result.socket < 0) {
+            log_error(loggerMemoria, "Error al aceptar conexión del cliente \n");
+            continue;
+        }
+
         int module = result.module;
         int *client = malloc(sizeof(int));
         *client = result.socket;
 
         switch (module) {
             case HANDSHAKE_CPU:
-                log_info(loggerMemoria, "## CPU Conectado - FD del socket: %d ", *client);
+                log_debug(loggerMemoria, "## CPU Conectado - FD del socket: %d \n", *client);
                 cpu_socket = *client;
                 // pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, *client);
                 // pthread_detach(handle_package_cpu_thread);
                 break;
 
             case HANDSHAKE_KERNEL:
-                log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client);
+                log_debug(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
                 pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
                 pthread_detach(handle_package_kernel_thread);
                 break;
 
             default:
-                log_error(loggerMemoria, "## Conexión desconocida - FD del socket: %d ", *client);
+                log_error(loggerMemoria, "## Conexión desconocida - FD del socket: %d \n", *client);
                 break;
         }
     }
@@ -122,12 +133,10 @@ int main(){
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
 
-    log_info(loggerMemoria, "[MEMORIA] Escuchando en el puerto: %s", puerto_escucha);
+    log_debug(loggerMemoria, " Memoria escuchando en el puerto: %s \n", puerto_escucha);
 
-    
     memory_handler(server_socket);
 
-    
     config_destroy(configMemoria);
     log_destroy(loggerMemoria);
 }

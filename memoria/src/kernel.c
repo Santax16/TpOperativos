@@ -21,7 +21,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
             return;
         }
 
-        log_info(loggerMemoria, "OK - Proceso Puede Iniciar\n");
+        log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
         send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
         //Crear estructura para el proceso
 }
@@ -32,9 +32,9 @@ void *handle_package_kernel(){
     while(1){
       t_package *package = receive_package(kernel_socket);
       if(package == NULL){
-        log_error(loggerUtils, "Error al recibir el paquete. Saliendo del hilo.");
+        log_error(loggerUtils, "Error al recibir el paquete. Saliendo del hilo. \n");
         log_destroy(loggerUtils);
-        close(socket);
+        close(kernel_socket);
         return NULL;
       }
       switch(package->op_code){
@@ -44,13 +44,13 @@ void *handle_package_kernel(){
         int pidKernel = data->PID; 
         int *path_file = data->path_file; 
         
-        read_init_package_kernel(data,socket);
+        read_init_package_kernel(data,kernel_socket);
         read_instruction(path_file, pidKernel);
         
         free(package->buffer);
         free(package);
         free(data);
-        close(socket);
+        close(kernel_socket);
         log_destroy(loggerUtils);
         break;
       case FINALIZE_PROCESS:
@@ -106,6 +106,4 @@ void read_instruction(char* path, int pid){
     memory->cant_process++;
 
     log_info(loggerMemoria, "Proceso creado con PID: %d, Cantidad instrucciones: %d\n", process->pid, process->cant_instrucion);
-    // printf("pid:%d\n", process->pid);
-    // printf("cant_instrucion:%d\n", process->cant_instrucion);
 }

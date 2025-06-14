@@ -144,7 +144,7 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
 
 
 void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
-    log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+    log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
     int conection = create_connection(ip, port);
 
     if (conection < 0) {
@@ -158,11 +158,11 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
     
     if (result == -1) {
-        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
+        log_error(loggerKernel, "No se pudo conectar a %s! \n", destiny);
         return -1;
         
     } else {
-        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", destiny, ip, port, conection);
+        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, conection);
     }
 
     memory_socket = conection;
