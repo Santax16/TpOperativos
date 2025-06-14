@@ -98,8 +98,8 @@ void memory_handler(int socket) {
             case HANDSHAKE_KERNEL:
                 log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", *client);
                 kernel_socket = *client;
-                // pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
-                // pthread_detach(handle_package_kernel_thread);
+                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
+                pthread_detach(handle_package_kernel_thread);
                 break;
 
             default:
@@ -124,6 +124,7 @@ int main(){
 
     log_info(loggerMemoria, "[MEMORIA] Escuchando en el puerto: %s", puerto_escucha);
 
+    
     memory_handler(server_socket);
 
     

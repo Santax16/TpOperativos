@@ -15,7 +15,6 @@ void start_lists(){
 void *init_listen_io(void* arg){
     
     char* port = (char*) arg;
-    loggerKernel = log_create("kernel.log","kernel",1, LOG_LEVEL_INFO);
     int err;
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
@@ -35,7 +34,7 @@ void *init_listen_io(void* arg){
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_info(loggerKernel, "[KERNEL] Esperando conexiones de IO");
+    log_debug(loggerKernel,"Servidor de IO esperando conexiones en puerto %s...\n", port);
 
     while(1){
 
@@ -61,7 +60,7 @@ void *init_listen_io(void* arg){
         char *io_name = malloc(length);
         recv(io_socket, io_name, length, MSG_WAITALL);
 
-        log_info(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
+        log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
         manage_io_connection(io_socket, io_name);
     }
 

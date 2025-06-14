@@ -84,7 +84,7 @@ int start_dispatch_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor para %s esperando conexiones en puerto %s...\n", type, port);
     
     return server_socket;
     
@@ -110,7 +110,7 @@ int start_interrupt_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug,"Servidor %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor para %s esperando conexiones en puerto %s...\n", type, port);
 
     return server_socket;
 }

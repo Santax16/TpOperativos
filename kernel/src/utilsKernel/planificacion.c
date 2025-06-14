@@ -184,13 +184,13 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     
     log_info(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
-    printf("------------------------------------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------------------------\n\n");
+    printf("------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
     newPCB->status = STOP;
-    wait_large_term_init(&large_term_semaphore);
+    //wait_large_term_init(&large_term_semaphore);
     change_status(newPCB, NEW);
     pthread_mutex_lock(&mutex_new_list);
     list_add(new_list, newPCB);
@@ -232,7 +232,7 @@ void wait_large_term_init(sem_t *large_term_semaphore) {
     pthread_t large_term_wait_thread;
     pthread_create(&large_term_wait_thread, NULL, wait_enter, NULL); 
     pthread_detach(large_term_wait_thread);
-    sem_wait(large_term_semaphore); 
+    sem_wait(&large_term_semaphore); 
     }
 
 //PLANIFICACION A LARGO PLAZO

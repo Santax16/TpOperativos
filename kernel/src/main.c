@@ -73,6 +73,13 @@ int main(int argc, char *argv[]) {
     
     connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
+    int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
+    pthread_detach(listen_io_thread);
+
+    if (err_io != 0) {
+       log_error(loggerKernel, "Error al crear el hilo de IOs");
+    }
+
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
@@ -104,12 +111,7 @@ int main(int argc, char *argv[]) {
     //kernel_io_socket = start_kernel_server(puerto_escucha_io)
 
     //Creamos el hilo de IOs
-    // int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
-    // pthread_detach(listen_io_thread);
-
-    // if (err_io != 0) {
-    //    log_error(loggerKernel, "Error al crear el hilo de IOs");
-    // }
+  
 
     //Creamos los hilos para las syscalls
     //int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);

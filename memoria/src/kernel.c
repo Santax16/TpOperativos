@@ -9,8 +9,6 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
 
-  loggerMemoria = log_create("memoria.log", "memoria", 1, LOG_LEVEL_INFO);
-
     int pid = data->PID;
     int size = data->size;
     char *path_file = data->path_file;
@@ -30,8 +28,6 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
 
 void *handle_package_kernel(){
-    
-    loggerUtils = log_create("utils.log", "utils", 1, LOG_LEVEL_INFO);
     
     while(1){
       t_package *package = receive_package(kernel_socket);
