@@ -36,15 +36,15 @@ void wait_conections_kernel(int server_socket) {
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
     if (handshake == HANDSHAKE_INTERRUPT) {
-        log_info(loggerKernel, "Se conectó INTERRUPT!");
+        log_debug(loggerKernel, "Se conectó INTERRUPT!");
         interrupt_socket = client_socket;
 
     } else if (handshake == HANDSHAKE_DISPATCH) {
-        log_info(loggerKernel, "Se conectó DISPATCH!");
+        log_debug(loggerKernel, "Se conectó DISPATCH!");
         dispatch_socket = client_socket;
     
     } else if (handshake == HANDSHAKE_IO) {
-        log_info(loggerKernel, "Se conectó un IO!");
+        log_debug(loggerKernel, "Se conectó un IO!");
         io_socket = client_socket;
     
     } else {

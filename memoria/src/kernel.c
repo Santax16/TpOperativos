@@ -44,12 +44,12 @@ void *handle_package_kernel(){
 
       switch(package->op_code){
         case INIT_PROCESS:    
-          t_buffer_PID_SIZE_to_MEMORY* data = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+          t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
-          int pidKernel = data->PID; 
-          int *path_file = data->path_file; 
+          int pidKernel = data_init->PID; 
+          int *path_file = data_init->path_file; 
           
-          read_init_package_kernel(data,kernel_socket);
+          read_init_package_kernel(data_init,kernel_socket);
           read_instruction(path_file, pidKernel);
           
           // free(package->buffer);
@@ -60,9 +60,30 @@ void *handle_package_kernel(){
           break;
 
         case FINALIZE_PROCESS:
+          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+          int pid_final = data_final->PID;
+
+          t_process *process = process_id_search(pid_final);
+
+          if (process == NULL){
+            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid_final);
+            send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
+            break;
+          }
+
+          //ACA DEBERIA ESTAR TODA LA LOGICA DE COMO SACAR AL PROCESO DE MEMORIA
+
+
+
           break;
         
         case DUMP_MEMORY:
+          
+          t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
+          int pid_dump = data_dump->PID;
+
+          //ACA DEBERIA ESTAR TODA LA LOGICA DEL DUMP DE MEMORIA
+
           break;
     }
     return NULL;
