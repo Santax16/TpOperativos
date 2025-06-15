@@ -27,38 +27,51 @@ int main(int argc, char *argv[]) {
     log_debug(loggerIO, "Esperando peticiones del Kernel...");
 
     while (1) {
-        int cod_op; //Recibe un cod queque representa una operacion
-        if (recv(kernel_socket, &cod_op, sizeof(int), 0) <= 0) {
-            log_error(loggerIO, "Se desconectó el Kernel o hubo un error");
+        t_package *package = receive_package(kernel_socket);
+
+        if (package == NULL) {
+            log_error(loggerIO, "Error al recibir paquete del Kernel");
             break;
-        } //Espera que el kernel le mande un int que indica el tipo de mensaje
+        }
 
-        switch (cod_op) {
-            case 2:  //si cod_op == 2 recibe un tiempo y el pid
-                uint32_t io_time;
-                uint32_t pid;
+        switch (package->op_code) {
 
-                //Recibo los datos Tiempo y Pid
-                if (recv(kernel_socket, &io_time, sizeof(uint32_t), 0) <= 0 || recv(kernel_socket, &pid, sizeof(uint32_t), 0) <= 0){
-
-                    log_error(loggerIO, "Error al recibir datos de IO");
-                    break;
-
-                    log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", pid, io_time);
-
-                    usleep(io_time * 1000); //Simula la operacion de IO
-
-                    log_info(loggerIO, "## PID: %d - Fin de IO", pid);
-
-                    int response = 1; 
-                    send(kernel_socket, &response, sizeof(int), 0);
-
-                    break;
-                }
+            case SYSCALL_IO:
+                t_buffer_IO_NAME_TIME_MS_SYSCALL_IO* buffer = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
                 
-        default:
-            log_warning(loggerIO, "Código de operación desconocido: %d", cod_op);
-            break;
+                if (buffer == NULL) {
+                    log_error(loggerIO, "Error al deserializar el buffer de IO");
+                    free(package);
+                    continue;
+                }
+
+                if (buffer->time_ms <= 0) {
+                    log_error(loggerIO, "Tiempo de IO inválido: %d", buffer->time_ms);
+                    free(buffer);
+                    delete_package(package);
+                    continue;
+                }
+
+                if (buffer->PID <= 0) {
+                    log_error(loggerIO, "PID inválido: %d", buffer->PID);
+                    free(buffer);
+                    delete_package(package);
+                    continue;
+                }
+
+                log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->PID, buffer->time_ms);
+
+                usleep(buffer->time_ms * 1000);
+                 
+                log_info(loggerIO, "## PID: %d - Fin de IO", buffer->PID);
+        
+                t_package *response_package = create_package(MESSAGE, IO_COMPLETED);
+                send_package(kernel_socket, response_package);
+                break;
+    
+            default:
+              log_error(loggerIO, "Código de operación desconocido: %d", package->op_code);
+              break;
         }
     }
     

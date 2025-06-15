@@ -38,6 +38,7 @@ int page_levels;
 t_log* loggerCPU;
 t_log* loggerCPUdebug;
 
+t_op_code conection;
 
 int main(int argc, char *argv[]) {
 
@@ -69,37 +70,9 @@ int main(int argc, char *argv[]) {
     interrupt_args->ip = ip_kernel;
     interrupt_args->identifier = identifier;
 
-
+    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria");
     socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel");
     socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel");
-    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria");
-
-    // int err_memory = pthread_create(&memory_thread, NULL, connect_cpu_memory, memory_args);
-    // pthread_detach(memory_thread);
-
-    //   if (err_memory != 0) {
-    //    log_error(loggerCPUdebug, "Error al crear el hilo de Memoria");
-    // }
-
-    // int err_interrupt = pthread_create(&interrupt_thread, NULL, connect_interrupt_kernel, interrupt_args);
-    // pthread_detach(interrupt_thread);
-
-    // if (err_interrupt != 0) {
-    //    log_error(loggerCPUdebug, "Error al crear el hilo de Interrupt");
-    // }
-
-    // int err_dispatch = pthread_create(&dispatch_thread, NULL, connect_dispatch_kernel, dispatch_args);
-    // pthread_detach(dispatch_thread);
-
-    // if (err_dispatch != 0) {
-    //    log_error(loggerCPUdebug, "Error al crear el hilo de Dispatch");
-    // }
-
-    // //get_process_from_kernel(socket_dispatch);
-    // // Liberar recursos
-    // pthread_exit(&memory_thread);
-    // pthread_exit(&interrupt_thread);
-    // pthread_exit(&dispatch_thread);
 
     log_destroy(loggerCPU);
     log_destroy(loggerCPUdebug);
@@ -111,4 +84,5 @@ int main(int argc, char *argv[]) {
 // Inicializar TLB
 // tlb = malloc(sizeof(t_tlb_general));
 // init_tlb_general(tlb, atoi(entradas_TLB), strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, loggerCPU);
+
 

@@ -10,9 +10,7 @@ int memory_socket;
 int kernel_socket;
 int dispatch_socket;
 int interrupt_socket;
-int io_socket;
-
-Handshake aux2,aux1;
+int kernel_io_socket;
 
 pthread_t long_term_thread;
 pthread_t mid_term_thread;
@@ -22,6 +20,10 @@ pthread_t interrupt_thread;
 pthread_t syscall_receiver_thread;
 pthread_t listen_io_thread;
 pthread_t memory_thread;
+pthread_t io_thread;
+
+t_op_code conection = HANDSHAKE_OK;
+
 
 void cleanup_kernel() {
     
@@ -47,7 +49,7 @@ int main(int argc, char *argv[]) {
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 
-    t_config * configKernel = config_create("kernel.config");
+    configKernel = config_create("kernel.config");
     read_configs_kernel(configKernel);
 
     loggerKernel = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
@@ -70,38 +72,34 @@ int main(int argc, char *argv[]) {
         log_error(loggerKernel, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    
-    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
-
-    //kernel_io_socket = start_kernel_server(puerto_escucha_io)
-
-    //Creamos el hilo de IOs
-  
-    // int err_io = pthread_create(&listen_io_thread, NULL, init_listen_io, puerto_escucha_io);
-    // pthread_detach(listen_io_thread);
-
-    // if (err_io != 0) {
-    //    log_error(loggerKernel, "Error al crear el hilo de IOs");
-    // }
 
     //Asocio los respectivos argumentos al dispatch
     server_args_t *dispatch_args = malloc(sizeof(server_args_t));
     dispatch_args->port = puerto_escucha_dispatch;
-    dispatch_args->type = "DISPATCH";
 
     //Asocio los respectivos argumentos al interrupt
     server_args_t *interrupt_args = malloc(sizeof(server_args_t));
     interrupt_args->port = puerto_escucha_interrupt;
-    interrupt_args->type = "INTERRUPT";
+
+    server_args_t * io_args = malloc(sizeof(server_args_t));
+    io_args ->port = puerto_escucha_io;
     
+    kernel_io_socket = start_io_server(io_args);
     kernel_interrupt_socket = start_interrupt_server(interrupt_args);
     kernel_dispatch_socket = start_dispatch_server(dispatch_args);
+
+     printf("----------------------------------------------------------------Servidores Iniciados----------------------------------------------------------------------------\n\n");
     
+    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+    int err_io = pthread_create(&io_thread, NULL, init_listen_io, kernel_io_socket);
+    pthread_detach(io_thread);
+
     int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_conections_kernel, kernel_interrupt_socket);
     pthread_detach(interrupt_thread);
 
     int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_conections_kernel, kernel_dispatch_socket);
-    pthread_join(dispatch_thread, NULL);
+    pthread_detach(dispatch_thread);
 
     if (err_interrupt != 0) {
          log_error(loggerKernel, "Error al crear el hilo de Interrupt");
@@ -110,20 +108,24 @@ int main(int argc, char *argv[]) {
      if (err_dispatch != 0) {
          log_error(loggerKernel, "Error al crear el hilo de Dispatch");
     }
-   
+
+    if (err_io != 0) {
+       log_error(loggerKernel, "Error al crear el hilo de IOs");
+    }
 
     //Creamos los hilos para las syscalls
-    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
-    pthread_detach(syscall_receiver_thread);
+    // int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, dispatch_socket);
+    // pthread_detach(syscall_receiver_thread);
 
-    if (err_syscall != 0) {
-    log_error(loggerKernel, "Error al crear el hilo de Syscalls");
-    }
+    // if (err_syscall != 0) {
+    // log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+    // }
     
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
 
+    sem_wait(&conections_ready_semaphore);
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
     pthread_detach(long_term_thread);

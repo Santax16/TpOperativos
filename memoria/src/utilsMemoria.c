@@ -20,66 +20,6 @@ void init_memory_list(){
 }
 
 
-// int start_memoria_as_server(char *port)
-// {
-//     start_semaphores_memory();
-//     int err;
-//     struct addrinfo hints, *server_info;
-//     memset(&hints, 0, sizeof(hints));
-//     hints.ai_family = AF_INET;
-//     hints.ai_socktype = SOCK_STREAM;
-//     hints.ai_flags = AI_PASSIVE;
-
-//     err = getaddrinfo(NULL, port, &hints, &server_info);
-
-//     int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
-
-//     err = setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
-//     err = bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
-//     err = listen(server_socket, SOMAXCONN);
-//     freeaddrinfo(server_info);
-
-//     log_info(loggerMemoria,"Memoria esperando conexiones...\n");
-
-//     while (1)
-//     {
-//         t_package *package;
-//         int client_socket = accept(server_socket, NULL, NULL);
-//         ID code;  
-//         recv(client_socket, &code, sizeof(ID), 0);
-
-//         switch (code)
-//         {
-//         case HANDSHAKE_CPU:
-//             printf("Se conectó CPU\n");
-//             // Creo hilos para recibir paquetes de CPU
-//             handshake = HANDSHAKE_CPU;
-//             send(client_socket, &handshake, sizeof(ID), 0);
-//             pthread_t threadsCPU;
-//             pthread_create(&threadsCPU, NULL, handle_package_cpu, client_socket);
-//             pthread_detach(threadsCPU);
-//             break;
-
-//         case HANDSHAKE_KERNEL:
-//             log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d ", client_socket);
-//             log_info(loggerMemoria, "Se conectó KERNEL\n");
-//             handshake = HANDSHAKE_KERNEL;
-//             send(client_socket,&handshake,sizeof(ID),0);
-//             // Creo los hilos para recibir paquetes de Kernel
-//             pthread_t threadsKernel;
-//             pthread_create(&threadsKernel, NULL, handle_package_memory, client_socket);
-//             pthread_detach(threadsKernel);
-//             break;
-
-//         default:
-//             printf("Código desconocido\n");
-//         }
-//     }
-//     // log_destroy(logger);
-//     close(server_socket);
-//     return 0;
-// }
-
 // ------------------------------------------------------------------
 // ------------------------------------------------------------------
 // ------------------------PARTES CPU--------------------------------
@@ -127,15 +67,6 @@ void handle_package_cpu(void * socket){
     }
 }
 
-// t_process* process_id_search(int pid){
-//     for (int i=0; i < memory->cant_process; i++){
-//         if(memory->process[i]->pid == pid){
-//             return &memory->process[i];
-//         }
-//     }
-//     return NULL; 
-// }
-
 t_process* process_id_search(int pid) {
     for (int i = 0; i < memory->cant_process; i++) {
         t_process* process = list_get(memory->process, i);
@@ -145,7 +76,6 @@ t_process* process_id_search(int pid) {
     }
     return NULL;
 }
-
 
 char* get_instruction(int pid, int pc){
     t_process* process = process_id_search(pid);

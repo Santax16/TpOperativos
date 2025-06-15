@@ -57,21 +57,15 @@ Handshake wait_conections_memory(int server_socket) {
 
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
-    if (client_socket == -1) {
+    if (client_socket < 0) {
         log_error(loggerMemoria, "Error al aceptar un nuevo cliente \n");
         send(client_socket, &resultError, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_CPU) {
-        log_debug(loggerMemoria, "Se conectó un CPU! \n");
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_KERNEL) {
-        log_debug(loggerMemoria, "Se conectó un Kernel! \n");
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
-
-    } else {
-        log_error(loggerMemoria, "Se conectó un cliente desconocido \n");
-        send(client_socket, &resultError, sizeof(uint32_t), 0);
     }
 
     clientHandshake.module = handshake;
@@ -105,6 +99,7 @@ void memory_handler(int socket) {
                 cpu_socket = *client;
                 // pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, cpu_socket);
                 // pthread_detach(handle_package_cpu_thread);
+                printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
                 break;
 
             case HANDSHAKE_KERNEL:
@@ -130,8 +125,6 @@ int main(){
     read_configs_memory(configMemoria);
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
-
-    log_debug(loggerMemoria, " Memoria escuchando en el puerto: %s \n", puerto_escucha);
 
     memory_handler(server_socket);
 

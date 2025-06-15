@@ -29,6 +29,7 @@ typedef enum {
 	FINALIZE_PROCESS,
 	DUMP_MEMORY,
 
+	//RESPUESTAS DE HANDSHAKE
     HANDSHAKE_OK,
 
     //OP CODE KERNEL A CPU
@@ -54,8 +55,12 @@ typedef enum {
     READ_MEMORY,
     WRITE_MEMORY,
     START_PROCESS,
+
     // DUMP_MEMORY,
-    EXIT_PROCESS
+    EXIT_PROCESS,
+
+	//OP CODE IO A KERNEL
+	IO_COMPLETED,
 
 } t_op_code;
 
@@ -91,6 +96,7 @@ typedef struct{
 } t_buffer_PID_to_MEMORY_DUMP_MEMORY;
 
 typedef struct{
+	int PID;
 	int time_ms;
 	char *io_name;
 } t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;

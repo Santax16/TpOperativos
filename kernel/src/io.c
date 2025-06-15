@@ -12,60 +12,37 @@ void start_lists(){
    devices_list = list_create();
 }
 
-void *init_listen_io(void* arg){
+void *init_listen_io(int server_socket){
     
-    char* port = (char*) arg;
-    int err;
-    struct addrinfo hints, *server_info;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_PASSIVE;
-
-    err = getaddrinfo(NULL, port, &hints, &server_info);
-    if (err != 0) {
-        log_error(loggerKernel, "getaddrinfo falló: %s", gai_strerror(err));
-        return NULL;
-    }
-
-    int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
-    setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
-    bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
-    listen(server_socket, SOMAXCONN);
-    freeaddrinfo(server_info);
-
-    log_debug(loggerKernel,"Servidor de IO esperando conexiones en puerto %s...\n", port);
-
     while(1){
 
-         io_socket = accept(server_socket, NULL, NULL);
-        
-        if(io_socket < 0){
-            log_error(loggerKernel, "Error al aceptar conexión IO");
-            continue;
-        }
+    int client_socket;
+    client_socket = accept(server_socket, NULL, NULL);
 
-        ID handshake;
-        recv(io_socket, &handshake, sizeof(ID), MSG_WAITALL);
-        
-        if(handshake != HANDSHAKE_IO){
-            log_error(loggerKernel, "Handshake incorrecto: %d", handshake);
-            close(io_socket);
-            continue;
-        }
+    ID handshake;
+    uint32_t resultOk = 0;
+    uint32_t resultError = -1;
 
-        int length;
-        recv(io_socket, &length, sizeof(int), MSG_WAITALL);
+    recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
-        char *io_name = malloc(length);
-        recv(io_socket, io_name, length, MSG_WAITALL);
+    if(handshake != HANDSHAKE_IO){
+        log_error(loggerKernel, "Handshake incorrecto: %d", handshake);
+        close(kernel_io_socket);
+        continue;
+    }
+    int length;
+    recv(kernel_io_socket, &length, sizeof(int), MSG_WAITALL);
 
-        log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
-        manage_io_connection(io_socket, io_name);
+    char *io_name = malloc(length);
+    recv(kernel_io_socket, io_name, length, MSG_WAITALL);
+
+    log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
+    manage_io_connection(kernel_io_socket, io_name);
     }
 
-    return NULL;
 }
+        
+
 
 void manage_io_connection(int io_socket, char *io_name){
     
@@ -79,7 +56,7 @@ void manage_io_connection(int io_socket, char *io_name){
     list_add(devices_list, io_device);
     pthread_mutex_unlock(&mutex_io);
     
-    log_info(loggerKernel, "Tamaño de la lista: %d", list_size(devices_list));
+    log_debug(loggerKernel, "Tamaño de la lista: %d", list_size(devices_list));
     // pthread_t io_thread;
     // pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
     // pthread_detach(io_thread);

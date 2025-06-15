@@ -6,6 +6,7 @@
 #include <utils/utilsServer.h>
 
 void read_configs_kernel(t_config * config);
+int start_io_server(void *args);
 int start_dispatch_server(void *args);
 int start_interrupt_server(void *args);
 void wait_conections_kernel(int server_socket);
@@ -14,7 +15,6 @@ t_package * init_package_to_send_CPU(int pid, int pc);
 void *send_CPU_process_dispatch(t_PCB *pcb);
 
 //void connect_kernel_memory(void *args);
-void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket);
 t_package * init_package_to_send_MEMORY(int pid, int size, char* path_file);
 
 void change_status(t_PCB* pcb, t_status_process status);

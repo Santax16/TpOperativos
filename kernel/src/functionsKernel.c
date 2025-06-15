@@ -1,6 +1,8 @@
 #include "functionsKernel.h"
 #include "global.h"
 
+t_config *configKernel;
+
 //Lectura configs Kernel
 void read_configs_kernel(t_config * config){
 
@@ -26,6 +28,7 @@ void read_configs_kernel(t_config * config){
 
 void wait_conections_kernel(int server_socket) {
 
+    read_configs_kernel(configKernel);
     int client_socket;
     client_socket = accept(server_socket, NULL, NULL);
 
@@ -36,22 +39,47 @@ void wait_conections_kernel(int server_socket) {
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
     if (handshake == HANDSHAKE_INTERRUPT) {
-        log_debug(loggerKernel, "Se conectó INTERRUPT!");
+        log_debug(loggerKernel, "Conectado a INTERRUPT a traves del puerto %s -- FD: %d \n" ,puerto_escucha_interrupt, client_socket);
         interrupt_socket = client_socket;
 
     } else if (handshake == HANDSHAKE_DISPATCH) {
-        log_debug(loggerKernel, "Se conectó DISPATCH!");
+        log_debug(loggerKernel, "Conectado a DISPATCH a traves del puerto %s -- FD: %d \n" ,puerto_escucha_dispatch, client_socket);
         dispatch_socket = client_socket;
+        sem_post(&conections_ready_semaphore);
     
     } else if (handshake == HANDSHAKE_IO) {
         log_debug(loggerKernel, "Se conectó un IO!");
-        io_socket = client_socket;
+        kernel_io_socket = client_socket;
     
     } else {
         log_error(loggerKernel, "Se conectó un cliente desconocido");
     }
 
+    send(client_socket, &resultOk, sizeof(uint32_t), 0);
+}
 
+int start_io_server(void *args)
+{
+	server_args_t* server_args = (server_args_t*)args;
+    char* port = server_args->port;
+
+    struct addrinfo hints, *server_info;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+
+    getaddrinfo(NULL, port, &hints, &server_info);
+
+    int server_socket = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
+    setsockopt(server_socket, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
+    bind(server_socket, server_info->ai_addr, server_info->ai_addrlen);
+    listen(server_socket, SOMAXCONN);
+    freeaddrinfo(server_info);
+
+    log_debug(loggerKernelDebug,"Servidor para IO esperando conexiones en puerto %s...\n",  port);
+    
+    return server_socket;
 }
 
 //-------------------------------------------------------------------------------
@@ -80,7 +108,7 @@ int start_dispatch_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug,"Servidor para %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor para DISPATCH esperando conexiones en puerto %s...\n", port);
     
     return server_socket;
     
@@ -90,7 +118,6 @@ int start_interrupt_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
-    char* type = server_args->type;
 
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
@@ -106,7 +133,7 @@ int start_interrupt_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug,"Servidor para %s esperando conexiones en puerto %s...\n", type, port);
+    log_debug(loggerKernelDebug,"Servidor para INTERRUPT esperando conexiones en puerto %s...\n", port);
 
     return server_socket;
 }
@@ -162,23 +189,6 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     }
 
     memory_socket = conection;
-}
-
-
-void * handshakeResultProcess(char *ip, char * port, t_package * package, int memory_socket){
-
-    ID handshake = HANDSHAKE_KERNEL;
-    ID response;
-    send(memory_socket, &handshake, sizeof(ID), 0);
-    recv(memory_socket, &response, sizeof(ID), 0);
-   
-    if (response != HANDSHAKE_KERNEL) {
-        log_error(loggerKernel,"Handshake inválido con Memoria\n");
-        close(memory_socket);
-        return false;
-    }
-    // Enviar el paquete
-    send_package(package, memory_socket);
 }
 
 t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){

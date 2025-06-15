@@ -195,10 +195,13 @@ t_buffer_PID_to_MEMORY_DUMP_MEMORY *deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY
 void *serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, int *bytes) {
 
     int size_io_name = strlen(buffer->io_name) + 1;
-	*bytes = sizeof(int) + size_io_name;
+	*bytes = sizeof(int) + sizeof(int) + size_io_name;
     
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
+
+    memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
+	offset += sizeof(int);
 
     memcpy(serialized_buffer + offset, &(buffer->time_ms), sizeof(int));
 	offset += sizeof(int);
@@ -213,6 +216,9 @@ t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_
     
     t_buffer_IO_NAME_TIME_MS_SYSCALL_IO* deserialized_buffer = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
     int offset = 0;
+
+    memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     memcpy(&(deserialized_buffer->time_ms), buffer + offset, sizeof(int));
     offset += sizeof(int);

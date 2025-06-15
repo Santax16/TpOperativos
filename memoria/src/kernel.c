@@ -13,27 +13,22 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     int size = data->size;
     char *path_file = data->path_file;
 
-    log_info(loggerMemoria,"Recibido proceso - PID: %d, Tamaño: %d - File path %s\n", pid, size, path_file);
+    log_info(loggerMemoria,"PID: %d - Proceso Creado - Tamaño: %d\n", pid, size);
 
         if (size > atoi(tam_memoria)) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
-            send(socket, "FAIL", strlen("FAIL") + 1, 0); // Enviar respuesta
+            send(socket, "FAIL", strlen("FAIL") + 1, 0);
             return;
         }
 
         log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
-        send(socket, "OK", strlen("OK") + 1, 0); // Enviar respuesta
-        //Crear estructura para el proceso
-}
+        send(socket, "OK", strlen("OK") + 1, 0);
 
-
+      }
 void *handle_package_kernel(){
     
     while(1){
       t_package *package = receive_package(kernel_socket);
-
-      log_debug(loggerMemoria, "messagetype: %d\n", package->message_type);
-      log_debug(loggerMemoria, "op_code: %d\n", package->op_code);
 
       if(package == NULL){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
@@ -72,6 +67,7 @@ void *handle_package_kernel(){
           }
 
           //ACA DEBERIA ESTAR TODA LA LOGICA DE COMO SACAR AL PROCESO DE MEMORIA
+          
 
 
 

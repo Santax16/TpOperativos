@@ -13,6 +13,7 @@
 //Variables Globales
 extern t_PCB *pcb_global;
 extern int global_pid;
+extern t_config * configKernel;
 
 //Logger de Kernel
 extern t_log * loggerKernel;
@@ -27,6 +28,7 @@ extern pthread_t interrupt_thread;
 extern pthread_t syscall_receiver_thread;
 extern pthread_t listen_io_thread;
 extern pthread_t memory_thread;
+extern pthread_t io_thread;
 
 //Handshakes
 
@@ -35,7 +37,7 @@ extern int kernel_interrupt_socket;
 extern int memory_socket;
 extern int dispatch_socket;
 extern int interrupt_socket;
-extern int io_socket;
+extern int kernel_io_socket;
 
 //Configs de Kernel
 extern char *ip_memoria;
@@ -55,6 +57,7 @@ extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
 extern sem_t connection_semaphore;
 extern sem_t large_to_short_p_semaphore;
+extern sem_t conections_ready_semaphore;
 
 
 //Mutex de Kernel

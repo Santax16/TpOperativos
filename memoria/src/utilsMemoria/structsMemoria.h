@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <utils/structsKernel.h>
 
-
 //struct para recibir instruccion 
 typedef struct{
     int pid; 

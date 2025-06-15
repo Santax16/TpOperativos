@@ -8,7 +8,7 @@
 #include <sys/socket.h>
 
 void start_lists();
-void *init_listen_io(void *arg);
+void *init_listen_io(int server_socket);
 void manage_io_connection(int socket_io, char *io_name);
 void *wait_end_of_io(void* arg);
 

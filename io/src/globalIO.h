@@ -8,3 +8,5 @@ extern char* ip_kernel;
 extern char* puerto_kernel;
 extern char* log_level;
 extern char* interface_name;
+
+extern int io_socket;

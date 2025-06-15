@@ -17,6 +17,7 @@ t_list * io_devices;
 sem_t large_term_semaphore;
 sem_t sem_memory_ready;
 sem_t connection_semaphore;
+sem_t conections_ready_semaphore;
 sem_t large_to_short_p_semaphore;
 sem_t sem_new_list;
 sem_t sem_susp_ready_list;
@@ -32,8 +33,6 @@ pthread_mutex_t mutex_susp_ready_list;
 pthread_mutex_t mutex_susp_block_queue;
 pthread_mutex_t mutex_block_queue;
 pthread_mutex_t io_blocked_mutex;
-
-
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -93,6 +92,7 @@ void start_semaphores(){
    sem_init(&sem_ready_list, 0, 0);
    sem_init(&sem_block_list, 0, 0);
    sem_init(&sem_exec_queue, 0 ,0);
+   sem_init(&conections_ready_semaphore, 0, 0);
    pthread_mutex_init(&mutex_new_list, NULL);
    pthread_mutex_init(&mutex_ready_list, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
@@ -184,7 +184,7 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     
     log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
-    printf("--------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
+    printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
     newPCB->size = process_size;
@@ -216,7 +216,7 @@ void wait_enter(){
            
             if (strcmp(line, "\n") == 0) {
                  log_debug(loggerKernelDebug,"¡Se presionó ENTER!\n");
-                 printf("------------------------------------------------------------------Se inicia planificacion a Largo Plazo--------------------------------------------------------------------\n\n");
+                 printf("---------------------------------------------------------------Se inicia planificacion a Largo Plazo------------------------------------------------------------\n\n");
                  sem_post(&large_term_semaphore);
                  return;
             } else {
@@ -334,9 +334,7 @@ void* ltp_new_ready_FIFO(){
         pthread_mutex_unlock(&mutex_new_list);
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        //handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
         send_package(package, memory_socket);
-
 
         char response[5];
         recv(memory_socket, &response, sizeof(response), 0);
@@ -379,7 +377,7 @@ void* ltp_new_ready_PMCP(){
         pthread_mutex_unlock(&mutex_new_list);
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        handshakeResultProcess(ip_memoria, puerto_memoria, package, memory_socket);
+        send_package(package, memory_socket);
 
         char response[5];
         recv(memory_socket, &response, sizeof(response), 0);
@@ -789,53 +787,55 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
 //SYSCALL_IO
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 
-    t_io_devices * searched_io = NULL;
+    log_info(loggerKernel, "SYSCALL_IO recibido para dispositivo: %s, tiempo: %d ms", buffer->io_name, buffer->time_ms);
 
+    t_io_devices *searched_io = NULL;
+    pthread_mutex_lock(&mutex_io);
     for (int i = 0; i < list_size(devices_list); i++){
-
-       t_io_devices *device = list_get(devices_list,i);
-       
-       if(strcmp(device->io_name, buffer->io_name) == 0){
+        t_io_devices *device = list_get(devices_list,i);
+        if(strcmp(device->io_name, buffer->io_name) == 0){
         searched_io = device;
         break;
        }
     }
+    pthread_mutex_unlock(&mutex_io);
 
     if (searched_io == NULL) {
-
-     log_error (loggerKernel, "No se pudo encontrar el dispositivo %d\n", buffer->io_name); 
-     update_burst_estimate();
-     change_status(pcb_global, EXIT);
-     pthread_mutex_lock(&mutex_exit_queue);
-     queue_push(exit_queue, pcb_global);
-     pthread_mutex_unlock(&mutex_exit_queue);
-     //funcion para matar el proceso
-     return;
+        log_error (loggerKernel, "No se encontro el dispositivo %d\n", buffer->io_name); 
+        update_burst_estimate();
+        change_status(pcb_global, EXIT);
+        pthread_mutex_lock(&mutex_exit_queue);
+        queue_push(exit_queue, pcb_global);
+        pthread_mutex_unlock(&mutex_exit_queue);
+        return;
     }
+
     else{
-     update_burst_estimate();
-     change_status(pcb_global, BLOCKED);
-     t_io_blocked * blocked_io = malloc(sizeof(t_io_blocked));
-     blocked_io->time = buffer->time_ms;
-     blocked_io->pid = pcb_global->PID;
+        update_burst_estimate();
+        change_status(pcb_global, BLOCKED);
 
-     pthread_mutex_lock(&io_blocked_mutex);
-     queue_push(searched_io->blocked_process, blocked_io);
-     pthread_mutex_unlock(&io_blocked_mutex);
+        t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
+        blocked_io->time = buffer->time_ms;
+        blocked_io->pid = pcb_global->PID;
 
-     if(searched_io->free == true && list_size (searched_io->blocked_process) > 0)
-     {
-        t_io_blocked * to_send = queue_pop(searched_io->blocked_process); 
-        searched_io->free = false;
+        pthread_mutex_lock(&io_blocked_mutex);
+        queue_push(searched_io->blocked_process, blocked_io);
+        pthread_mutex_unlock(&io_blocked_mutex);
 
-        send(io_socket, &to_send->time, sizeof(uint32_t), 0); //Esto habria que mandarlo como un paquete
-        send(io_socket, &to_send->pid, sizeof(uint32_t), 0);
+        if (searched_io->free) {
+            searched_io->free = false;
+            //searched_io->current_pid = pcb_global->PID;
 
-        free(to_send);
+            t_package *package = create_package(PACKAGE, SYSCALL_IO);
+            int size_buffer;
+            package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer, &size_buffer);
+            package->buffer_size = size_buffer;
+            
+            send_package(package, searched_io->io_socket);
+            delete_package(package);
+    }
 
-     }
-
-     return;
+        return;
     }
 
     return NULL;
