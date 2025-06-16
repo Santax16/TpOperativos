@@ -36,7 +36,7 @@ int page_levels;
 
 //Logger
 t_log* loggerCPU;
-t_log* loggerCPUdebug;
+
 
 t_op_code conection;
 
@@ -52,9 +52,8 @@ int main(int argc, char *argv[]) {
     t_config * configCPU = config_create("cpu.config");
     read_configs_cpu(configCPU);
 
-    loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_TRACE);
-    loggerCPUdebug = log_create("cpu.log", "cpu", 1, LOG_LEVEL_DEBUG);
-    log_info(loggerCPUdebug, "CPU %s iniciada", identifier);
+    loggerCPU = log_create(string_from_format("%s.log", identifier), "cpu", 1, LOG_LEVEL_TRACE);
+    log_debug(loggerCPU, "CPU %s iniciada", identifier);
 
     t_cpu_memory_args * memory_args = malloc(sizeof(t_cpu_memory_args));
     memory_args->ip = ip_memoria;
@@ -70,19 +69,25 @@ int main(int argc, char *argv[]) {
     interrupt_args->ip = ip_kernel;
     interrupt_args->identifier = identifier;
 
-    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria");
-    socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel");
-    socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel");
+    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
+    socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
+    socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
+
+    printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
+    receive_package_CPU(socket_dispatch);
 
     log_destroy(loggerCPU);
-    log_destroy(loggerCPUdebug);
     config_destroy(configCPU);
         
     return EXIT_SUCCESS;
-}
 
 // Inicializar TLB
-// tlb = malloc(sizeof(t_tlb_general));
-// init_tlb_general(tlb, atoi(entradas_TLB), strcmp(reemplazo_TLB, "FIFO") == 0 ? FIFO : LRU, loggerCPU);
+ tlb = malloc(sizeof(t_tlb_general));
+ if (strcmp(reemplazo_TLB, "FIFO") == 0) {
+   init_tlb_general(tlb, atoi(entradas_TLB), FIFO, loggerCPU);
+ }else {
+  init_tlb_general(tlb, atoi(entradas_TLB), LRU, loggerCPU);
+}
+}
 
 

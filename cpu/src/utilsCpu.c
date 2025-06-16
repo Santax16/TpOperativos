@@ -30,7 +30,7 @@ void* connect_cpu_memory(void *args){
        return;
     }
 
-    log_debug(loggerCPUdebug, "Se envio el handshake a memoria");
+    log_debug(loggerCPU, "Se envio el handshake a memoria");
 }
 
 void send_pic_pc_to_memory(int pid,int pc)
@@ -111,7 +111,7 @@ void * get_process_from_kernel(int socket){
     close(socket);
 }
 
-int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny) {
+int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
     int conection = create_connection(ip, port);
@@ -120,10 +120,12 @@ int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return -1;
     }
-
+    int length = strlen(identifier) + 1;
     uint32_t handshake = module;
     uint32_t result;
     send(conection, &handshake, sizeof(uint32_t), 0);
+    send(conection, &length, sizeof(int), 0);
+    send(conection, identifier, length, 0);
     recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
     
     if (result == -1) {
@@ -131,7 +133,7 @@ int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny) {
         return -1;
         
     } else {
-        log_debug(loggerCPU, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", destiny, ip, port, conection);
+        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
     }
 
     return conection;
@@ -211,7 +213,6 @@ void get_definitions_of_memory(){
 
 t_package *receive_package_CPU(int socket)
 { 
-  loggerCPU = log_create("cpu.log", "cpu", 1, LOG_LEVEL_INFO);
   t_package* package = malloc(sizeof(t_package));
 
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);

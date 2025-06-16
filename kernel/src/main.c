@@ -88,7 +88,7 @@ int main(int argc, char *argv[]) {
     kernel_interrupt_socket = start_interrupt_server(interrupt_args);
     kernel_dispatch_socket = start_dispatch_server(dispatch_args);
 
-     printf("----------------------------------------------------------------Servidores Iniciados----------------------------------------------------------------------------\n\n");
+     printf("---------------------------------------------------------------------Servidores Iniciados-----------------------------------------------------------------------\n\n");
     
     connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 

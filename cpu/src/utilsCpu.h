@@ -9,7 +9,7 @@ void read_configs_cpu(t_config * config);
 // void* connect_cpu_memory(void *args);
 // void* connect_dispatch_kernel(void* args);
 // void* connect_interrupt_kernel(void* args);
-int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny);
+int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny, char *identifier);
 t_package *receive_package_CPU(int socket);
 void * get_process_from_kernel(int socket);
 void send_pic_pc_to_memory(int pid,int pc);

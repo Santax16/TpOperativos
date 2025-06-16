@@ -184,7 +184,7 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     
     log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
-    printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
+    printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->instructions = NULL;
     newPCB->size = process_size;
