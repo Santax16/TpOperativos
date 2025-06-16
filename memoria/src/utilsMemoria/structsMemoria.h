@@ -7,7 +7,7 @@
 //struct para recibir instruccion 
 typedef struct{
     int pid; 
-    int **instrucion;
+    char **instrucion;
     int cant_instrucion;
     t_dictionary* page_table;
 } t_process;

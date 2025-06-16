@@ -4,8 +4,7 @@
 #include <unistd.h>
 #include <netinet/in.h>
 #include "utilsMemoria.h"
-
-int PAGE_TAM = 0;
+#include "kernel.h"
 
 pthread_t handle_package_kernel_thread;
 pthread_t handle_package_cpu_thread;
@@ -125,6 +124,8 @@ int main(){
     read_configs_memory(configMemoria);
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
+
+    // int num_frames = ();
 
     memory_handler(server_socket);
 

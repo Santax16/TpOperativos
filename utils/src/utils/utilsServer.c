@@ -32,7 +32,6 @@ t_package *receive_package(int socket)
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
   log_debug(loggerUtils, "Recibido paquete - messagetype: %d\n", package->message_type);
 
-
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 

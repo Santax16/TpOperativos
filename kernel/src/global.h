@@ -58,6 +58,8 @@ extern sem_t sem_memory_ready;
 extern sem_t connection_semaphore;
 extern sem_t large_to_short_p_semaphore;
 extern sem_t conections_ready_semaphore;
+extern sem_t syscall_handler_semaphore;
+extern sem_t send_package_dispatch_semaphore;
 
 
 //Mutex de Kernel
@@ -68,6 +70,8 @@ extern pthread_mutex_t mutex_pcb_exec;
 extern pthread_mutex_t mutex_exit_queue;
 extern pthread_mutex_t mutex_io;
 extern pthread_mutex_t io_blocked_mutex;
+extern pthread_mutex_t send_package_dispatch_mutex;
+
 
 //Listas y Colas de Kernel
 extern t_list *new_queue;

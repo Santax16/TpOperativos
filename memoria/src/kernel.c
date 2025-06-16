@@ -13,7 +13,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     int size = data->size;
     char *path_file = data->path_file;
 
-    log_info(loggerMemoria,"PID: %d - Proceso Creado - Tamaño: %d\n", pid, size);
+    // log_info(loggerMemoria,"PID: %d - Proceso Creado - Tamaño: %d\n", pid, size);
 
         if (size > atoi(tam_memoria)) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
@@ -22,9 +22,11 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
         }
 
         log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
+        read_instruction(path_file, pid);
         send(socket, "OK", strlen("OK") + 1, 0);
 
       }
+      
 void *handle_package_kernel(){
     
     while(1){
@@ -45,7 +47,7 @@ void *handle_package_kernel(){
           int *path_file = data_init->path_file; 
           
           read_init_package_kernel(data_init,kernel_socket);
-          read_instruction(path_file, pidKernel);
+          //read_instruction(path_file, pidKernel);
           
           // free(package->buffer);
           // free(package);

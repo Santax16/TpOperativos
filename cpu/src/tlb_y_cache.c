@@ -181,9 +181,7 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
 
     // Si la página a reemplazar está modificada, actualizar memoria principal
     if (cache->entries[position].modified) {
-        log_debug(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", 
-                 cache->entries[position].pid, 
-                 cache->entries[position].address);
+        log_debug(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", cache->entries[position].pid, cache->entries[position].address);
         // TODO: Implementar actualización en memoria principal
         // Aquí deberíamos llamar a una función que envíe los datos modificados a memoria
         // Por ejemplo: write_memory(cache->entries[position].address, cache->entries[position].data, cache->entries[position].data_size);

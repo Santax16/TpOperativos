@@ -38,7 +38,7 @@ void* stp_ready_exec_FIFO();
 void* stp_ready_exec_SJF();
 void* stp_ready_exec_SRT();
 
-void *syscall_handler(int socket);
+void *syscall_handler();
 void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer);
 void manage_syscall_exit();
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer);

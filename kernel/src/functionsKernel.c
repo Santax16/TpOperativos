@@ -3,6 +3,9 @@
 
 t_config *configKernel;
 
+sem_t syscall_handler_semaphore;
+
+
 //Lectura configs Kernel
 void read_configs_kernel(t_config * config){
 
@@ -64,6 +67,7 @@ void wait_conections_kernel(int server_socket) {
     }
 
     send(client_socket, &resultOk, sizeof(uint32_t), 0);
+    sem_post(&syscall_handler_semaphore);
 }
 }
 
@@ -165,7 +169,9 @@ t_package* init_package_to_send_CPU(int pid, int pc){
 
 void *send_CPU_process_dispatch(t_PCB *pcb) {
     t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
+    pthread_mutex_lock(&send_package_dispatch_mutex);
     send_package(package, dispatch_socket);
+    pthread_mutex_unlock(&send_package_dispatch_mutex);
     }
 
 //-------------------------------------------------------------------------------

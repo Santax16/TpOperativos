@@ -24,6 +24,7 @@ sem_t sem_susp_ready_list;
 sem_t sem_exec_queue;
 sem_t sem_block_list;
 sem_t sem_ready_list;
+sem_t send_package_dispatch_semaphore;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_exec_queue;
@@ -33,6 +34,7 @@ pthread_mutex_t mutex_susp_ready_list;
 pthread_mutex_t mutex_susp_block_queue;
 pthread_mutex_t mutex_block_queue;
 pthread_mutex_t io_blocked_mutex;
+pthread_mutex_t send_package_dispatch_mutex;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -93,6 +95,7 @@ void start_semaphores(){
    sem_init(&sem_block_list, 0, 0);
    sem_init(&sem_exec_queue, 0 ,0);
    sem_init(&conections_ready_semaphore, 0, 0);
+   sem_init(&syscall_handler_semaphore, 0, 0);
    pthread_mutex_init(&mutex_new_list, NULL);
    pthread_mutex_init(&mutex_ready_list, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
@@ -103,6 +106,7 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_block_queue, NULL);
    pthread_mutex_init(&mutex_io,NULL);
    pthread_mutex_init(&io_blocked_mutex,NULL);
+   pthread_mutex_init(&send_package_dispatch_mutex, NULL);
 }
 
 //Destruimos los semaforos
@@ -508,6 +512,7 @@ void *stp_ready_exec_FIFO(){
         log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC \n", pcb->PID);
 
         send_CPU_process_dispatch(pcb);
+        sem_post(&send_package_dispatch_semaphore);
     }
         return NULL;
     }
@@ -626,12 +631,14 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void *syscall_handler(int socket){
+void *syscall_handler() {
+
+    t_op_code ID, ID1;
+    sem_wait(&send_package_dispatch_semaphore);
 
     while (1) {
-        
+        sem_wait(&send_package_dispatch_semaphore);
         t_package *package = receive_package(dispatch_socket);
-        //Termina de ejecutar y le hace un signal a CPU para que mande otro paquete
         
         if (package == NULL) {
             log_error(loggerKernel, "Error al recibir paquete de CPU \n");
@@ -669,7 +676,6 @@ void *syscall_handler(int socket){
 void manage_syscall_exit(){
 
     pthread_mutex_lock(&mutex_pcb_exec);
-
      if(pcb_global == NULL){
      pthread_mutex_unlock(&mutex_pcb_exec);
      log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion\n");
