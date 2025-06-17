@@ -5,7 +5,6 @@ t_config *configKernel;
 
 sem_t syscall_handler_semaphore;
 
-
 //Lectura configs Kernel
 void read_configs_kernel(t_config * config){
 
@@ -33,6 +32,8 @@ void wait_conections_kernel(int server_socket) {
     
     read_configs_kernel(configKernel);
     int client_socket;
+    t_cpu *cpu = malloc(sizeof(t_cpu));
+    cpu_list = list_create();
 
     while(1){
         
@@ -45,17 +46,27 @@ void wait_conections_kernel(int server_socket) {
     int length;
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
     recv(client_socket, &length, sizeof(int), MSG_WAITALL);
-    char *io_name = malloc(length);
-    recv(client_socket, io_name, length, MSG_WAITALL);
+    char *cpu_name = malloc(length);
+    recv(client_socket, cpu_name, length, MSG_WAITALL);
 
+    
     if (handshake == HANDSHAKE_INTERRUPT) {
     
-        log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d \n", io_name,puerto_escucha_interrupt, client_socket);
+        log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d \n", cpu_name,puerto_escucha_interrupt, client_socket);
         interrupt_socket = client_socket;
         
     } else if (handshake == HANDSHAKE_DISPATCH) {
-        log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d \n", io_name ,puerto_escucha_dispatch, client_socket);
+        log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d \n", cpu_name ,puerto_escucha_dispatch, client_socket);
         dispatch_socket = client_socket;
+
+        cpu->socket_interrupt = interrupt_socket;
+        cpu->socket_dispatch = dispatch_socket;
+        cpu->cpuName = cpu_name;
+        cpu->isFree = 1;
+
+        list_add(cpu_list, cpu);
+
+
         sem_post(&conections_ready_semaphore);
     
     } else if (handshake == HANDSHAKE_IO) {

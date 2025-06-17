@@ -15,17 +15,27 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
     // log_info(loggerMemoria,"PID: %d - Proceso Creado - Tamaño: %d\n", pid, size);
 
-        if (size > atoi(tam_memoria)) {
+    if (size > atoi(tam_memoria)) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0);
             return;
-        }
+    }
 
-        log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
-        read_instruction(path_file, pid);
-        send(socket, "OK", strlen("OK") + 1, 0);
+    log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
+    //read_instruction(path_file, pid);
+    t_process *process = malloc(sizeof(t_process));
+    process->pid = pid; 
+    process->instrucion = read_path(path_file, &process->cant_instrucion);
+    //process->page_table = dictionary_create();
+    process->metrics = calloc(1, sizeof(t_metrics));
+    
+    list_add(memory->process, process);
+    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, data->size);
+    memory->cant_process++;
+    send(socket, "OK", strlen("OK") + 1, 0);
 
-      }
+}
+
       
 void *handle_package_kernel(){
     
@@ -44,7 +54,7 @@ void *handle_package_kernel(){
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
           int pidKernel = data_init->PID; 
-          int *path_file = data_init->path_file; 
+          char *path_file = data_init->path_file; 
           
           read_init_package_kernel(data_init,kernel_socket);
           //read_instruction(path_file, pidKernel);
@@ -69,7 +79,18 @@ void *handle_package_kernel(){
           }
 
           //ACA DEBERIA ESTAR TODA LA LOGICA DE COMO SACAR AL PROCESO DE MEMORIA
-          
+
+
+          // printeo las metricas luego de la destruccion del proceso
+          log_info(loggerMemoria,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
+                  process->pid,
+                  process->metrics->cant_access_page_table,
+                  process->metrics->cant_request_instruction,
+                  process->metrics->cant_drop_swap,
+                  process->metrics->cant_upload_memory,
+                  process->metrics->cant_read_memory,
+                  process->metrics->cant_write_memory
+                );
 
 
 
@@ -118,17 +139,4 @@ char** read_path(const char *path_file, int* num_lines){
     fclose(f);
     *num_lines = cont;
     return lines;
-}
-
-void read_instruction(char* path, int pid){
-  
-    t_process *process = malloc(sizeof(t_process));
-    process->pid = pid; 
-    process->instrucion = read_path(path, &process->cant_instrucion);
-    process->page_table = dictionary_create();
-
-    list_add(memory->process, process);
-    memory->cant_process++;
-
-    log_info(loggerMemoria, "Proceso creado con PID: %d, Cantidad instrucciones: %d\n", process->pid, process->cant_instrucion);
 }

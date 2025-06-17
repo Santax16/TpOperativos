@@ -13,6 +13,14 @@ typedef enum {
     HANDSHAKE_DISPATCH
 } ID;
 
+typedef struct{
+
+    int socket_interrupt;
+    int socket_dispatch;
+    bool isFree;
+    char * cpuName;
+}t_cpu;
+
 typedef struct {
 	ID module;
 	int socket;

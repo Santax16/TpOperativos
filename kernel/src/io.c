@@ -6,9 +6,11 @@
 pthread_mutex_t mutex_io;
 
 t_list *devices_list;
+t_list *cpu_list;
 
 void start_lists(){
 
+   cpu_list = list_create();
    devices_list = list_create();
 }
 
@@ -41,9 +43,7 @@ void *init_listen_io(int server_socket){
     }
 
 }
-        
-
-
+    
 void manage_io_connection(int io_socket, char *io_name){
     
     t_io_devices* io_device = malloc(sizeof(t_io_devices));

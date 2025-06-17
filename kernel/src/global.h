@@ -82,5 +82,6 @@ extern t_queue *susp_block_queue;
 extern t_queue *susp_ready_queue;
 extern t_queue *exit_queue;
 extern t_list *devices_list;
+extern t_list *cpu_list;
 
 #endif /* GLOBAL_H */

@@ -113,13 +113,14 @@ int main(int argc, char *argv[]) {
        log_error(loggerKernel, "Error al crear el hilo de IOs");
     }
 
-    //Creamos los hilos para las syscalls
-    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, NULL);
-    pthread_detach(syscall_receiver_thread);
+    //ESTE HILO TIENE QUE IR ADENTRO DE LA FUNCION QUE RECIBA EL PAQUETE DE CPU DEVUELTA 
+    // Creamos los hilos para las syscalls
+     int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_handler, NULL);
+    // pthread_detach(syscall_receiver_thread);
 
-    if (err_syscall != 0) {
-    log_error(loggerKernel, "Error al crear el hilo de Syscalls");
-    }
+    // if (err_syscall != 0) {
+    // log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+    // }
     
     t_long_term_args* args = malloc(sizeof(t_long_term_args));
     args->size = process_size;

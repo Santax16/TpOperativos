@@ -16,7 +16,8 @@ void init_memory_list(){
     memory = malloc(sizeof(t_memory));
     memory->process = list_create();    
     memory->cant_process = 0;         
-    memory->space_memory = NULL; 
+    memory->space_memory = NULL; // 
+    // memory->cant_frames = atoi(tam_memoria) / atoi(tam_frame);
     return;    
 }
 

@@ -830,7 +830,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 
         if (searched_io->free) {
             searched_io->free = false;
-            //searched_io->current_pid = pcb_global->PID;
+            searched_io->current_pid = pcb_global->PID;
 
             t_package *package = create_package(PACKAGE, SYSCALL_IO);
             int size_buffer;

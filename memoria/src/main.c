@@ -102,7 +102,7 @@ void memory_handler(int socket) {
                 break;
 
             case HANDSHAKE_KERNEL:
-                log_debug(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
+                log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
                 pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, *client);
                 pthread_detach(handle_package_kernel_thread);
