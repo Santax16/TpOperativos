@@ -63,8 +63,11 @@ void wait_conections_kernel(int server_socket) {
         cpu->socket_dispatch = dispatch_socket;
         cpu->cpuName = cpu_name;
         cpu->isFree = 1;
+        cpu->PID_in_exec = -1;
 
+        pthread_mutex_lock(&mutex_cpu_list);
         list_add(cpu_list, cpu);
+        pthread_mutex_unlock(&mutex_cpu_list);
 
 
         sem_post(&conections_ready_semaphore);
@@ -178,12 +181,31 @@ t_package* init_package_to_send_CPU(int pid, int pc){
     return package;
 }
 
-void *send_CPU_process_dispatch(t_PCB *pcb) {
-    t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
-    pthread_mutex_lock(&send_package_dispatch_mutex);
-    send_package(package, dispatch_socket);
-    pthread_mutex_unlock(&send_package_dispatch_mutex);
+t_cpu * search_for_frees_cpu(t_list *cpus){
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if (cpu->isFree) {
+            return cpu;
+        }
     }
+    pthread_mutex_unlock(&mutex_cpu_list);
+    return NULL;
+}
+
+t_cpu * search_for_pid(t_list *cpus, int PID){
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if (cpu->PID_in_exec == PID) {
+            return cpu;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpu_list);
+    return NULL;
+}
 
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
@@ -309,14 +331,17 @@ void update_burst_estimate() {
 }
 
 void send_interrupt(int pid){
+
+    t_cpu * cpu = search_for_pid(cpu_list, pid);
     t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
     t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
     buffer->PID = pid;
     int buffer_size;
     package->buffer = serialize_buffer_PID_to_CPU_INTERRUPT_PROC(buffer, &buffer_size);
     package->buffer_size = buffer_size;
-    send_package(package, interrupt_socket);
+    send_package(package, cpu->socket_interrupt);
     free(buffer);
+    
     return;
 }
 

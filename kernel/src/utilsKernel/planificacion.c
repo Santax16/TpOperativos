@@ -35,6 +35,7 @@ pthread_mutex_t mutex_susp_block_queue;
 pthread_mutex_t mutex_block_queue;
 pthread_mutex_t io_blocked_mutex;
 pthread_mutex_t send_package_dispatch_mutex;
+pthread_mutex_t mutex_cpu_list;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -107,6 +108,7 @@ void start_semaphores(){
    pthread_mutex_init(&mutex_io,NULL);
    pthread_mutex_init(&io_blocked_mutex,NULL);
    pthread_mutex_init(&send_package_dispatch_mutex, NULL);
+   pthread_mutex_init(&mutex_cpu_list, NULL);
 }
 
 //Destruimos los semaforos
@@ -512,7 +514,6 @@ void *stp_ready_exec_FIFO(){
         log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC \n", pcb->PID);
 
         send_CPU_process_dispatch(pcb);
-        sem_post(&send_package_dispatch_semaphore);
     }
         return NULL;
     }
@@ -597,29 +598,30 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
                 pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
-            
+                            
                 send_interrupt(pcb->PID);
-                send_CPU_process_dispatch(pcb);
+                //send_CPU_process_dispatch(pcb);
 
                 pcb_global = pcb;
             }
         }
 
-        else{
-            pthread_mutex_lock(&mutex_ready_list);
-            pcb = list_remove(ready_list, 0);
-            pthread_mutex_unlock(&mutex_ready_list);
-            
-            pcb_global = pcb;
+            else{
+                pthread_mutex_lock(&mutex_ready_list);
+                pcb = list_remove(ready_list, 0);
+                pthread_mutex_unlock(&mutex_ready_list);
+                
+                pcb_global = pcb;
 
-            change_status(pcb, EXEC);
-            pthread_mutex_lock(&mutex_exec_queue);
-            queue_push(exec_queue, pcb);
-            pthread_mutex_unlock(&mutex_exec_queue);}
+                change_status(pcb, EXEC);
+                pthread_mutex_lock(&mutex_exec_queue);
+                queue_push(exec_queue, pcb);
+                pthread_mutex_unlock(&mutex_exec_queue);
+            }
 
-            log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC\n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC\n", pcb->PID);
 
-            send_CPU_process_dispatch(pcb);
+                send_CPU_process_dispatch(pcb);
         }
  
         return NULL;
@@ -631,14 +633,12 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void *syscall_handler() {
+void *syscall_interrupt_handler(int socket) {
 
-    t_op_code ID, ID1;
-    sem_wait(&send_package_dispatch_semaphore);
 
     while (1) {
-        sem_wait(&send_package_dispatch_semaphore);
-        t_package *package = receive_package(dispatch_socket);
+        
+        t_package *package = receive_package(socket);
         
         if (package == NULL) {
             log_error(loggerKernel, "Error al recibir paquete de CPU \n");
@@ -661,6 +661,10 @@ void *syscall_handler() {
                 t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
                 manage_syscall_dump_memory(bufferDUMPMEMORY);
                 break;
+            // case INTERRUPT_PROCESS:
+            //     t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
+            //     manage_syscall_dump_memory(bufferDUMPMEMORY);
+            //     break;    
             default:
                 log_error(loggerKernel, "Operación desconocida recibida de CPU\n: %d", package->op_code);
                 break;
@@ -830,7 +834,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 
         if (searched_io->free) {
             searched_io->free = false;
-            searched_io->current_pid = pcb_global->PID;
+            //searched_io->current_pid = pcb_global->PID;
 
             t_package *package = create_package(PACKAGE, SYSCALL_IO);
             int size_buffer;
@@ -991,6 +995,12 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     return NULL;
 }
 
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+//----------------------FUNCIONES AUXILIARES-------------------------------------
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+
 //FUNCIONES PARA SUSPENSION DE PROCESOS
 void *suspension_timer(t_PCB *pcb){
     sleep(tiempo_suspension);
@@ -1069,3 +1079,29 @@ void *suspension_timer(t_PCB *pcb){
     }
     return NULL;
 }
+
+void *send_CPU_process_dispatch(t_PCB *pcb) {
+
+    t_cpu *cpu_to_use = search_for_frees_cpu(cpu_list);
+
+
+
+    list_remove(cpu_list, cpu_to_use);
+
+    cpu_to_use->PID_in_exec = pcb->PID;
+    cpu_to_use->isFree = 0;
+    
+    // pthread_mutex_lock(&mutex_cpu_list);
+    list_add(cpu_list, cpu_to_use);
+    // pthread_mutex_unlock(&mutex_cpu_list);
+
+    t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
+    send_package(package, cpu_to_use->socket_dispatch);
+    
+    // int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_interrupt_handler, cpu_to_use->socket_dispatch);
+    // pthread_detach(syscall_receiver_thread);
+
+    //     if (err_syscall != 0) {
+    //      log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+    //     }    
+    }

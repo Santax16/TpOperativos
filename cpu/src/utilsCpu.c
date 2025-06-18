@@ -111,7 +111,7 @@ void * get_process_from_kernel(int socket){
     close(socket);
 }
 
-int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny, char *identifier) {
+int connect_cpu_as_client_kernel(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
     int conection = create_connection(ip, port);
@@ -126,6 +126,32 @@ int connect_cpu_as_client(char *ip, ID module, char *port, char *destiny, char *
     send(conection, &handshake, sizeof(uint32_t), 0);
     send(conection, &length, sizeof(int), 0);
     send(conection, identifier, length, 0);
+    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
+    
+    if (result == -1) {
+        log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
+        return -1;
+        
+    } else {
+        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
+    }
+
+    return conection;
+}
+
+int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
+    
+    log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+    int conection = create_connection(ip, port);
+
+    if (conection < 0) {
+        log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
+        return -1;
+    }
+
+    uint32_t handshake = module;
+    uint32_t result;
+    send(conection, &handshake, sizeof(uint32_t), 0);
     recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
     
     if (result == -1) {
@@ -272,36 +298,29 @@ int write_memory(int address, int value) {
     return 0;
 }
 
-char* request_instruction(t_buffer_PID_PC_to_CPU* buffer) {
+char* request_instruction(cpu_context_t *context) {
+     
+    t_package *package = create_package(PACKAGE, REQUEST_INSTRUCTION);
     
-    // Enviar handshake
-    ID handshake = HANDSHAKE_CPU;
-    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
-    //Serializar el buffer con Pid y pclose
-     int bytes;
-     void* serialized_buffer = serialize_buffer_PID_PC_to_CPU(buffer, &bytes);
-     // crear paquete para pedir la instruccion
-     t_package * package = malloc(sizeof(t_package));
-     package->message_type = PACKAGE;
-     package->op_code = REQUEST_INSTRUCTION; // le decimos a memoria que queremos una instruccion
-     package->buffer_size = bytes;
-     package->buffer = serialized_buffer; // le enviamos el pid y pc
-     // serializar y enviar el paquete a memoria
-     void* serialized_package = serialize_package(package);
-     send(memory_cpu_socket, serialized_package, sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes, 0);
+    t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(serialize_buffer_PID_PC_to_CPU));
+    buffer->PID = context->pid;
+    buffer->PC = context->pc;
 
-     // recibir la instruccion de memoria
-     t_package* responses = receive_package_CPU(memory_cpu_socket);
-     char* instruction = NULL;
-     if (responses->op_code == RESPONSE_INSTRUCTION)
-     {
-        instruction = strdup(responses->buffer); // esta es la instruccion que pedimos
-     }
+    int size_buffer;
+    package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
 
-     free(package->buffer);
-     free(package);
-     free(serialized_package);
-     free(responses->buffer);
-     free(responses);
-     return instruction;
+    send_package(package, memory_cpu_socket);
+
+    t_package* response = receive_package_CPU(memory_cpu_socket);
+    
+    if (response->op_code == RESPONSE_INSTRUCTION)
+    {
+        t_buffer_INSTRUCTION_to_CPU *buffer_instruction_to_cpu = deserialize_buffer_INSTRUCTION_to_CPU(response->buffer);
+        char* instruction = strdup(buffer_instruction_to_cpu->instruction);
+        return instruction;
+    }
+
+    free(buffer);
+    free(package);
 }

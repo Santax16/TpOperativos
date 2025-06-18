@@ -71,6 +71,7 @@ extern pthread_mutex_t mutex_exit_queue;
 extern pthread_mutex_t mutex_io;
 extern pthread_mutex_t io_blocked_mutex;
 extern pthread_mutex_t send_package_dispatch_mutex;
+extern pthread_mutex_t mutex_cpu_list;
 
 
 //Listas y Colas de Kernel

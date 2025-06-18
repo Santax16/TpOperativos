@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include "utilsMemoria.h"
 #include "kernel.h"
+#include "cpu.h"
 
 pthread_t handle_package_kernel_thread;
 pthread_t handle_package_cpu_thread;
@@ -96,14 +97,16 @@ void memory_handler(int socket) {
             case HANDSHAKE_CPU:
                 log_debug(loggerMemoria, "## CPU Conectado - FD del socket: %d \n", *client);
                 cpu_socket = *client;
-                // pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, cpu_socket);
-                // pthread_detach(handle_package_cpu_thread);
+                free(client);
+                pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, *client);
+                pthread_detach(handle_package_cpu_thread);
                 printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
                 break;
 
             case HANDSHAKE_KERNEL:
                 log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
+                free(client);
                 pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, *client);
                 pthread_detach(handle_package_kernel_thread);
                 break;
@@ -120,8 +123,8 @@ int main(){
     loggerMemoria = log_create ("memoria.log", "memoria", 1, LOG_LEVEL_TRACE);
     configMemoria = config_create("memoria.config");
 
-    init_memory_list();
     read_configs_memory(configMemoria);
+    init_memory_list();
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
 

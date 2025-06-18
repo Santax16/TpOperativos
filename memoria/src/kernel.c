@@ -39,6 +39,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
       
 void *handle_package_kernel(){
     
+  
     while(1){
       t_package *package = receive_package(kernel_socket);
 

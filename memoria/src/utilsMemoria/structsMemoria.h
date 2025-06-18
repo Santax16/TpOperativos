@@ -20,8 +20,9 @@ typedef struct{
     char **instrucion;
     int cant_instrucion;
     t_metrics *metrics; //lista de metricas para mostrar en la destruccion de un proceso 
-    // t_dictionary* page_table;
+    t_dictionary* page_table;
 } t_process;
+
 
 // agregar marcos 
 typedef struct{
@@ -32,16 +33,16 @@ typedef struct{
     void* space_memory; 
 }t_memory;
 
-//Struct para entrada de tabla de paginas 
-typedef struct {
-    int frame; 
-    bool is_present; // 1 si esta presente, 0 si se encuentra en swap
-}t_page_entry;
+// //Struct para entrada de tabla de paginas 
+// typedef struct {
+//     int frame; 
+//     bool is_present; // 1 si esta presente, 0 si se encuentra en swap
+// }t_page_entry;
 
-//Struct para la tabla de paginas
-// typedef struct{
-//     t_page_entry **entries;
-// } t_page_table;
+// //Struct para la tabla de paginas
+// // typedef struct{
+// //     t_page_entry **entries;
+// // } t_page_table;
 
 
 

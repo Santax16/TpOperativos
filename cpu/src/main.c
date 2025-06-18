@@ -2,6 +2,7 @@
 #include <utils/semaforos.h>
 #include <utils/utilsServer.h>
 #include "structsCpu.h"
+#include "cpu_cycle.h"
 
 pthread_t cpu_pthread;
 pthread_t dispatch_thread;
@@ -69,12 +70,19 @@ int main(int argc, char *argv[]) {
     interrupt_args->ip = ip_kernel;
     interrupt_args->identifier = identifier;
 
-    memory_cpu_socket = connect_cpu_as_client (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
-    socket_dispatch = connect_cpu_as_client(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
-    socket_interrupt = connect_cpu_as_client (ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
+    memory_cpu_socket = connect_cpu_as_client_memory (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
+    socket_dispatch = connect_cpu_as_client_kernel(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
+    socket_interrupt = connect_cpu_as_client_kernel(ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
 
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
-    receive_package_CPU(socket_dispatch);
+    
+    t_package * package = receive_package_CPU(socket_dispatch);
+    
+    t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+
+    cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
+
+    fetch_instruction(context);
 
     log_destroy(loggerCPU);
     config_destroy(configCPU);

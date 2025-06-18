@@ -1,18 +1,25 @@
 #include "cpu.h"
 #include <utilsMemoria/globalMemoria.h>
 
-void handle_package_cpu(void * socket){
-    
+sem_t sem1;
+
+void* handle_package_cpu(){
+   
     while(1){
-    t_package *package = receive_package(socket);
+
+    t_package *package = receive_package(cpu_socket);
+
+    log_debug(loggerMemoria, "Recibido paquete de CPU");
+
     if (package == NULL) {
         log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo");
-        close((int)socket);
+        close(socket);
         break;
     }
+    
     if (package->buffer == NULL) {
         log_error(loggerMemoria, "El paquete recibido de CPU no contiene datos, cierro hilo");
-        close((int)socket);
+        close(socket);
         break;
     }
     
@@ -22,6 +29,8 @@ void handle_package_cpu(void * socket){
             int pid = data->PID;
             int pc = data->PC;
             
+            log_debug(loggerMemoria, "Llego la data de CPU: PID: %d, PC: %d", pid, pc);
+
             char* instruction = get_instruction(pid, pc);
 
             if(instruction == NULL){

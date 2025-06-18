@@ -18,7 +18,8 @@ typedef struct{
     int socket_interrupt;
     int socket_dispatch;
     bool isFree;
-    char * cpuName;
+    char *cpuName;
+    int PID_in_exec;
 }t_cpu;
 
 typedef struct {

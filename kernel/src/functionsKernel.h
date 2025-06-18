@@ -12,7 +12,7 @@ int start_interrupt_server(void *args);
 void wait_conections_kernel(int server_socket);
 void connectTwoModules(char *ip, ID module, char *port, char *destiny);
 t_package * init_package_to_send_CPU(int pid, int pc);
-void *send_CPU_process_dispatch(t_PCB *pcb);
+t_cpu * search_for_frees_cpu(t_list *cpus);
 
 //void connect_kernel_memory(void *args);
 t_package * init_package_to_send_MEMORY(int pid, int size, char* path_file);

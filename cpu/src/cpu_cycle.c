@@ -1,41 +1,33 @@
-#include "cpu_cycle.h" // Hay que arreglar errores 
+#include "cpu_cycle.h" // Hay que arreglar errores
+#include "globalCpu.h"
 
-cpu_context_t* init_cpu_context(int pid, t_list* instructions, t_log* logger) {
-    cpu_context_t* context = malloc(sizeof(cpu_context_t)); // Crea y configura el contexto de CPU con PID, instrucciones y logger
+cpu_context_t* init_cpu_context(int pid, int pc) {
+    cpu_context_t* context = malloc(sizeof(cpu_context_t));
     context->pid = pid;
-    context->pc = 0;
-    context->instructions = instructions;
-    context->logger = logger; 
-    context->interrupted = false;
+    context->pc = pc;
+    context->instructions = list_create();
+    context->current_instruction = NULL;
+    context->interrupted = 0;
     context->state = FETCH;
-    context->quantum = 0;
     return context;
 }
 
 void fetch_instruction(cpu_context_t* context) {
-    // Crear buffer con PID y PC actuales
-    t_buffer_PID_PC_to_CPU* buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
-    buffer->PID = context->pid;
-    buffer->PC = context->pc;
 
-    log_info(context->logger, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
+    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
 
-    // Solicitar la instrucción a memoria
-    char* instruction_str = request_instruction(buffer);
+    char* instruction_str = request_instruction(context);
+
     if (instruction_str == NULL) {
-        log_error(context->logger, "Error al obtener instrucción de memoria");
-        free(buffer);
+        log_error(loggerCPU, "Error al obtener instrucción de memoria");
         return;
     }
 
-    // Parsear la instrucción
     context->current_instruction = parse_instruction(instruction_str);
     free(instruction_str);
-    free(buffer);
-
-    log_debug(context->logger, "Instrucción obtenida: %s", instruction_str);
-    context->state = DECODE;
-    
+   
+    log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
+    context->state = DECODE;   
 }
 
 bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupciones y si la instruccion es valida
@@ -52,7 +44,7 @@ bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupcio
         strcmp(context->current_instruction->name, "WRITE") != 0 &&
         strcmp(context->current_instruction->name, "READ") != 0) {
         
-        log_error(context->logger, " La Instruccion no es correcta: %s", context->current_instruction->name);
+        log_error(loggerCPU, " La Instruccion no es correcta: %s", context->current_instruction->name);
         context->state = INTERRUPTED;
         return false;
     }
@@ -64,19 +56,13 @@ bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupcio
 bool execute_instruction(cpu_context_t* context) {
 
     int value;
-
-    if (context->interrupted) {
-        context->state = INTERRUPTED;
-        return false;
-    }
-
     bool success = true;
     char* instruction_name = context->current_instruction->name;
 
-    log_info(context->logger, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
+    log_info(loggerCPU, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
 
     if (strcmp(instruction_name, "NO_OP") == 0) {
-        log_debug(context->logger, "Ejecutando NO_OP");
+        log_debug(loggerCPU, "Ejecutando NO_OP");
     }
     else if (strcmp(instruction_name, "WRITE") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
@@ -84,10 +70,10 @@ bool execute_instruction(cpu_context_t* context) {
             
             
             if (write_memory(address, value) == -1) {
-                log_error(context->logger, "Error al escribir en memoria");
+                log_error(loggerCPU, "Error al escribir en memoria");
                 success = false;
             } else {
-                log_info(context->logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
+                log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
                     context->pid, address, value);
             }
         
@@ -98,10 +84,10 @@ bool execute_instruction(cpu_context_t* context) {
             
             
             if (read_memory(address, &value) == -1) {
-                log_error(context->logger, "Error al leer de memoria");
+                log_error(loggerCPU, "Error al leer de memoria");
                 success = false;
             } else {
-                log_info(context->logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
+                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
                     context->pid, address, value);
             }
         }
@@ -109,30 +95,31 @@ bool execute_instruction(cpu_context_t* context) {
          
             int target = atoi(context->current_instruction->parameters[0]);
             if (target < 0 || target >= list_size(context->instructions)) {
-                log_error(context->logger, "GOTO: dirección inválida %d", target);
+                log_error(loggerCPU, "GOTO: dirección inválida %d", target);
                 success = false;
             } else {
                 context->pc = target;
-                log_debug(context->logger, "Saltando a la instrucción %d", target);
+                log_debug(loggerCPU, "Saltando a la instrucción %d", target);
             }
         
     }
     else if (strcmp(instruction_name, "IO") == 0) {
          char* device = context->current_instruction->parameters[0];
             int time = atoi(context->current_instruction->parameters[1]);
-            log_debug(context->logger, "Ejecutando IO en dispositivo %s por %d ms", device, time);
+            log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
             // TODO: Implementar comunicación con Kernel para que este despues vaya a IO
+
         
     }
     else if (strcmp(instruction_name, "INIT_PROC") == 0) {
             char* file = context->current_instruction->parameters[0];
             int size = atoi(context->current_instruction->parameters[1]);
-            log_debug(context->logger, "Iniciando proceso con archivo %s, tamaño %d", file, size);
+            log_debug(loggerCPU, "Iniciando proceso con archivo %s, tamaño %d", file, size);
             
             // Crear paquete para enviar al Kernel
             int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
             if (socket_dispatch == -1) {
-                log_error(context->logger, "Error al conectar con Kernel para INIT_PROC");
+                log_error(loggerCPU, "Error al conectar con Kernel para INIT_PROC");
                 success = false;
             } else {
                 t_package* package = create_package(PACKAGE, START_PROCESS);
@@ -157,12 +144,12 @@ bool execute_instruction(cpu_context_t* context) {
             }
     }
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
-        log_debug(context->logger, "Solicitando dump de memoria");
+        log_debug(loggerCPU, "Solicitando dump de memoria");
         
         // Crear paquete para enviar al Kernel
         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
-            log_error(context->logger, "Error al conectar con Kernel para DUMP_MEMORY");
+            log_error(loggerCPU, "Error al conectar con Kernel para DUMP_MEMORY");
             success = false;
         } else {
             t_package* package = create_package(PACKAGE, DUMP_MEMORY);
@@ -176,12 +163,12 @@ bool execute_instruction(cpu_context_t* context) {
         }
     }
     else if (strcmp(instruction_name, "EXIT") == 0) {
-        log_debug(context->logger, "Ejecutando EXIT, finalizando el proceso");
+        log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
         
         // Crear paquete para enviar al Kernel
         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
-            log_error(context->logger, "Error al conectar con Kernel para EXIT");
+            log_error(loggerCPU, "Error al conectar con Kernel para EXIT");
             success = false;
         } else {
             t_package* package = create_package(PACKAGE, EXIT_PROCESS);
@@ -196,7 +183,7 @@ bool execute_instruction(cpu_context_t* context) {
         }
     }
     else {
-        log_error(context->logger, "Instrucción desconocida: %s", instruction_name);
+        log_error(loggerCPU, "Instrucción desconocida: %s", instruction_name);
         success = false;
     }
 
@@ -219,38 +206,38 @@ bool execute_instruction(cpu_context_t* context) {
 void handle_interrupt(cpu_context_t* context) { // se manejan las interrupciones
     context->interrupted = true;
     context->state = INTERRUPTED;
-    log_info(context->logger, "## Llega interrupción al puerto Interrupt");
+    log_info(loggerCPU, "## Llega interrupción al puerto Interrupt");
 }
 
 void run_cpu_cycle(cpu_context_t* context) {
     while (!context->interrupted) {
         switch (context->state) {
             case FETCH:
-                log_debug(context->logger, "Proceso %d - Se Inicio FETCH", context->pid);
+                log_debug(loggerCPU, "Proceso %d - Se Inicio FETCH", context->pid);
                 break;
             
             case DECODE:
-                log_debug(context->logger, "Proceso %d - Se inicio el DECODE", context->pid);
+                log_debug(loggerCPU, "Proceso %d - Se inicio el DECODE", context->pid);
                 if (!decode_instruction(context)) {
-                    log_error(context->logger, "Proceso %d - El DECODE falló", context->pid);
+                    log_error(loggerCPU, "Proceso %d - El DECODE falló", context->pid);
                     return;
                 }
                 break;
             
             case EXECUTE:
-                log_debug(context->logger, "Proceso %d - Iniciando EXECUTE", context->pid);
+                log_debug(loggerCPU, "Proceso %d - Iniciando EXECUTE", context->pid);
                 if (!execute_instruction(context)) {
-                    log_error(context->logger, "Proceso %d - EXECUTE falló", context->pid);
+                    log_error(loggerCPU, "Proceso %d - EXECUTE falló", context->pid);
                     return;
                 }
                 context->state = CHECK_INTERRUPT;
                 break;
 
             case CHECK_INTERRUPT:
-                log_debug(context->logger, "Proceso %d - Verificando interrupciones", context->pid);
+                log_debug(loggerCPU, "Proceso %d - Verificando interrupciones", context->pid);
                 // Verificar si hay interrupciones pendientes
                 if (check_interrupt(context)) {
-                    log_info(context->logger, "## Llega interrupción al puerto Interrupt");
+                    log_info(loggerCPU, "## Llega interrupción al puerto Interrupt");
                     context->state = INTERRUPTED;
                     return;
                 }
@@ -258,11 +245,11 @@ void run_cpu_cycle(cpu_context_t* context) {
                 break;
             
             case INTERRUPTED:
-                log_debug(context->logger, "Proceso %d , el estado INTERRUPTED fue detectado", context->pid);
+                log_debug(loggerCPU, "Proceso %d , el estado INTERRUPTED fue detectado", context->pid);
                 return;
         }
     }
-    log_debug(context->logger, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
+    log_debug(loggerCPU, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
 }
 
 /*
@@ -274,7 +261,7 @@ bool check_interrupt(cpu_context_t* context) {
     int socket_interrupt = create_connection(ip_kernel, puerto_kernel_interrupt);
     
     if (socket_interrupt == -1) {
-        log_error(context->logger, "Error: No hay conexión con el Kernel para interrupciones");
+        log_error(loggerCPU, "Error: No hay conexión con el Kernel para interrupciones");
         return false;
     }
 
@@ -298,13 +285,13 @@ bool check_interrupt(cpu_context_t* context) {
     // Si el Kernel indica que hay una interrupción
     if (response->op_code == INTERRUPT_RECEIVED) {
         is_interrupt_pending = true;
-        log_info(context->logger, "## Llega interrupción al puerto Interrupt");
+        log_info(loggerCPU, "## Llega interrupción al puerto Interrupt");
         
         // Crear paquete para enviar respuesta al Kernel
         // Este paquete contiene el PID y PC actualizado
         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
         if (socket_dispatch == -1) {
-            log_error(context->logger, "Error al conectar con Kernel para enviar interrupción");
+            log_error(loggerCPU, "Error al conectar con Kernel para enviar interrupción");
             close(socket_interrupt);
             return true;
         }

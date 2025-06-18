@@ -24,8 +24,8 @@ int start_server(char *port, t_log *logger) {
     return server_socket;
 }
 
-t_package *receive_package(int socket)
-{ 
+t_package *receive_package(int socket){
+   
   t_package* package = malloc(sizeof(t_package));
   loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
 

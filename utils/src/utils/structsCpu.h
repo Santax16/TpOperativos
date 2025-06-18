@@ -110,10 +110,8 @@ typedef struct {
     int pid;
     int pc;
     t_list* instructions;
-    t_log* logger;
     bool interrupted;
     cpu_cycle_state state;
-    int quantum;
     t_instruction* current_instruction;
 } cpu_context_t;
 

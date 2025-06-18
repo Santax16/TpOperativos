@@ -4,7 +4,7 @@
 #include "instructions.h"
 
 // Funciones del ciclo de instrucción
-cpu_context_t* init_cpu_context(int pid, t_list* instructions, t_log* logger);
+cpu_context_t* init_cpu_context(int pid, int pc);
 void fetch_instruction(cpu_context_t* context);
 bool decode_instruction(cpu_context_t* context);
 bool execute_instruction(cpu_context_t* context);

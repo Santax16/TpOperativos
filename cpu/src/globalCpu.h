@@ -14,6 +14,8 @@
 #define FIFO 0
 #define LRU 1
 
+extern t_list* instructions_from_memory;
+
 extern t_log* loggerCPU;
 extern t_log* loggerCPUdebug;
 
