@@ -82,7 +82,9 @@ int main(int argc, char *argv[]) {
 
     cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
 
-    fetch_instruction(context);
+    while(1){
+      fetch_instruction(context);
+    }
 
     log_destroy(loggerCPU);
     config_destroy(configCPU);

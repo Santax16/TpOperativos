@@ -1,5 +1,6 @@
 #include "utilsMemoria.h"
 #include <utils/globalUtils.h>
+#include <utilsMemoria/globalMemoria.h>
 
 sem_t sem_memory_ready;
 t_memory *memory;
@@ -56,5 +57,49 @@ t_process* process_id_search(int pid) {
             return process;
         }
     }
+    
+    log_error(loggerMemoria, "El proceso con el PID %d no se encontro en memoria \n", pid);
     return NULL;
+}
+
+ void create_buffer_to_send_instruction(t_package *package)
+ {
+ 	package->buffer = malloc(sizeof(void*));
+	package->buffer_size = 0;
+ }
+
+// //Creamos el paquete y lo inicializamos
+t_package *create_package_to_send_instruction(t_message_type type, t_op_code op_code)
+{
+	t_package *package = malloc(sizeof(t_package));
+	package->message_type = type;
+	package->op_code = op_code;
+
+	if(type == PACKAGE)
+		create_buffer_to_send_instruction(package);
+	else
+		package->buffer = NULL;
+	
+	return package;
+}
+
+void send_package_with_instruction(t_package *package, int client_socket)
+{
+	loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
+	log_debug(loggerUtils,"Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
+	void *to_send = serialize_package(package);
+	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
+	free(to_send);
+	delete_package_with_instruction(package);
+}
+
+//Eliminamos el paquete
+void delete_package_with_instruction(t_package *package)
+{
+	if(package->message_type == PACKAGE && package->buffer != NULL)
+	{
+		free(package->buffer);
+	}
+	free(package);
+	return;
 }

@@ -1,3 +1,6 @@
+#ifndef GLOBAL_MEMORIA_H
+#define GLOBAL_MEMORIA_H
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <semaphore.h>
@@ -28,3 +31,5 @@ extern char* retardo_swap;
 extern char* log_level;
 extern char* dump_path;
 extern char* path_instrucciones;
+
+#endif // GLOBAL_MEMORIA_H

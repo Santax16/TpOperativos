@@ -3,7 +3,7 @@
   "configurations": [
     
     {
-      "name": "run",
+      "name": "runMemoria",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",

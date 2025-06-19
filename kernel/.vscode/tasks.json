@@ -3,7 +3,7 @@
   "tasks": [
     {
       "label": "build",
-      "command": "make clean all",
+      "command": "make clean all", 
       "type": "shell",
       "group": {
         "kind": "build",

@@ -20,14 +20,15 @@ void fetch_instruction(cpu_context_t* context) {
 
     if (instruction_str == NULL) {
         log_error(loggerCPU, "Error al obtener instrucción de memoria");
-        return;
+        return 0;
     }
+
+    log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
+    context->state = DECODE; 
 
     context->current_instruction = parse_instruction(instruction_str);
     free(instruction_str);
-   
-    log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
-    context->state = DECODE;   
+    
 }
 
 bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupciones y si la instruccion es valida

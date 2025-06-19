@@ -25,7 +25,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     //read_instruction(path_file, pid);
     t_process *process = malloc(sizeof(t_process));
     process->pid = pid; 
-    process->instrucion = read_path(path_file, &process->cant_instrucion);
+    process->instructions = read_path(path_file);
     //process->page_table = dictionary_create();
     process->metrics = calloc(1, sizeof(t_metrics));
     
@@ -58,13 +58,9 @@ void *handle_package_kernel(){
           char *path_file = data_init->path_file; 
           
           read_init_package_kernel(data_init,kernel_socket);
-          //read_instruction(path_file, pidKernel);
           
-          // free(package->buffer);
-          // free(package);
-          // free(data);
-          // close(kernel_socket);
-          // log_destroy(loggerUtils);
+          free(package);
+          free(data_init);
           break;
 
         case FINALIZE_PROCESS:
@@ -111,33 +107,68 @@ void *handle_package_kernel(){
 }
 
 char* jump_line(char* line){
-    char* pos = strchr(line, '\n');
-    if (pos) pos = '\0';
+    char* pos;
+    if ((pos = strchr(line, '\n')) != NULL) {
+        *pos = '\0';
+    }
     return line;
 }
 
-//leo y devuelvo instrucion
-char** read_path(const char *path_file, int* num_lines){
-    FILE *f = fopen(path_file,"r");
-    if(!f){
+// char** read_path(const char *path_file, int* num_lines){
+//     FILE *f = fopen(path_file,"r");
+//     if(!f){
+//         log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
+//         *num_lines = 0;
+//         return NULL;
+//     } 
+//     char **lines = NULL;
+//     char line[256];
+//     int cont = 0;
+//     // Contar las líneas del archivo
+//     while(fgets(line, sizeof(line),f)){
+//         jump_line(line);
+//         lines = realloc(lines, sizeof(char*) * (cont + 1));
+//         //reservo espacio y copio la línea
+//         lines[cont] = malloc(strlen(line) + 1);
+//         strcpy(lines[cont], line);
+//         cont++;
+//     }
+
+//     fclose(f);
+//     *num_lines = cont;
+//     return lines;
+// }
+
+
+t_list* read_path(const char* path_file) {
+    FILE* f = fopen(path_file, "r");
+    if (!f) {
         log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
-        *num_lines = 0;
         return NULL;
-    } 
-    char **lines = NULL;
-    char line[256];
-    int cont = 0;
-    // Contar las líneas del archivo
-    while(fgets(line, sizeof(line),f)){
+    }
+
+    t_list* instructions = list_create();
+    char line[1000];
+
+    while (fgets(line, sizeof(line), f)) {
         jump_line(line);
-        lines = realloc(lines, sizeof(char*) * (cont + 1));
-        //reservo espacio y copio la línea
-        lines[cont] = malloc(strlen(line) + 1);
-        strcpy(lines[cont], line);
-        cont++;
+        char* instruction = malloc(strlen(line) + 1);
+        strcpy(instruction, line);
+        list_add(instructions, instruction);
     }
 
     fclose(f);
-    *num_lines = cont;
-    return lines;
+    return instructions;
 }
+
+
+// // Uso en create_process:
+// t_process* create_process(int pid, const char* path_file) {
+//     t_process* process = malloc(sizeof(t_process));
+//     process->pid = pid;
+//     process->instructions = read_path(path_file);  // Directamente asignamos la lista
+//     process->metrics = create_metrics();
+//     process->page_table = dictionary_create();
+//     return process;
+// }
+

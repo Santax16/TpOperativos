@@ -1,3 +1,6 @@
+#ifndef STRUCTS_MEMORIA_H
+#define STRUCTS_MEMORIA_H
+
 #include <commons/collections/dictionary.h>
 #include <commons/bitarray.h>
 #include <stdio.h>
@@ -17,9 +20,8 @@ typedef struct{
 //struct para recibir instruccion 
 typedef struct{
     int pid; 
-    char **instrucion;
-    int cant_instrucion;
-    t_metrics *metrics; //lista de metricas para mostrar en la destruccion de un proceso 
+    t_list * instructions;
+    t_metrics *metrics;
     t_dictionary* page_table;
 } t_process;
 
@@ -52,3 +54,5 @@ typedef struct{
 
 // t_list* process_list = list_create();
 // list_add(process_list, p1);
+
+#endif // STRUCTS_MEMORIA_H
