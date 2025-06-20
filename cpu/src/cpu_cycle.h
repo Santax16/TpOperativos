@@ -12,4 +12,4 @@ bool check_interrupt(cpu_context_t* context);
 void handle_interrupt(cpu_context_t* context);
 void run_cpu_cycle(cpu_context_t* context);
 
-#endif // CPU_CYCLE_H 
+#endif /* CPU_CYCLE_H */ 

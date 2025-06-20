@@ -20,9 +20,9 @@ typedef struct{
 //struct para recibir instruccion 
 typedef struct{
     int pid; 
-    t_list * instructions;
+    char **instructions;
+    int cant_instructions;
     t_metrics *metrics;
-    t_dictionary* page_table;
 } t_process;
 
 
@@ -35,24 +35,6 @@ typedef struct{
     void* space_memory; 
 }t_memory;
 
-// //Struct para entrada de tabla de paginas 
-// typedef struct {
-//     int frame; 
-//     bool is_present; // 1 si esta presente, 0 si se encuentra en swap
-// }t_page_entry;
 
-// //Struct para la tabla de paginas
-// // typedef struct{
-// //     t_page_entry **entries;
-// // } t_page_table;
-
-
-
-// t_process* p1 = malloc(sizeof(t_process));
-// p1->pid = 1;
-// // ... completar resto ...
-
-// t_list* process_list = list_create();
-// list_add(process_list, p1);
 
 #endif // STRUCTS_MEMORIA_H

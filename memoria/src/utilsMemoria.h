@@ -11,5 +11,5 @@ void create_buffer_to_send_instruction(t_package *package);
 t_package *create_package_to_send_instruction(t_message_type type, t_op_code op_code);
 void send_package_with_instruction(t_package *package, int client_socket);
 void delete_package_with_instruction(t_package *package);
-// char* get_instruction(int pid, int pc);
-// void handle_package_cpu(void *socket);
+char* get_instruction(int pid, int pc);
+//void handle_package_cpu(void *socket);

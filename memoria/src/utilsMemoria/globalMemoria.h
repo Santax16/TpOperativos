@@ -7,6 +7,7 @@
 #include "structsMemoria.h"
 
 extern sem_t sem_memory_ready;
+extern pthread_mutex_t mutex_client_socket;
 extern t_memory *memory;
 
 extern pthread_t handle_package_kernel_thread;

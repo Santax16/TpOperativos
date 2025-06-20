@@ -26,8 +26,8 @@ void fetch_instruction(cpu_context_t* context) {
     log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
     context->state = DECODE; 
 
-    context->current_instruction = parse_instruction(instruction_str);
-    free(instruction_str);
+    // context->current_instruction = parse_instruction(instruction_str);
+    // free(instruction_str);
     
 }
 

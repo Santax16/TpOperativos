@@ -35,7 +35,6 @@ void* connect_cpu_memory(void *args){
 
 void send_pic_pc_to_memory(int pid,int pc)
 {
-
     ID handshake = HANDSHAKE_CPU;
     ID response;
     send(memory_cpu_socket, &handshake, sizeof(ID),0);
@@ -57,8 +56,6 @@ void send_pic_pc_to_memory(int pid,int pc)
     package->buffer = serialized_buffer;
 
     send_package(package, memory_cpu_socket);
-    // void * serialized_package = serialize_package(package);
-    // send(memory_socket,serialized_package,sizeof(t_message_type)+sizeof(t_op_code)+sizeof(int)+bytes,0);
     
     free(buffer);
     free(package);
@@ -242,7 +239,7 @@ t_package *receive_package_CPU(int socket)
   t_package* package = malloc(sizeof(t_package));
 
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
-  log_debug(loggerCPU,"Recibido paquete de KERNEL - messagetype: %d\n", package->message_type);
+  log_debug(loggerCPU,"Recibido paquete - messagetype: %d\n", package->message_type);
 
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
@@ -302,7 +299,7 @@ char* request_instruction(cpu_context_t *context) {
      
     t_package *package = create_package(PACKAGE, REQUEST_INSTRUCTION);
     
-    t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(serialize_buffer_PID_PC_to_CPU));
+    t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
     buffer->PID = context->pid;
     buffer->PC = context->pc;
 

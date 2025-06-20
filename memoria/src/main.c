@@ -98,7 +98,7 @@ void memory_handler(int socket) {
                 log_debug(loggerMemoria, "## CPU Conectado - FD del socket: %d \n", *client);
                 cpu_socket = *client;
                 free(client);
-                pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, *client);
+                pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, NULL);
                 pthread_detach(handle_package_cpu_thread);
                 printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
                 break;
@@ -107,7 +107,7 @@ void memory_handler(int socket) {
                 log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
                 free(client);
-                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, *client);
+                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
                 pthread_detach(handle_package_kernel_thread);
                 break;
 
