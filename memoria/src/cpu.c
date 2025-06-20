@@ -14,13 +14,11 @@ void* handle_package_cpu(void *socket){
 
         if (package == NULL) {
             log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo");
-            close(cpu_socket);
             break;
         }
         
         if (package->buffer == NULL) {
             log_error(loggerMemoria, "El paquete recibido de CPU no contiene datos, cierro hilo");
-            close(cpu_socket);
             break;
         }
         
@@ -50,9 +48,6 @@ void* handle_package_cpu(void *socket){
                 package_response->buffer_size = buffer_size;
 
                 send_package_with_instruction(package_response, cpu_socket);
-
-                free(package_response->buffer);
-                free(package_response);
                 
                 break;
             

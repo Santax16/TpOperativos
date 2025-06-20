@@ -89,6 +89,11 @@ int main(int argc, char *argv[]) {
     
     fetch_instruction(context);
 
+    while(1)
+    {
+      //asas
+    }
+
     log_destroy(loggerCPU);
     config_destroy(configCPU);
         

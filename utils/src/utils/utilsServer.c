@@ -27,12 +27,23 @@ int start_server(char *port, t_log *logger) {
 t_package *receive_package(int socket){
    
   t_package* package = malloc(sizeof(t_package));
-  loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
 
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
-  log_debug(loggerUtils, "Recibido paquete - messagetype: %d\n", package->message_type);
+
+  if(package->message_type != PACKAGE && package->message_type != MESSAGE) {
+    close(socket);
+    printf("Error al recibir el tipo de mensaje\n");
+    return NULL;
+  }
 
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+
+  if(package->op_code < 0) {
+    close(socket);
+    printf("Error al recibir el código de operación\n");
+    return NULL;
+  }
+
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 
   package->buffer = malloc(package->buffer_size);

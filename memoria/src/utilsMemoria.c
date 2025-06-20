@@ -90,7 +90,7 @@ void send_package_with_instruction(t_package *package, int client_socket)
 	void *to_send = serialize_package(package);
 	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
 	free(to_send);
-	//delete_package_with_instruction(package);
+	delete_package_with_instruction(package);
 }
 
 // t_package *create_package(t_message_type type, t_op_code op_code)
