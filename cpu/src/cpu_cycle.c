@@ -310,6 +310,7 @@ void run_cpu_cycle(cpu_context_t* context) {
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
         send_package(return_pid_pc_package, socket_interrupt);
+        return;
     }
 
 }
