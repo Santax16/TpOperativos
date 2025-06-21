@@ -56,7 +56,18 @@ int free_frame(){
     return -1; 
 }
 
-// void page_table_level(t_dictionary* page_table)
+/*
+// inicio swap
+t_swap* swap_init(char* path_swapfile){
+    t_swap* swap = malloc(sizeof(t_swap));
+    swap->archivo = fopen(path_swapfile, "w+b");
+    swap->page_in_swap = list_create();
+    swap->total_pages = 0;
+    return swap;
+}
+
+//Proceso para suspender un proceso 
+*/
 
 // ------------------------------------------------------------------
 // ------------------------------------------------------------------
@@ -93,6 +104,7 @@ t_package *create_package_to_send_instruction(t_message_type type, t_op_code op_
 		create_buffer_to_send_instruction(package);
 	else
 		package->buffer = NULL;
+        package->buffer_size = 0;
 	
 	return package;
 }

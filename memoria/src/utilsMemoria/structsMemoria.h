@@ -46,7 +46,18 @@ typedef struct{
     void* space_memory; 
 }t_memory;
 
-// typed
+typedef struct{
+    int pid; 
+    int page; 
+    int pos_swap;
+}t_swap_page;
+
+typedef struct{
+    FILE* swap_file;
+    t_list* page_in_swap;
+    int total_pages;
+    t_bitarray* bitmap; 
+} t_swap; 
 
 
 #endif // STRUCTS_MEMORIA_H

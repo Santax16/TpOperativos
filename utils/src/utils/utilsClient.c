@@ -59,8 +59,6 @@ t_package *create_package(t_message_type type, t_op_code op_code)
 //Enviamos el paquete
 void send_package(t_package *package, int client_socket)
 {
-	loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
-	log_debug(loggerUtils,"Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
 	void *to_send = serialize_package(package);
 	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
 	free(to_send);

@@ -14,6 +14,10 @@
 #define FIFO 0
 #define LRU 1
 
+extern pthread_mutex_t mutex_interrupted_ok;
+
+extern bool interrupted_ok;
+
 extern t_list* instructions_from_memory;
 
 extern t_log* loggerCPU;

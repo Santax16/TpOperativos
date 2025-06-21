@@ -587,20 +587,19 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb_global = queue_pop(exec_queue);
                 pthread_mutex_unlock(&mutex_exec_queue);
-                
-                change_status(pcb_global,READY);
+               
                 pthread_mutex_lock(&mutex_ready_list);
-                list_add(ready_list, pcb_global);
                 pcb = list_remove(ready_list, 0);
                 pthread_mutex_unlock(&mutex_ready_list);
 
                 change_status(pcb, EXEC);
+
                 pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
                             
-                send_interrupt(pcb->PID);
-                //send_CPU_process_dispatch(pcb);
+                send_interrupt(pcb_global->PID);
+                send_CPU_process_dispatch(pcb);
 
                 pcb_global = pcb;
             }
@@ -635,9 +634,7 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
 
 void *syscall_interrupt_handler(int socket) {
 
-
     while (1) {
-        
         t_package *package = receive_package(socket);
         
         if (package == NULL) {
@@ -789,7 +786,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
 
     create_process(process_size, global_pid, pseudocode_file);
 
-    //Aca no hace falta el semaforo porque el create process ya lo hace
+    //Aca no hace falta el semaforo, el create process ya lo hace
 
     return;
 }
@@ -1083,9 +1080,6 @@ void *suspension_timer(t_PCB *pcb){
 void *send_CPU_process_dispatch(t_PCB *pcb) {
 
     t_cpu *cpu_to_use = search_for_frees_cpu(cpu_list);
-
-
-
     list_remove(cpu_list, cpu_to_use);
 
     cpu_to_use->PID_in_exec = pcb->PID;
@@ -1098,10 +1092,10 @@ void *send_CPU_process_dispatch(t_PCB *pcb) {
     t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
     send_package(package, cpu_to_use->socket_dispatch);
     
-    // int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_interrupt_handler, cpu_to_use->socket_dispatch);
-    // pthread_detach(syscall_receiver_thread);
+    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, syscall_interrupt_handler, cpu_to_use->socket_dispatch);
+    pthread_detach(syscall_receiver_thread);
 
-    //     if (err_syscall != 0) {
-    //      log_error(loggerKernel, "Error al crear el hilo de Syscalls");
-    //     }    
+        if (err_syscall != 0) {
+         log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+        }    
     }

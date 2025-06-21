@@ -1,5 +1,11 @@
 #include "globalCpu.h"
 
+void start_semaphores(){
+
+   pthread_mutex_init(&mutex_interrupted_ok, NULL);
+
+}
+
 void read_configs_cpu (t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -14,23 +20,6 @@ void read_configs_cpu (t_config * config){
     retardo_cache = config_get_string_value(config, "RETARDO_CACHE");
     log_level = config_get_string_value(config, "LOG_LEVEL");
 
-}
-
-void* connect_cpu_memory(void *args){
-    
-    t_cpu_memory_args* cpu_args = (t_cpu_memory_args*)args;
-    
-    char* ip = cpu_args->ip;
-    char* port = cpu_args->port;
-    
-    memory_cpu_socket = create_connection(ip ,port);
-
-    if (memory_cpu_socket == -1){
-       log_error(loggerCPU,"No se pudo conectar a Memoria\n");
-       return;
-    }
-
-    log_debug(loggerCPU, "Se envio el handshake a memoria");
 }
 
 void send_pic_pc_to_memory(int pid,int pc)
@@ -99,9 +88,6 @@ void * get_process_from_kernel(int socket){
     }
 
      // t_buffer_PID_PC_to_CPU* data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
-
-    
-
     free(package->buffer);
     free(package);
     free(data);
@@ -146,6 +132,8 @@ int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny,
         return -1;
     }
 
+    int length = strlen(identifier) + 1;
+    
     uint32_t handshake = module;
     uint32_t result;
     send(conection, &handshake, sizeof(uint32_t), 0);
@@ -161,62 +149,6 @@ int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny,
 
     return conection;
 }
-
-// void* connect_dispatch_kernel(void *args){
-    
-//     t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
-//     char* ip = cpu_args->ip;
-//     char* port = cpu_args->port;
-//     char *identifier = cpu_args->identifier;
-
-//     socket_dispatch = create_connection(ip,port);
-    
-//     if (socket_dispatch == -1) {
-//         log_error(loggerCPU, "No se pudo conectar al Kernel desde Dispatch");
-//         return;
-//     }
-
-//     // Enviar handshake
-//     ID handshakeDispatch = HANDSHAKE_CPU;
-//     send(socket_dispatch, &handshakeDispatch, sizeof(ID), 0);
-    
-//     // Enviar identificador
-//     uint32_t length = strlen(identifier) + 1;
-//     send(socket_dispatch, &length, sizeof(uint32_t), 0);
-//     send(socket_dispatch, identifier, length, 0);
-    
-//     log_debug(loggerCPU, "Dispatch conectado al Kernel con identificador %s", identifier);
-    
-//     return NULL;
-// }
-
-// void* connect_interrupt_kernel(void *args){
-    
-//     t_cpu_kernel_args* cpu_args = (t_cpu_kernel_args*)args;
-//     char* ip = cpu_args->ip;
-//     char* port = cpu_args->port;
-//     char *identifier = cpu_args->identifier;
-
-//     socket_interrupt = create_connection(ip, port);
-    
-//     if (socket_interrupt == -1) {
-//         log_error(loggerCPU, "No se pudo conectar al Kernel desde Interrupt");
-//         return;
-//     }
-
-//     // Enviar handshake
-//     ID handshakeInterrupt = HANDSHAKE_CPU;
-//     send(socket_interrupt, &handshakeInterrupt, sizeof(ID), 0);
-    
-//     // Enviar identificador
-//     uint32_t length = strlen(identifier) + 1;
-//     send(socket_interrupt, &length, sizeof(uint32_t), 0);
-//     send(socket_interrupt, identifier, length, 0);
-    
-//     log_debug(loggerCPU, "Interrupt conectado al Kernel con identificador %s", identifier);
-
-//     return NULL;
-// }
 
 void get_definitions_of_memory(){
 
@@ -244,8 +176,10 @@ t_package *receive_package_CPU(int socket)
 
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 
-  package->buffer = malloc(package->buffer_size);
-  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
+  if(package->buffer_size > 0){
+    package->buffer = malloc(package->buffer_size);
+    recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
+  }
   
   return package;
 }
@@ -318,11 +252,10 @@ char* request_instruction(cpu_context_t *context) {
         return instruction;
     }
 
-    // if(response->op_code == END_OF_INSTRUCTIONS)
-    // {
-    //     char* instruction = "END_OF_INSTRUCTIONS";
-    //     return END_OF_INSTRUCTIONS;
-    // }
+    if(response->op_code == END_OF_INSTRUCTIONS)
+    {   
+        return "END_OF_INSTRUCTIONS";
+    }
 
     log_debug(loggerCPU, "Se recibio la respuesta con el codigo de operacion: %d", response->op_code);
 

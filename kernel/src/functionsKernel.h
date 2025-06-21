@@ -5,6 +5,7 @@
 #include <utils/utilsClient.h>
 #include <utils/utilsServer.h>
 
+
 void read_configs_kernel(t_config * config);
 int start_io_server(void *args);
 int start_dispatch_server(void *args);
@@ -24,6 +25,8 @@ char* name_status(t_status_process status);
 bool compare_process_size(void *p1, void *p2);
 bool compare_burst_estimate(void *burst1, void *burst2);
 void update_burst_estimate();
+
+t_package *receive_package_with_interrupt_reason(int socket);
 void send_interrupt(int pid);
 
 bool queue_contains(t_queue* queue, t_PCB* pcb);

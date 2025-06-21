@@ -1,10 +1,9 @@
 #include "cpu.h"
-#include <utils/utilsClient.h>
 #include <utilsMemoria/globalMemoria.h>
 
 sem_t sem1;
 
-void* handle_package_cpu(void *socket){
+void* handle_package_cpu(){
 
     while(1){
         
@@ -32,11 +31,11 @@ void* handle_package_cpu(void *socket){
                 log_debug(loggerMemoria, "Llego la data de CPU: PID: %d, PC: %d", pid, pc);
 
                 char* instruction_received = get_instruction(pid, pc);
-              
+            
                 if(instruction_received == NULL){
                     log_debug(loggerMemoria, "Fin del archivo \n");
-                    // t_package *package_end = create_package_to_send_instruction(MESSAGE, END_OF_INSTRUCTIONS); 
-                    // send_package_with_instruction(package_end, cpu_socket);
+                    t_package *package_end = create_package_to_send_instruction(MESSAGE, END_OF_INSTRUCTIONS); 
+                    send_package_with_instruction(package_end, cpu_socket);
                     break;
                 }
                     
@@ -48,7 +47,7 @@ void* handle_package_cpu(void *socket){
                 package_response->buffer = serialize_buffer_INSTRUCTION_to_CPU(buffer_response, &buffer_size);
                 package_response->buffer_size = buffer_size;
 
-                send_package_with_instruction(package_response, cpu_socket);
+                send_package(package_response, cpu_socket);
                 
                 break;
             

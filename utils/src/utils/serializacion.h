@@ -38,6 +38,7 @@ typedef enum {
 	EXEC_OK,
 	EXEC_REPL,
 	INTERRUPT_PROCESS,
+	INTERRUPT_SRT,
 
 	//SYSCALLS CPU A KERNEL
 	SYSCALL_IO,
@@ -110,6 +111,12 @@ typedef struct{
 typedef struct{
 	int PID;
 } t_buffer_PID_to_CPU_INTERRUPT_PROC;
+
+
+typedef struct{
+	int time_ms;
+	char *io_name;
+} t_buffer_DEVICE_TIME_kernel;
 
 // typedef struct{
 // 	char *io_name;

@@ -38,7 +38,7 @@ int page_levels;
 //Logger
 t_log* loggerCPU;
 
-
+//Variables usadas en el codigo
 t_op_code conection;
 
 int main(int argc, char *argv[]) {
@@ -47,6 +47,8 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Uso: %s [identificador]\n", argv[0]);
         return EXIT_FAILURE;
     }
+
+    start_semaphores();
    
     char* identifier = argv[1];
 
@@ -77,17 +79,9 @@ int main(int argc, char *argv[]) {
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
     
     //PUSE UN HILO QUE SIEMPRE ESTE CHEQUEANDO SI HAY INTERRUPCIONES O NO
+
     pthread_create(&interrupt_thread, NULL, handle_interrupt, NULL);
-    pthread_detach(interrupt_thread);
-
-    //--------------------------------------------------------------------------------------
-    //--------------------------------------------------------------------------------------
-    //SANTI Y MARO ACA VAN A TENER QUE TENER EN CUENTA QUE SON MULTIPLES CPUS, NO SE COMO LO PODRIAN O QUE TIENEN QUE HACER
-    //NO SE SI LO PENSARON O SABEN COMO LO VAN A HACER
-    //--------------------------------------------------------------------------------------
-    //--------------------------------------------------------------------------------------
-
-
+    pthread_detach(interrupt_thread); 
 
     while(1){
 
@@ -107,39 +101,25 @@ int main(int argc, char *argv[]) {
 
         switch (package->op_code) 
         {
-            case EXEC_PROC:
-              
-                cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
-                int fetch_result = fetch_instruction(context);                
-
-                if(fetch_result == -1){
-                  log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", buffer_to_use->PID);
-                  //ACA AVISARIA A KERNEL QUE EL PROCESO TERMINO O ALGO TIENE QUE PASAR CALCULO
-                }
-
-                //ESTOS DE ACA SON BOOLS ¿? COMO Y QUE HAY QUE HACER CON ELLOS
-                //XQ SON BOOLS?
-                decode_instruction(context);
-                execute_instruction(context);
-
-
-                
-                break;
-          
+          case EXEC_PROC:
+            cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
+            run_cpu_cycle(context);    
+            break;
+  
           default:
-              log_error(loggerCPU, "Operacion desconocida: %d", package->op_code);
-              break;
+            log_error(loggerCPU, "Operacion desconocida: %d", package->op_code);
+            break;
         }
      
     }
+
+    //--------------------------------------------------------------------------------------
+    //--------------------------------------------------------------------------------------
+    //SANTI Y MARO ACA VAN A TENER QUE TENER EN CUENTA QUE SON MULTIPLES CPUS, NO SE COMO LO PODRIAN O QUE TIENEN QUE HACER
+    //NO SE SI LO PENSARON O SABEN COMO LO VAN A HACER
+    //--------------------------------------------------------------------------------------
+    //--------------------------------------------------------------------------------------
   
-    
-
-    while(1)
-    {
-      //asas
-    }
-
     log_destroy(loggerCPU);
     config_destroy(configCPU);
         

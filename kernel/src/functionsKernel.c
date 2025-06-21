@@ -330,18 +330,55 @@ void update_burst_estimate() {
     pcb_global->burst_estimate = atoi_alfa * actual_burst + (1 - atoi_alfa) * pcb_global->burst_estimate;
 }
 
-void send_interrupt(int pid){
+t_package *receive_package_with_interrupt_reason(int socket)
+{ 
+  t_package* package = malloc(sizeof(t_package));
+
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+
+  recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
+
+  if(package->buffer_size > 0){
+    package->buffer = malloc(package->buffer_size);
+    recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
+  }
+  
+  return package;
+}
+
+void send_interrupt(int pid) {
 
     t_cpu * cpu = search_for_pid(cpu_list, pid);
+
     t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
+
     t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
     buffer->PID = pid;
+
     int buffer_size;
     package->buffer = serialize_buffer_PID_to_CPU_INTERRUPT_PROC(buffer, &buffer_size);
     package->buffer_size = buffer_size;
+
     send_package(package, cpu->socket_interrupt);
     free(buffer);
+
+    t_package *package_response = receive_package_with_interrupt_reason(cpu->socket_interrupt);
+
+    t_buffer_PID_PC_to_CPU *buffer = deserialize_buffer_PID_PC_to_CPU(response->buffer);
+
+    pcb_global->PID = buffer->PID;
+    pcb_global->PC = buffer->PC;
     
+    change_status(pcb_global, READY);
+
+    pthread_mutex_lock(&mutex_ready_queue);
+    list_add(ready_queue, pcb_global);
+    pthread_mutex_unlock(&mutex_ready_queue);
+    
+    sem_post(&ready_queue);
+
     return;
 }
 
