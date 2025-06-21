@@ -12,7 +12,7 @@ cpu_context_t* init_cpu_context(int pid, int pc) {
     return context;
 }
 
-void fetch_instruction(cpu_context_t* context) {
+int fetch_instruction(cpu_context_t* context) {
 
     log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
 
@@ -20,18 +20,27 @@ void fetch_instruction(cpu_context_t* context) {
 
     if (instruction_str == NULL) {
         log_error(loggerCPU, "Error al obtener instrucción de memoria");
-        return 0;
+        return -1;
     }
+
+    // if (strcmp(instruction_str, "END_OF_INSTRUCTIONS") == 0) {
+    //     log_error(loggerCPU, "Error al obtener instrucción de memoria");
+    //     return -1;
+    // }
 
     log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
     context->state = DECODE; 
 
-    // context->current_instruction = parse_instruction(instruction_str);
-    // free(instruction_str);
+    context->current_instruction = parse_instruction(instruction_str);
+    list_add(context->instructions, context->current_instruction);
     
+    free(instruction_str);
+
+    return 0;
 }
 
 bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupciones y si la instruccion es valida
+    
     if (context->interrupted) {
         context->state = INTERRUPTED;
         return false;
@@ -50,7 +59,7 @@ bool decode_instruction(cpu_context_t* context) { // verifica si hay interrupcio
         return false;
     }
 
-    context->state = EXECUTE; // cambiamos el estado a EXECUTE
+    context->state = EXECUTE;
     return true;
 }
 
@@ -205,9 +214,26 @@ bool execute_instruction(cpu_context_t* context) {
 }
 
 void handle_interrupt(cpu_context_t* context) { // se manejan las interrupciones
-    context->interrupted = true;
-    context->state = INTERRUPTED;
-    log_info(loggerCPU, "## Llega interrupción al puerto Interrupt");
+    
+    while(1)
+    {
+        t_package *package_interrupt = receive_package_CPU(socket_interrupt);
+
+        if(package_interrupt == NULL){
+            log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT. \n");
+            //LO MISMO ACA QUIZAS DEBERIA PASAR ALGO COMO PARA QUE SALGA DEL HILO O HAGA ALGO AL RESPECTO DEL ERRROR
+        }
+
+        if(package_interrupt->op_code == INTERRUPT_PROCESS)
+        {
+            context->interrupted = true;
+            context->state = INTERRUPTED;
+        }
+
+        else{
+            log_error(loggerCPU, "Operacion desconocida desde el interrupt. \n");
+        }
+    }
 }
 
 void run_cpu_cycle(cpu_context_t* context) {

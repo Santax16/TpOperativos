@@ -1,3 +1,6 @@
+#ifndef KERNEL_H
+#define KERNEL_H
+
 #include <utils/utilsServer.h>
 #include <utils/structsCpu.h>
 
@@ -6,3 +9,5 @@ void *handle_package_kernel ();
 char* jump_line(char* line);
 char** read_path(const char* path_file, int* num_lines);
 void read_instruction(char* path, int pid);
+
+#endif // KERNEL_H

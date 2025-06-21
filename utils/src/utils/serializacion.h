@@ -21,6 +21,7 @@ typedef enum {
 } t_message_type;
 
 typedef enum {
+	
 	//OP CODE KERNEL A MEMORIA
 	INIT_PROCESS = 1,
 	INIT_OK,
@@ -47,6 +48,7 @@ typedef enum {
 	//OP CODE CPU A MEMORIA
     REQUEST_INSTRUCTION,
 	RESPONSE_INSTRUCTION,
+	END_OF_INSTRUCTIONS,
 
 	//OP CODES QUE USA CPU
 	VERIFY_INTERRUPT,

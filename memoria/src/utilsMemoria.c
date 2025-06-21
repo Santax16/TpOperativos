@@ -28,9 +28,23 @@ void init_memory_list(){
     return;
 }
 
-// void page_table_add(t_process* process){
-//     process->page_table = dictionary_create();
-// }
+t_page_table* create_table(int current_level, int max_levels) {
+    t_page_table *table = malloc(sizeof(t_page_table));
+    table->entries = list_create();
+    
+    for(int i = 0; i < atoi(entradas_por_tabla); i++) {
+        if(current_level == max_levels ){
+        t_page_entry *entry = malloc(sizeof(t_page_entry));
+        entry->frame = -1; // Inicialmente no asignado
+        entry->present = false; // No está presente
+        list_add(table->entries, entry);
+        } else {
+            t_page_table *sub_table = create_table(current_level + 1, max_levels);
+            list_add(table->entries, sub_table);
+        }
+    return table;
+    }
+}
 
 //asignar marco libre a un proceso
 int free_frame(){
@@ -85,8 +99,6 @@ t_package *create_package_to_send_instruction(t_message_type type, t_op_code op_
 
 void send_package_with_instruction(t_package *package, int client_socket)
 {
-	// loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
-	// log_debug(loggerUtils,"Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
 	void *to_send = serialize_package(package);
 	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
 	free(to_send);

@@ -239,14 +239,14 @@ t_package *receive_package_CPU(int socket)
   t_package* package = malloc(sizeof(t_package));
 
   recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
-  log_debug(loggerCPU,"Recibido paquete - messagetype: %d\n", package->message_type);
 
   recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+
   recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
 
   package->buffer = malloc(package->buffer_size);
   recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
-
+  
   return package;
 }
 
@@ -317,6 +317,12 @@ char* request_instruction(cpu_context_t *context) {
         char* instruction = strdup(buffer_instruction_to_cpu->instruction);
         return instruction;
     }
+
+    // if(response->op_code == END_OF_INSTRUCTIONS)
+    // {
+    //     char* instruction = "END_OF_INSTRUCTIONS";
+    //     return END_OF_INSTRUCTIONS;
+    // }
 
     log_debug(loggerCPU, "Se recibio la respuesta con el codigo de operacion: %d", response->op_code);
 

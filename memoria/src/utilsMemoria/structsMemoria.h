@@ -17,12 +17,23 @@ typedef struct{
     int cant_upload_memory;
 } t_metrics;
 
+typedef struct{
+    int frame;
+    bool present; 
+} t_page_entry; 
+
+typedef struct {
+    t_list* entries;
+    // bool is_end;
+} t_page_table; 
+
 //struct para recibir instruccion 
 typedef struct{
     int pid; 
     char **instructions;
     int cant_instructions;
     t_metrics *metrics;
+    t_page_table *page_table;
 } t_process;
 
 
@@ -35,6 +46,7 @@ typedef struct{
     void* space_memory; 
 }t_memory;
 
+// typed
 
 
 #endif // STRUCTS_MEMORIA_H

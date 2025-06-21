@@ -32,10 +32,11 @@ void* handle_package_cpu(void *socket){
                 log_debug(loggerMemoria, "Llego la data de CPU: PID: %d, PC: %d", pid, pc);
 
                 char* instruction_received = get_instruction(pid, pc);
-
+              
                 if(instruction_received == NULL){
-                    log_error(loggerMemoria, "Error al obtener la instrucción para PID: %d, PC: %d", pid, pc);
-                    //ACA DEBERIAMOS ENVIARLE UN OP CODED A CPU DICIENDOLE QUE YA SE TERMINARON LAS INSTRUCCIONES !!!
+                    log_debug(loggerMemoria, "Fin del archivo \n");
+                    // t_package *package_end = create_package_to_send_instruction(MESSAGE, END_OF_INSTRUCTIONS); 
+                    // send_package_with_instruction(package_end, cpu_socket);
                     break;
                 }
                     

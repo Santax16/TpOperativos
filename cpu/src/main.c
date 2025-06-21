@@ -76,18 +76,64 @@ int main(int argc, char *argv[]) {
 
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
     
-    t_package * package = receive_package_CPU(socket_dispatch);
-    
-    t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+    //PUSE UN HILO QUE SIEMPRE ESTE CHEQUEANDO SI HAY INTERRUPCIONES O NO
+    pthread_create(&interrupt_thread, NULL, handle_interrupt, NULL);
+    pthread_detach(interrupt_thread);
 
-    cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
+    //--------------------------------------------------------------------------------------
+    //--------------------------------------------------------------------------------------
+    //SANTI Y MARO ACA VAN A TENER QUE TENER EN CUENTA QUE SON MULTIPLES CPUS, NO SE COMO LO PODRIAN O QUE TIENEN QUE HACER
+    //NO SE SI LO PENSARON O SABEN COMO LO VAN A HACER
+    //--------------------------------------------------------------------------------------
+    //--------------------------------------------------------------------------------------
 
-    // for(int i = 0; i < 8; i++){
-    //   fetch_instruction(context);
-    //   context->pc = context->pc + 1;
-    // }
+
+
+    while(1){
+
+        t_package * package = receive_package_CPU(socket_dispatch);
+
+        if (package == NULL) {
+          log_error(loggerCPU, "Error al recibir el paquete de Kernel. \n");
+          //ACA DEBERIA PASAR ALGO COMO QUE SE MUERA LA CPU O QUE ESPERE QUE LE LLEGUE ALGO CORRECTO NO SE.
+        }
+
+        t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
+
+        log_debug(loggerCPU, "Recibido PID: %d con PC: %d \n", buffer_to_use->PID, buffer_to_use->PC);
+
+        //ACA QUIZAS PODRIAMOS HACER QUE CPU LE MANDE UN EXEC_OK O ALGO DICEINDOLE QUE LE LLEGO BIEN
+        //ESO ES LO QUE HACE NICO Y ME PARECE BUENA IDEA
+
+        switch (package->op_code) 
+        {
+            case EXEC_PROC:
+              
+                cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
+                int fetch_result = fetch_instruction(context);                
+
+                if(fetch_result == -1){
+                  log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", buffer_to_use->PID);
+                  //ACA AVISARIA A KERNEL QUE EL PROCESO TERMINO O ALGO TIENE QUE PASAR CALCULO
+                }
+
+                //ESTOS DE ACA SON BOOLS ¿? COMO Y QUE HAY QUE HACER CON ELLOS
+                //XQ SON BOOLS?
+                decode_instruction(context);
+                execute_instruction(context);
+
+
+                
+                break;
+          
+          default:
+              log_error(loggerCPU, "Operacion desconocida: %d", package->op_code);
+              break;
+        }
+     
+    }
+  
     
-    fetch_instruction(context);
 
     while(1)
     {

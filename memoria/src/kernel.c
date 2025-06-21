@@ -26,7 +26,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     t_process *process = malloc(sizeof(t_process));
     process->pid = pid; 
     process->instructions = read_path(path_file, &process->cant_instructions);
-    //process->page_table = dictionary_create();
+    process->page_table = create_table(1, atoi(cantidad_niveles));
     process->metrics = calloc(1, sizeof(t_metrics));
     
     list_add(memory->process, process);
