@@ -61,10 +61,9 @@ extern sem_t conections_ready_semaphore;
 extern sem_t syscall_handler_semaphore;
 extern sem_t sem_new_list;
 extern sem_t sem_exec_queue;
-extern sem_t sem_block_list;
+extern sem_t sem_block_queue;
 extern sem_t sem_ready_list;
 extern sem_t send_package_dispatch_semaphore;
-
 
 //Mutex de Kernel
 extern pthread_mutex_t mutex_new_list;

@@ -57,7 +57,7 @@ typedef struct {
 //CACHE
 typedef struct {
     int address;        // Dirección física
-    char* data;
+    uint8_t* data;      // Creamos un array de bytes
     size_t data_size;
     int pid;
     time_t timestamp;

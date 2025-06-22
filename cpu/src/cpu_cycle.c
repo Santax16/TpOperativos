@@ -2,6 +2,7 @@
 #include "globalCpu.h"
 
 bool interrupted_ok;
+bool finish_proc = 0;
 
 pthread_mutex_t mutex_interrupted_ok;
 
@@ -37,6 +38,9 @@ void *decode_instruction(cpu_context_t* context, char *instruction){
         return;
     }
 
+    if (strcmp(context->current_instruction->name, "END_OF_INSTRUCTIONS") == 0)
+        return;
+
     if (strcmp(context->current_instruction->name, "NO_OP") != 0 &&
         strcmp(context->current_instruction->name, "INIT_PROC") != 0 &&  
         strcmp(context->current_instruction->name, "IO") != 0 &&
@@ -65,6 +69,7 @@ void *execute_instruction(cpu_context_t* context) {
     if (strcmp(instruction_name, "NO_OP") == 0) {
         log_debug(loggerCPU, "Ejecutando NO_OP");
     }
+    
     else if (strcmp(instruction_name, "WRITE") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
             value = atoi(context->current_instruction->parameters[1]);
@@ -79,6 +84,7 @@ void *execute_instruction(cpu_context_t* context) {
             }
         
     }
+
     else if (strcmp(instruction_name, "READ") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
             int size = atoi(context->current_instruction->parameters[1]);
@@ -91,7 +97,8 @@ void *execute_instruction(cpu_context_t* context) {
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
                     context->pid, address, value);
             }
-        }
+    }
+
     else if (strcmp(instruction_name, "GOTO") == 0) {
          
             int target = atoi(context->current_instruction->parameters[0]);
@@ -102,8 +109,8 @@ void *execute_instruction(cpu_context_t* context) {
                 context->pc = target;
                 log_debug(loggerCPU, "Saltando a la instrucción %d", target);
             }
-        
-}
+    }
+
     else if (strcmp(instruction_name, "IO") == 0) {
          char* device = context->current_instruction->parameters[0];
          int time = atoi(context->current_instruction->parameters[1]);
@@ -150,6 +157,7 @@ void *execute_instruction(cpu_context_t* context) {
          return;
             
     }
+
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
        
          log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
@@ -166,6 +174,7 @@ void *execute_instruction(cpu_context_t* context) {
          send_package(package, socket_dispatch);
          return;
     }
+
     else if (strcmp(instruction_name, "EXIT") == 0) {
 
          log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
@@ -222,7 +231,8 @@ void run_cpu_cycle(cpu_context_t* context) {
     char *fetch_result;
 
     while (context->state != INTERRUPTED) {
-        switch (context->state) {
+        if(finish_proc != 1){
+          switch (context->state) {
             case FETCH:
                 log_debug(loggerCPU, "Proceso %d - Se Inicio FETCH", context->pid);
                 
@@ -236,6 +246,7 @@ void run_cpu_cycle(cpu_context_t* context) {
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0) {
                     log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
+                    finish_proc = 1;
                     //ACA AVISARIA A KERNEL QUE EL PROCESO TERMINO O ALGO TIENE QUE PASAR CALCULO
                     break;
                 }
@@ -274,6 +285,7 @@ void run_cpu_cycle(cpu_context_t* context) {
                     break;        
                 }
     }
+}
 
     if(context->state == INTERRUPTED)
     {

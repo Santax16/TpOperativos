@@ -410,3 +410,16 @@ void queue_remove(t_queue* queue, t_PCB* pcb) {
         }
     }
 }
+
+t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid) {
+    int size = list_size(queue->elements);
+    for (int i = 0; i < size; i++) {
+        t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
+        if (pcb->PID == pid) {
+          
+            list_remove(queue->elements, i);
+            return pcb;
+        }
+    }
+    return NULL;
+}

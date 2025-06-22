@@ -19,7 +19,7 @@ void *init_listen_io(int server_socket){
 
     int client_socket;
     client_socket = accept(server_socket, NULL, NULL);
-
+    kernel_io_socket = client_socket;
     ID handshake;
     uint32_t resultOk = 0;
     uint32_t resultError = -1;
@@ -54,26 +54,65 @@ void manage_io_connection(int io_socket, char *io_name){
     list_add(devices_list, io_device);
     pthread_mutex_unlock(&mutex_io);
     
-    log_debug(loggerKernel, "Tamaño de la lista: %d", list_size(devices_list));
-    // pthread_t io_thread;
-    // pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
-    // pthread_detach(io_thread);
+    pthread_t io_thread;
+    pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
+    pthread_detach(io_thread);
 }
 
-// void *wait_end_of_io(void* arg){
+void *wait_end_of_io(void* arg){
     
-//     t_io_devices* io_device = (t_io_devices*) arg;
+    t_io_devices* io_device = (t_io_devices*) arg;
 
-//     while(1){
-//         // Esperar a que un proceso se bloquee en el IO
-//         sem_wait(io_device->blocked_process);
-//         log_info(loggerKernel, "Proceso %d bloqueado en el dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
-//         // Simular el tiempo de IO
-//         sleep(2);
-//         // Desbloquear el proceso
-//         sem_post(io_device->blocked_process);
-//         log_info(loggerKernel, "Proceso %d desbloqueado del dispositivo IO: %s", io_device->blocked_process, io_device->io_name);
-//     }
+    while(1){
+        
+        t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
+        t_buffer_PID_to_kernel_io * buffer_obt = deserialize_buffer_PID_to_kernel_io(package->buffer);
+        
+        if (package == NULL){
 
-//     return NULL;
-// }
+            log_error(loggerKernel, "IO %s se desconecto", io_device->io_name);
+            break;
+        }
+
+        log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", buffer_obt->PID);
+    
+        pthread_mutex_lock(&mutex_block_queue);
+        t_PCB* pcb = queue_find_and_remove_by_pid(block_queue, buffer_obt->PID);
+        pthread_mutex_unlock(&mutex_block_queue);
+
+        change_status(pcb, READY);
+        
+        pthread_mutex_lock(&mutex_ready_list);
+        list_add(ready_list, pcb);
+        pthread_mutex_unlock(&mutex_ready_list);
+
+        sem_post(&sem_ready_list);
+        
+        pthread_mutex_lock(&io_blocked_mutex);
+        if (!queue_is_empty(io_device->blocked_process)){
+            t_io_blocked *next = queue_pop(io_device->blocked_process);
+            pthread_mutex_unlock(&io_blocked_mutex);
+
+            io_device->free = false;
+        
+            t_package *new_package = create_package(PACKAGE, SYSCALL_IO);
+            t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer2 = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+            buffer2->PID = next->pid;
+            buffer2->time_ms = next->time;
+
+            int size_buffer;
+            new_package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer2, &size_buffer);
+            new_package->buffer_size = size_buffer;
+
+            send_package(new_package, io_device->io_socket);
+
+            free(next);
+            } 
+            
+            else {
+                pthread_mutex_unlock(&io_blocked_mutex);
+                io_device->free = true;
+            }
+    }
+    return;
+}

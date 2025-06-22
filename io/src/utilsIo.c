@@ -14,6 +14,34 @@ void read_configs_io (t_config *config){
 
 }
 
+t_package *receive_package(int socket){
+   
+  t_package* package = malloc(sizeof(t_package));
+
+  recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
+
+  if(package->message_type != PACKAGE && package->message_type != MESSAGE) {
+    close(socket);
+    printf("Error al recibir el tipo de mensaje\n");
+    return NULL;
+  }
+
+  recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
+
+  if(package->op_code < 0) {
+    close(socket);
+    printf("Error al recibir el código de operación\n");
+    return NULL;
+  }
+
+  recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
+
+  package->buffer = malloc(package->buffer_size);
+  recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
+
+  return package;
+}
+
 int connect_io_kernel(char * ip, char *port, char* interface_name){
     
     log_debug(loggerIO, "IO %s CONNECT & HANDSHAKE EN PUERTO %s", interface_name, port);

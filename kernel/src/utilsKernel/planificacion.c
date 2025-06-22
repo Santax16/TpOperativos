@@ -22,7 +22,7 @@ sem_t large_to_short_p_semaphore;
 sem_t sem_new_list;
 sem_t sem_susp_ready_list;
 sem_t sem_exec_queue;
-sem_t sem_block_list;
+sem_t sem_block_queue;
 sem_t sem_ready_list;
 sem_t send_package_dispatch_semaphore;
 pthread_mutex_t mutex_new_list;
@@ -78,7 +78,7 @@ void destroy_queues(){
     list_destroy_and_destroy_elements(new_list, free);
     list_destroy_and_destroy_elements(ready_list, free);
     queue_destroy_and_destroy_elements(exec_queue, free);
-    queue_destroy_and_destroy_elements(block_queue, free);
+    list_destroy_and_destroy_elements(block_queue, free);
     queue_destroy_and_destroy_elements(susp_block_queue, free);
     queue_destroy_and_destroy_elements(susp_ready_list, free);
     queue_destroy_and_destroy_elements(exit_queue, free);
@@ -94,7 +94,7 @@ void start_semaphores(){
    sem_init(&sem_new_list, 0, 0);
    sem_init(&sem_susp_ready_list, 0, 0);
    sem_init(&sem_ready_list, 0, 0);
-   sem_init(&sem_block_list, 0, 0);
+   sem_init(&sem_block_queue, 0, 0);
    sem_init(&sem_exec_queue, 0 ,0);
    sem_init(&sem_susp_ready_list, 0,0);
    sem_init(&conections_ready_semaphore, 0, 0);
@@ -118,15 +118,17 @@ void start_semaphores(){
 void destroy_semaphores(){
 
     sem_destroy(&large_term_semaphore);
-    sem_destroy(&large_term_semaphore);
     sem_destroy(&sem_memory_ready);
     sem_destroy(&connection_semaphore);
     sem_destroy(&large_to_short_p_semaphore);
     sem_destroy(&sem_new_list);
     sem_destroy(&sem_susp_ready_list);
     sem_destroy(&sem_exec_queue);
-    sem_destroy(&sem_block_list);
+    sem_destroy(&sem_block_queue);
     sem_destroy(&sem_ready_list);
+    sem_destroy(&conections_ready_semaphore);
+    sem_destroy(&syscall_handler_semaphore);
+    sem_destroy(&send_package_dispatch_semaphore);
     pthread_mutex_destroy(&mutex_new_list);
     pthread_mutex_destroy(&mutex_ready_list);
     pthread_mutex_destroy(&mutex_exec_queue);
@@ -136,6 +138,9 @@ void destroy_semaphores(){
     pthread_mutex_destroy(&mutex_susp_block_queue);
     pthread_mutex_destroy(&mutex_block_queue);
     pthread_mutex_destroy(&io_blocked_mutex);
+    pthread_mutex_destroy(&send_package_dispatch_mutex);
+    pthread_mutex_destroy(&mutex_cpu_list);
+    pthread_mutex_destroy(&mutex_io);
 
 }
 
@@ -155,7 +160,6 @@ t_PCB *createPCB (int pid){
     newPCB->PID = pid;
     newPCB->PC = 0;
     newPCB->status = STOP;
-    newPCB->instructions = NULL;
     newPCB->pseudocode_file = NULL;
     
     // Inicializar las metricas de estado y tiempos
@@ -170,6 +174,8 @@ t_PCB *createPCB (int pid){
     newPCB->burst_estimate = atoi(estimacion_inicial);
     newPCB->previous_actual_burst = 0;
 
+    //config_destroy(config);
+
     return newPCB;
 }
 
@@ -179,7 +185,6 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
     log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
     
     t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = NULL;
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
     change_status(newPCB, NEW);
@@ -196,7 +201,6 @@ void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
     printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
-    newPCB->instructions = NULL;
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
     newPCB->status = STOP;
@@ -338,12 +342,9 @@ void* ltp_new_ready_FIFO(){
 
     while(1) {
 
-        sem_wait(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+        sem_wait(&sem_new_list);
         pthread_mutex_lock(&mutex_new_list);
-        log_debug(loggerKernel, "tanaio lista fifo %d\n", list_size(new_list));
         t_PCB *pcb = list_remove(new_list, 0);
-        log_debug(loggerKernel, "pid: %d\n", pcb->PID);
-        log_debug(loggerKernel, "instru: %d\n", pcb->pseudocode_file);
         pthread_mutex_unlock(&mutex_new_list);
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
@@ -369,7 +370,7 @@ void* ltp_new_ready_FIFO(){
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
             pthread_mutex_unlock(&mutex_new_list);
-            sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+            sem_post(&sem_new_list); 
             log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
             continue;
         }
@@ -381,7 +382,7 @@ void* ltp_new_ready_PMCP(){
 
     while(1){
         
-        sem_wait(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+        sem_wait(&sem_new_list);
 
         pthread_mutex_lock(&mutex_new_list);
         list_sort(new_list, compare_process_size);
@@ -403,7 +404,7 @@ void* ltp_new_ready_PMCP(){
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
-            sem_post(&sem_susp_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+            sem_post(&sem_susp_ready_list);
 
             log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
         }
@@ -445,7 +446,7 @@ void* mtp_susp_ready_ready_FIFO(){
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
-            sem_post(&sem_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+            sem_post(&sem_ready_list);
 
             log_info(loggerKernel, "## (%d) Pasa del estado SUSP.READY al estado READY \n", pcb->PID);
         }
@@ -787,32 +788,43 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
     }
 
     int process_size = buffer->size;
-    char *pseudocode_file = buffer->path_file;
+    char *pseudocode_file = strdup(buffer->path_file);
     
-    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_INIT_PROC>”", pcb_global->PID);
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_INIT_PROC>", pcb_global->PID);
 
     create_process(process_size, global_pid, pseudocode_file);
 
     return;
 }
 
+void normalize_string(char* normalized, char* to_normalize) {
+    int i;
+    for (i = 0; to_normalize[i] != '\0'; i++) {
+        normalized[i] = tolower(to_normalize[i]);
+    }
+    normalized[i] = '\0'; 
+}
+
 //SYSCALL_IO
 void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer){
 
+    char normalized_io_name[23];
+    char normalized_buffer_io_name[23];
+
     log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_IO>”", pcb_global->PID);
-
-    log_debug(loggerKernel, "ioname: %s",buffer->io_name);
-    log_debug(loggerKernel, "timems: %d", buffer->time_ms);
-    log_debug(loggerKernel, "ios: %d", list_size(devices_list));
-
     t_io_devices *searched_io = NULL;
+
     pthread_mutex_lock(&mutex_io);
+
     for (int i = 0; i < list_size(devices_list); i++){
-        log_debug(loggerKernel, "entre al for");
+        
         t_io_devices *device = list_get(devices_list, i);
-        log_debug(loggerKernel, "device: %s", device->io_name);
-        if(strcmp(device->io_name, buffer->io_name) == 0){
-            log_debug(loggerKernel, "encontre una io");
+
+        normalize_string(normalized_io_name, device->io_name);
+        normalize_string(normalized_buffer_io_name, buffer->io_name);
+        
+        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
+            log_debug(loggerKernel, "encontre la IO %s", normalized_io_name);
             searched_io = device;
             break;
        }
@@ -826,12 +838,17 @@ void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer){
         pthread_mutex_lock(&mutex_exit_queue);
         queue_push(exit_queue, pcb_global);
         pthread_mutex_unlock(&mutex_exit_queue);
+        free(buffer);
         return;
     }
 
     else{
         update_burst_estimate();
         change_status(pcb_global, BLOCKED);
+
+        pthread_mutex_lock(&mutex_block_queue);
+        queue_push(block_queue, pcb_global);
+        pthread_mutex_unlock(&mutex_block_queue);
 
         t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
         blocked_io->time = buffer->time_ms;
@@ -842,28 +859,42 @@ void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer){
         pthread_mutex_unlock(&io_blocked_mutex);
 
         if (searched_io->free) {
-            searched_io->free = false;
-            //searched_io->current_pid = pcb_global->PID;
 
-            t_package *package = create_package(PACKAGE, SYSCALL_IO);
-            int size_buffer;
-            package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer, &size_buffer);
-            package->buffer_size = size_buffer;
+            pthread_mutex_lock(&io_blocked_mutex);
+            t_io_blocked *next = queue_pop(searched_io->blocked_process);
+            pthread_mutex_unlock(&io_blocked_mutex);
+
+            if(next != NULL){
+
+             searched_io->free = false;
+
+             t_package *package = create_package(PACKAGE, SYSCALL_IO);
+
+             t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer_response = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+             buffer_response->PID = pcb_global->PID;
+             buffer_response->time_ms = buffer->time_ms;
+
+             int size_buffer;
+             package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_response, &size_buffer);
+             package->buffer_size = size_buffer;
             
-            send_package(package, searched_io->io_socket);
-            delete_package(package);
+             send_package(package, searched_io->io_socket);
+
+             free(buffer_response);
+             free(next);
+
+            }
+        }
     }
 
-        return;
-    }
-
-    return NULL;
+    free(buffer);
+    return;
 }
 
 //SYSCALL_DUMP_MEMORY
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCPU){
     
-    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_DUMP_MEMORY>”", pcb_global->PID);
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_DUMP_MEMORY>", pcb_global->PID);
 
     int pid = bufferFromCPU->PID;
     t_package *package = create_package(PACKAGE, DUMP_MEMORY);
@@ -888,7 +919,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     change_status(pcb, BLOCKED);
 
     pthread_mutex_lock(&mutex_block_queue);
-    queue_push(block_queue, pcb);
+    pcb = queue_pop(block_queue);
     pthread_mutex_unlock(&mutex_block_queue);
 
     pthread_t timer_blocked_thread;

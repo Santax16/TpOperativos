@@ -101,7 +101,6 @@ typedef struct{
 typedef struct{
 	int PID;
 	int time_ms;
-	char *io_name;
 } t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;
 
 typedef struct{
@@ -112,11 +111,14 @@ typedef struct{
 	int PID;
 } t_buffer_PID_to_CPU_INTERRUPT_PROC;
 
-
 typedef struct{
 	int time_ms;
 	char *io_name;
 } t_buffer_DEVICE_TIME_kernel;
+
+typedef struct{
+	int PID;
+} t_buffer_PID_to_kernel_io;
 
 
 
@@ -157,5 +159,8 @@ t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC
 
 void *serialize_buffer_DEVICE_TIME_kernel(t_buffer_DEVICE_TIME_kernel *buffer, int *bytes);
 t_buffer_DEVICE_TIME_kernel *deserialize_buffer_DEVICE_TIME_kernel(void* buffer);
+
+void *serialize_buffer_PID_to_kernel_io(t_buffer_PID_to_kernel_io *buffer, int *bytes);
+t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer);
 
 #endif /* SERIALIZACION_H */

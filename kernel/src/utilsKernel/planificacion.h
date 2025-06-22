@@ -1,6 +1,7 @@
 #ifndef PLANIFICACION_H
 #define PLANIFICACION_H
 
+#include <ctype.h>
 #include <commons/collections/queue.h>
 #include <commons/collections/dictionary.h>
 #include <commons/collections/list.h>
@@ -14,7 +15,6 @@
 #include "PCB.h"
 
 t_PCB *createPCB (int pid);
-t_list* read_instructions(char* file);
 void *create_process(int process_size, int num_pid, char *pseudocode_file);
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file);
 void start_queues();
@@ -41,6 +41,7 @@ void* stp_ready_exec_SRT();
 void *syscall_interrupt_handler(int socket);
 void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer);
 void manage_syscall_exit();
+void normalize_string(char* normalized, char* to_normalize);
 void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer);
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer);
 

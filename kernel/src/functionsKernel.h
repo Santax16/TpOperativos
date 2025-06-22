@@ -32,5 +32,6 @@ void send_interrupt(int pid);
 bool queue_contains(t_queue* queue, t_PCB* pcb);
 bool _pcb_pointer_equals(void* element, void* pcb_ptr);
 void queue_remove(t_queue* queue, t_PCB* pcb);
+t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid);
 
 #endif /* FUNCTIONS_KERNEL_H */

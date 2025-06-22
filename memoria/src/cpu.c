@@ -9,8 +9,6 @@ void* handle_package_cpu(){
         
         t_package *package = receive_package(cpu_socket);
 
-        log_debug(loggerMemoria, "Recibido paquete de CPU");
-
         if (package == NULL) {
             log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo");
             break;
@@ -27,8 +25,6 @@ void* handle_package_cpu(){
                 t_buffer_PID_PC_to_CPU *data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
                 int pid = data->PID;
                 int pc = data->PC;
-                
-                log_debug(loggerMemoria, "Llego la data de CPU: PID: %d, PC: %d", pid, pc);
 
                 char* instruction_received = get_instruction(pid, pc);
             

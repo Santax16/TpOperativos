@@ -51,7 +51,9 @@ void *handle_package_kernel(){
       }
 
       switch(package->op_code){
-        case INIT_PROCESS:    
+        
+        case INIT_PROCESS:   
+          usleep(atoi(retardo_memoria));
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
 
           int pidKernel = data_init->PID; 
@@ -64,6 +66,7 @@ void *handle_package_kernel(){
           break;
 
         case FINALIZE_PROCESS:
+          usleep(atoi(retardo_memoria));
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_final = data_final->PID;
 

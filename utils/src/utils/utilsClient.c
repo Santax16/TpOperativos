@@ -50,8 +50,11 @@ t_package *create_package(t_message_type type, t_op_code op_code)
 
 	if(type == PACKAGE)
 		create_buffer(package);
-	else
+	
+	else{
 		package->buffer = NULL;
+		package->buffer_size = 0;
+	}
 	
 	return package;
 }

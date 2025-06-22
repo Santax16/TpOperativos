@@ -2,6 +2,7 @@
 #include "globalIO.h"
 
 t_log * loggerIO;
+int kernel_socket;
 
 int main(int argc, char *argv[]) {
 
@@ -17,7 +18,7 @@ int main(int argc, char *argv[]) {
     t_config * config = config_create("io.config");
     read_configs_io(config);
 
-    int kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, interface_name);
+    kernel_socket = connect_io_kernel(ip_kernel, puerto_kernel, interface_name);
     if (kernel_socket == -1){
 
         log_error(loggerIO, "No se pudo conectar al Kernel");
@@ -26,7 +27,7 @@ int main(int argc, char *argv[]) {
 
     log_debug(loggerIO, "Esperando peticiones del Kernel...");
 
-    while (1) {
+     while (1) {
         t_package *package = receive_package(kernel_socket);
 
         if (package == NULL) {
@@ -61,12 +62,20 @@ int main(int argc, char *argv[]) {
 
                 log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->PID, buffer->time_ms);
 
-                usleep(buffer->time_ms * 1000);
+                sleep(buffer->time_ms);
                  
                 log_info(loggerIO, "## PID: %d - Fin de IO", buffer->PID);
         
-                t_package *response_package = create_package(MESSAGE, IO_COMPLETED);
-                send_package(kernel_socket, response_package);
+                t_package *response_package = create_package(PACKAGE, IO_COMPLETED);
+
+                t_buffer_PID_to_kernel_io * buffer_io_completed = malloc(sizeof(t_buffer_PID_to_kernel_io));
+                buffer_io_completed->PID = buffer->PID;
+
+                int size_buffer;
+                response_package->buffer = serialize_buffer_PID_to_kernel_io(buffer_io_completed, &size_buffer);
+                response_package->buffer_size = size_buffer;
+
+                send_package(response_package, kernel_socket);
                 break;
     
             default:

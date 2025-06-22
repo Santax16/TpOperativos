@@ -1,13 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <commons/log.h>
-#include <commons/config.h>
-#include <commons/string.h>
-#include <commons/temporal.h>
 #include <utils/utilsClient.h>
-#include <sys/socket.h>
+#include <utils/utilsServer.h>
 
 void read_configs_io(t_config * config);
+t_package *receive_package(int socket);
 int connect_io_kernel(char * ip, char *port,char* interface_name);
