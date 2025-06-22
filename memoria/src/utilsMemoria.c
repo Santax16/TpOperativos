@@ -8,9 +8,6 @@ t_memory *memory;
 extern char* tam_memoria;
 extern char* tam_pagina; 
 
-
-ID handshake;
-
 void start_semaphores_memory(){
 
    sem_init(&sem_memory_ready,0,0);
@@ -62,7 +59,7 @@ t_swap* swap_init(char* path_swapfile){
     t_swap* swap = malloc(sizeof(t_swap));
     swap->archivo = fopen(path_swapfile, "w+b");
     swap->page_in_swap = list_create();
-    swap->total_pages = 0;
+    swap->total_pages = 0; 
     return swap;
 }
 
@@ -116,31 +113,6 @@ void send_package_with_instruction(t_package *package, int client_socket)
 	free(to_send);
 	delete_package_with_instruction(package);
 }
-
-// t_package *create_package(t_message_type type, t_op_code op_code)
-// {
-// 	t_package *package = malloc(sizeof(t_package));
-// 	package->message_type = type;
-// 	package->op_code = op_code;
-
-// 	if(type == PACKAGE)
-// 		create_buffer(package);
-// 	else
-// 		package->buffer = NULL;
-	
-// 	return package;
-// }
-
-// //Enviamos el paquete
-// void send_package(t_package *package, int client_socket)
-// {
-// 	loggerUtils = log_create("kernel.log","kernel",1,LOG_LEVEL_TRACE);
-// 	log_debug(loggerUtils,"Enviando paquete: type=%d, op_code=%d, buffer_size=%d\n", package->message_type, package->op_code, package->buffer_size);
-// 	void *to_send = serialize_package(package);
-// 	send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
-// 	free(to_send);
-// 	delete_package(package);
-// }
 
 //Eliminamos el paquete
 void delete_package_with_instruction(t_package *package)

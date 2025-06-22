@@ -79,7 +79,6 @@ int main(int argc, char *argv[]) {
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
     
     //PUSE UN HILO QUE SIEMPRE ESTE CHEQUEANDO SI HAY INTERRUPCIONES O NO
-
     pthread_create(&interrupt_thread, NULL, handle_interrupt, NULL);
     pthread_detach(interrupt_thread); 
 

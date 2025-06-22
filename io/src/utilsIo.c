@@ -6,7 +6,6 @@ char* puerto_kernel;
 char* log_level;
 char* interface_name;
 
-
 void read_configs_io (t_config *config){
 
     ip_kernel = config_get_string_value (config,"IP_KERNEL");
@@ -17,23 +16,34 @@ void read_configs_io (t_config *config){
 
 int connect_io_kernel(char * ip, char *port, char* interface_name){
     
-    loggerIO = log_create("io.log", "io", 1, LOG_LEVEL_INFO);
-    int kernel_socket = create_connection(ip, port); //Se conecta al Kernel
-    
-    if (kernel_socket == -1) {
-       log_info(loggerIO, "No se pudo conectar al Kernel\n");
-        return 1;
-    }
+    log_debug(loggerIO, "IO %s CONNECT & HANDSHAKE EN PUERTO %s", interface_name, port);
+    int conection = create_connection(ip, port);
 
-    ID handshake = HANDSHAKE_IO;
-    send(kernel_socket, &handshake, sizeof(ID), 0); 
+    if (conection < 0) {
+        log_error(loggerIO, "No se pudo conectar a kernel!");
+        return -1;
+    }
+    
+    uint32_t handshake = HANDSHAKE_IO;
+    uint32_t result;
+    
+    send(conection, &handshake, sizeof(uint32_t), 0);
+
+    t_package *package = create_package(PACKAGE, HANDSHAKE_IO);
+    t_buffer_DEVICE_TIME_kernel * buffer = malloc(sizeof(t_buffer_DEVICE_TIME_kernel));
 
     int length = strlen(interface_name) + 1;
-    send(kernel_socket, &length, sizeof(int), 0);
-    send(kernel_socket, interface_name, length, 0);
+    buffer->time_ms = length;
+    buffer->io_name = strdup(interface_name);
 
-    log_info(loggerIO, "Handshake IO enviado con nombre: %s\n", interface_name);
+    int size_buffer;
+    package->buffer = serialize_buffer_DEVICE_TIME_kernel(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
 
-    return kernel_socket;
+    send_package(package, conection);
+
+    log_debug(loggerIO, "IO %s conectado a kernel cuya IP es %s a traves del puerto %s -- FD: %d", interface_name, ip, port, conection);
+    
+    return conection;
+
 }
-

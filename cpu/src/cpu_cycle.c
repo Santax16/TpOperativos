@@ -37,8 +37,8 @@ void *decode_instruction(cpu_context_t* context, char *instruction){
         return;
     }
 
-    // verificar que la instrucción sea válida
-    if (strcmp(context->current_instruction->name, "NO_OP") != 0 && 
+    if (strcmp(context->current_instruction->name, "NO_OP") != 0 &&
+        strcmp(context->current_instruction->name, "INIT_PROC") != 0 &&  
         strcmp(context->current_instruction->name, "IO") != 0 &&
         strcmp(context->current_instruction->name, "EXIT") != 0 &&
         strcmp(context->current_instruction->name, "GOTO") != 0 &&
@@ -54,7 +54,6 @@ void *decode_instruction(cpu_context_t* context, char *instruction){
     return;
 }
 
-
 void *execute_instruction(cpu_context_t* context) {
 
     int value;
@@ -66,48 +65,52 @@ void *execute_instruction(cpu_context_t* context) {
     if (strcmp(instruction_name, "NO_OP") == 0) {
         log_debug(loggerCPU, "Ejecutando NO_OP");
     }
-    // else if (strcmp(instruction_name, "WRITE") == 0) {
-    //         int address = atoi(context->current_instruction->parameters[0]);
-    //         value = atoi(context->current_instruction->parameters[1]);
+    else if (strcmp(instruction_name, "WRITE") == 0) {
+            int address = atoi(context->current_instruction->parameters[0]);
+            value = atoi(context->current_instruction->parameters[1]);
             
             
-    //         if (write_memory(address, value) == -1) {
-    //             log_error(loggerCPU, "Error al escribir en memoria");
-    //             success = false;
-    //         } else {
-    //             log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
-    //                 context->pid, address, value);
-    //         }
+            if (write_memory(address, value) == -1) {
+                log_error(loggerCPU, "Error al escribir en memoria");
+                success = false;
+            } else {
+                log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
+                    context->pid, address, value);
+            }
         
-    // }
-    // else if (strcmp(instruction_name, "READ") == 0) {
-    //         int address = atoi(context->current_instruction->parameters[0]);
-    //         int size = atoi(context->current_instruction->parameters[1]);
+    }
+    else if (strcmp(instruction_name, "READ") == 0) {
+            int address = atoi(context->current_instruction->parameters[0]);
+            int size = atoi(context->current_instruction->parameters[1]);
             
             
-    //         if (read_memory(address, &value) == -1) {
-    //             log_error(loggerCPU, "Error al leer de memoria");
-    //             success = false;
-    //         } else {
-    //             log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
-    //                 context->pid, address, value);
-    //         }
-    //     }
-    // else if (strcmp(instruction_name, "GOTO") == 0) {
+            if (read_memory(address, &value) == -1) {
+                log_error(loggerCPU, "Error al leer de memoria");
+                success = false;
+            } else {
+                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
+                    context->pid, address, value);
+            }
+        }
+    else if (strcmp(instruction_name, "GOTO") == 0) {
          
-    //         int target = atoi(context->current_instruction->parameters[0]);
-    //         if (target < 0 || target >= list_size(context->instructions)) {
-    //             log_error(loggerCPU, "GOTO: dirección inválida %d", target);
-    //             success = false;
-    //         } else {
-    //             context->pc = target;
-    //             log_debug(loggerCPU, "Saltando a la instrucción %d", target);
-    //         }
+            int target = atoi(context->current_instruction->parameters[0]);
+            if (target < 0 || target >= list_size(context->instructions)) {
+                log_error(loggerCPU, "GOTO: dirección inválida %d", target);
+                success = false;
+            } else {
+                context->pc = target;
+                log_debug(loggerCPU, "Saltando a la instrucción %d", target);
+            }
         
-//}
+}
     else if (strcmp(instruction_name, "IO") == 0) {
          char* device = context->current_instruction->parameters[0];
-         double time = atof(context->current_instruction->parameters[1]);
+         int time = atoi(context->current_instruction->parameters[1]);
+
+         log_debug(loggerCPU, "device: %s", device);
+         log_debug(loggerCPU, "time %d", time);
+
          log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
 
          t_package *package = create_package(PACKAGE, SYSCALL_IO);
@@ -123,81 +126,53 @@ void *execute_instruction(cpu_context_t* context) {
          send_package(package, socket_dispatch);
          return;
      }
-    // else if (strcmp(instruction_name, "INIT_PROC") == 0) {
-    //         char* file = context->current_instruction->parameters[0];
-    //         int size = atoi(context->current_instruction->parameters[1]);
-    //         log_debug(loggerCPU, "Iniciando proceso con archivo %s, tamaño %d", file, size);
+
+    else if (strcmp(instruction_name, "INIT_PROC") == 0) {
+         char* file = context->current_instruction->parameters[0];
+         int size = atoi(context->current_instruction->parameters[1]);
+         log_debug(loggerCPU, "Iniciando proceso con archivo %s, tamaño %d", file, size);
+         log_debug(loggerCPU, "instruction file: %s", file);
+         log_debug(loggerCPU, "size %d", size);
+
+         log_debug(loggerCPU, "Ejecutando INIT_PROC con el archivo %s de %d bytes", file, size);
+
+         t_package *package = create_package(PACKAGE, SYSCALL_INIT_PROC);
+         t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC * buffer = malloc(sizeof(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC));
+
+         buffer->size = size;
+         buffer->path_file = strdup(file);
+
+         int size_buffer;
+         package->buffer = serialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(buffer, &size_buffer);
+         package->buffer_size = size_buffer;
+
+         send_package(package, socket_dispatch);
+         return;
             
-    //         // Crear paquete para enviar al Kernel
-    //         int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
-    //         if (socket_dispatch == -1) {
-    //             log_error(loggerCPU, "Error al conectar con Kernel para INIT_PROC");
-    //             success = false;
-    //         } else {
-    //             t_package* package = create_package(PACKAGE, START_PROCESS);
-    //             package->buffer = malloc(sizeof(int) * 2 + strlen(file) + 1);
-    //             int offset = 0;
-                
-    //             // Enviar PID
-    //             memcpy(package->buffer + offset, &context->pid, sizeof(int));
-    //             offset += sizeof(int);
-                
-    //             // Enviar tamaño
-    //             memcpy(package->buffer + offset, &size, sizeof(int));
-    //             offset += sizeof(int);
-                
-    //             // Enviar nombre del archivo
-    //             strcpy(package->buffer + offset, file);
-    //             package->buffer_size = offset + strlen(file) + 1;
-                
-    //             send_package(package, socket_dispatch);
-    //             close(socket_dispatch);
-    //             success = true;
-    //         }
-    // }
-    // else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
-    //     log_debug(loggerCPU, "Solicitando dump de memoria");
-        
-    //     // Crear paquete para enviar al Kernel
-    //     int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
-    //     if (socket_dispatch == -1) {
-    //         log_error(loggerCPU, "Error al conectar con Kernel para DUMP_MEMORY");
-    //         success = false;
-    //     } else {
-    //         t_package* package = create_package(PACKAGE, DUMP_MEMORY);
-    //         package->buffer = malloc(sizeof(int));
-    //         memcpy(package->buffer, &context->pid, sizeof(int));
-    //         package->buffer_size = sizeof(int);
-            
-    //         send_package(package, socket_dispatch);
-    //         close(socket_dispatch);
-    //         success = true;
-    //     }
-    // }
-    // else if (strcmp(instruction_name, "EXIT") == 0) {
-    //     log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
-        
-    //     // Crear paquete para enviar al Kernel
-    //     int socket_dispatch = create_connection(ip_kernel, puerto_kernel_dispatch);
-    //     if (socket_dispatch == -1) {
-    //         log_error(loggerCPU, "Error al conectar con Kernel para EXIT");
-    //         success = false;
-    //     } else {
-    //         t_package* package = create_package(PACKAGE, EXIT_PROCESS);
-    //         package->buffer = malloc(sizeof(int));
-    //         memcpy(package->buffer, &context->pid, sizeof(int));
-    //         package->buffer_size = sizeof(int);
-            
-    //         send_package(package, socket_dispatch);
-    //         close(socket_dispatch);
-    //         context->interrupted = true;
-    //         success = true;
-    //     }
-    // }
-    // else {
-    //     log_error(loggerCPU, "Instrucción desconocida: %s", instruction_name);
-    //     success = false;
-    // }
+    }
+    else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
+       
+         log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
+         
+         int pid = context->pid;
+         t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);
+         t_buffer_PID_to_MEMORY_DUMP_MEMORY * buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
+         buffer->PID = pid;
+         
+         int size_buffer;
+         package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
+         package->buffer_size = size_buffer;
+
+         send_package(package, socket_dispatch);
+         return;
+    }
+    else if (strcmp(instruction_name, "EXIT") == 0) {
+
+         log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
+         t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
+         send_package(package, socket_dispatch);
+         return;
+    }
 
     // if (success) {
     //     if (strcmp(instruction_name, "GOTO") != 0) {
@@ -209,13 +184,14 @@ void *execute_instruction(cpu_context_t* context) {
     // }
 
 
-    // free_instruction(context->current_instruction);
-    // context->state = FETCH; // cambiamos el estado a FETCH
+    free_instruction(context->current_instruction);
+    // context->state = FETCH; 
     // return success;
 }
 
 
-void handle_interrupt() { // se manejan las interrupciones
+
+void handle_interrupt() {
 
     while(1){
         t_package *package_interrupt = receive_package_CPU(socket_interrupt);
@@ -287,12 +263,14 @@ void run_cpu_cycle(cpu_context_t* context) {
                 {
                     pthread_mutex_unlock(&mutex_interrupted_ok);
                     context->state = INTERRUPTED;
+                    context->pc = context->pc + 1;
                     break;
                 }
                 
                 else{
                     pthread_mutex_unlock(&mutex_interrupted_ok);
                     context->state = FETCH;
+                    context->pc = context->pc + 1;
                     break;        
                 }
     }

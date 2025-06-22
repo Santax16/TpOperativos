@@ -3,7 +3,6 @@
 #include <utils/structsKernel.h>
 #include <utilsKernel/planificacion.h>
 
-pthread_mutex_t mutex_io;
 
 t_list *devices_list;
 t_list *cpu_list;
@@ -32,22 +31,21 @@ void *init_listen_io(int server_socket){
         close(kernel_io_socket);
         continue;
     }
-    int length;
-    recv(kernel_io_socket, &length, sizeof(int), MSG_WAITALL);
+    
+    t_package * package = receive_package_with_interrupt_reason(client_socket);
+    t_buffer_DEVICE_TIME_kernel *buffer = deserialize_buffer_DEVICE_TIME_kernel(package->buffer);
 
-    char *io_name = malloc(length);
-    recv(kernel_io_socket, io_name, length, MSG_WAITALL);
+    log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", buffer->io_name);
 
-    log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", io_name);
-    manage_io_connection(kernel_io_socket, io_name);
-    }
+    manage_io_connection(kernel_io_socket, buffer->io_name);
+    } 
 
 }
     
 void manage_io_connection(int io_socket, char *io_name){
     
     t_io_devices* io_device = malloc(sizeof(t_io_devices));
-    io_device->io_name = io_name;
+    io_device->io_name = strdup(io_name);
     io_device->io_socket = io_socket;
     io_device->blocked_process = queue_create();
     io_device->free = true;

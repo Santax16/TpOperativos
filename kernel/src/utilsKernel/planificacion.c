@@ -36,6 +36,7 @@ pthread_mutex_t mutex_block_queue;
 pthread_mutex_t io_blocked_mutex;
 pthread_mutex_t send_package_dispatch_mutex;
 pthread_mutex_t mutex_cpu_list;
+pthread_mutex_t mutex_io;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -95,8 +96,10 @@ void start_semaphores(){
    sem_init(&sem_ready_list, 0, 0);
    sem_init(&sem_block_list, 0, 0);
    sem_init(&sem_exec_queue, 0 ,0);
+   sem_init(&sem_susp_ready_list, 0,0);
    sem_init(&conections_ready_semaphore, 0, 0);
    sem_init(&syscall_handler_semaphore, 0, 0);
+   sem_init(&send_package_dispatch_semaphore,0,0);
    pthread_mutex_init(&mutex_new_list, NULL);
    pthread_mutex_init(&mutex_ready_list, NULL);
    pthread_mutex_init(&mutex_exec_queue,NULL);
@@ -182,6 +185,7 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
     change_status(newPCB, NEW);
     pthread_mutex_lock(&mutex_new_list);
     list_add(new_list, newPCB);
+    log_debug(loggerKernel, "tamanio lista new %d\n", list_size(new_list));
     pthread_mutex_unlock(&mutex_new_list);
     sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
     global_pid++;
@@ -336,7 +340,10 @@ void* ltp_new_ready_FIFO(){
 
         sem_wait(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
         pthread_mutex_lock(&mutex_new_list);
+        log_debug(loggerKernel, "tanaio lista fifo %d\n", list_size(new_list));
         t_PCB *pcb = list_remove(new_list, 0);
+        log_debug(loggerKernel, "pid: %d\n", pcb->PID);
+        log_debug(loggerKernel, "instru: %d\n", pcb->pseudocode_file);
         pthread_mutex_unlock(&mutex_new_list);
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
@@ -632,10 +639,12 @@ void* stp_ready_exec_SRT(){ //FALTA TODA LA LOGICA DEL SRT
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
+
+
 void *syscall_interrupt_handler(int socket) {
 
     while (1) {
-        t_package *package = receive_package(socket);
+        t_package *package = receive_package_with_interrupt_reason(socket);
         
         if (package == NULL) {
             log_error(loggerKernel, "Error al recibir paquete de CPU \n");
@@ -644,7 +653,7 @@ void *syscall_interrupt_handler(int socket) {
 
         switch (package->op_code) {
             case SYSCALL_IO:
-                t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
+                t_buffer_DEVICE_TIME_kernel *bufferIO = deserialize_buffer_DEVICE_TIME_kernel(package->buffer);
                 manage_syscall_io(bufferIO);
                 break;
             case SYSCALL_INIT_PROC:
@@ -657,11 +666,7 @@ void *syscall_interrupt_handler(int socket) {
             case SYSCALL_DUMP_MEMORY:
                 t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
                 manage_syscall_dump_memory(bufferDUMPMEMORY);
-                break;
-            // case INTERRUPT_PROCESS:
-            //     t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
-            //     manage_syscall_dump_memory(bufferDUMPMEMORY);
-            //     break;    
+                break;    
             default:
                 log_error(loggerKernel, "Operación desconocida recibida de CPU\n: %d", package->op_code);
                 break;
@@ -676,11 +681,13 @@ void *syscall_interrupt_handler(int socket) {
 //SYSCALL_EXIT
 void manage_syscall_exit(){
 
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_EXIT>”", pcb_global->PID);
+
     pthread_mutex_lock(&mutex_pcb_exec);
-     if(pcb_global == NULL){
-     pthread_mutex_unlock(&mutex_pcb_exec);
-     log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion\n");
-     return;
+        if(pcb_global == NULL){
+        pthread_mutex_unlock(&mutex_pcb_exec);
+        log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion\n");
+        return;
     }
 
     pthread_mutex_lock(&mutex_exec_queue);
@@ -781,34 +788,39 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer){
 
     int process_size = buffer->size;
     char *pseudocode_file = buffer->path_file;
-
-    log_info(loggerKernel, "SYSCALL_INIT_PROC recibido con size: %d y path\n: %s", process_size, pseudocode_file);
+    
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_INIT_PROC>”", pcb_global->PID);
 
     create_process(process_size, global_pid, pseudocode_file);
-
-    //Aca no hace falta el semaforo, el create process ya lo hace
 
     return;
 }
 
 //SYSCALL_IO
-void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
+void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer){
 
-    log_info(loggerKernel, "SYSCALL_IO recibido para dispositivo: %s, tiempo: %d ms", buffer->io_name, buffer->time_ms);
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_IO>”", pcb_global->PID);
+
+    log_debug(loggerKernel, "ioname: %s",buffer->io_name);
+    log_debug(loggerKernel, "timems: %d", buffer->time_ms);
+    log_debug(loggerKernel, "ios: %d", list_size(devices_list));
 
     t_io_devices *searched_io = NULL;
     pthread_mutex_lock(&mutex_io);
     for (int i = 0; i < list_size(devices_list); i++){
-        t_io_devices *device = list_get(devices_list,i);
+        log_debug(loggerKernel, "entre al for");
+        t_io_devices *device = list_get(devices_list, i);
+        log_debug(loggerKernel, "device: %s", device->io_name);
         if(strcmp(device->io_name, buffer->io_name) == 0){
-        searched_io = device;
-        break;
+            log_debug(loggerKernel, "encontre una io");
+            searched_io = device;
+            break;
        }
     }
     pthread_mutex_unlock(&mutex_io);
 
     if (searched_io == NULL) {
-        log_error (loggerKernel, "No se encontro el dispositivo %d\n", buffer->io_name); 
+        log_error (loggerKernel, "No se encontro el dispositivo %s \n", buffer->io_name); 
         update_burst_estimate();
         change_status(pcb_global, EXIT);
         pthread_mutex_lock(&mutex_exit_queue);
@@ -851,6 +863,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer){
 //SYSCALL_DUMP_MEMORY
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCPU){
     
+    log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_DUMP_MEMORY>”", pcb_global->PID);
+
     int pid = bufferFromCPU->PID;
     t_package *package = create_package(PACKAGE, DUMP_MEMORY);
 

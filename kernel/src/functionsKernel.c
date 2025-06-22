@@ -366,18 +366,18 @@ void send_interrupt(int pid) {
 
     t_package *package_response = receive_package_with_interrupt_reason(cpu->socket_interrupt);
 
-    t_buffer_PID_PC_to_CPU *buffer = deserialize_buffer_PID_PC_to_CPU(response->buffer);
+    t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
-    pcb_global->PID = buffer->PID;
-    pcb_global->PC = buffer->PC;
+    pcb_global->PID = buffer_response->PID;
+    pcb_global->PC = buffer_response->PC;
     
     change_status(pcb_global, READY);
 
-    pthread_mutex_lock(&mutex_ready_queue);
-    list_add(ready_queue, pcb_global);
-    pthread_mutex_unlock(&mutex_ready_queue);
+    pthread_mutex_lock(&mutex_ready_list);
+    list_add(ready_list, pcb_global);
+    pthread_mutex_unlock(&mutex_ready_list);
     
-    sem_post(&ready_queue);
+    sem_post(&ready_list);
 
     return;
 }

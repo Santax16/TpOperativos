@@ -59,28 +59,35 @@ extern sem_t connection_semaphore;
 extern sem_t large_to_short_p_semaphore;
 extern sem_t conections_ready_semaphore;
 extern sem_t syscall_handler_semaphore;
+extern sem_t sem_new_list;
+extern sem_t sem_exec_queue;
+extern sem_t sem_block_list;
+extern sem_t sem_ready_list;
 extern sem_t send_package_dispatch_semaphore;
 
 
 //Mutex de Kernel
-extern pthread_mutex_t mutex_new_queue;
-extern pthread_mutex_t mutex_ready_queue;
+extern pthread_mutex_t mutex_new_list;
+extern pthread_mutex_t mutex_ready_list;
 extern pthread_mutex_t mutex_exec_queue;
 extern pthread_mutex_t mutex_pcb_exec;
 extern pthread_mutex_t mutex_exit_queue;
-extern pthread_mutex_t mutex_io;
+extern pthread_mutex_t mutex_susp_ready_list;
+extern pthread_mutex_t mutex_susp_block_queue;
+extern pthread_mutex_t mutex_block_queue;
 extern pthread_mutex_t io_blocked_mutex;
+extern pthread_mutex_t mutex_io;
 extern pthread_mutex_t send_package_dispatch_mutex;
 extern pthread_mutex_t mutex_cpu_list;
 
-
 //Listas y Colas de Kernel
-extern t_list *new_queue;
-extern t_queue *ready_queue;
+extern t_list *new_list;
+extern t_list *blocked_io_devices;
+extern t_list *ready_list;
 extern t_queue *exec_queue;
 extern t_queue *block_queue;
 extern t_queue *susp_block_queue;
-extern t_queue *susp_ready_queue;
+extern t_list *susp_ready_list;
 extern t_queue *exit_queue;
 extern t_list *devices_list;
 extern t_list *cpu_list;

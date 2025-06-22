@@ -24,7 +24,6 @@ typedef struct{
 
 typedef struct {
     t_list* entries;
-    // bool is_end;
 } t_page_table; 
 
 //struct para recibir instruccion 
@@ -56,6 +55,7 @@ typedef struct{
     FILE* swap_file;
     t_list* page_in_swap;
     int total_pages;
+    int page_size;
     t_bitarray* bitmap; 
 } t_swap; 
 

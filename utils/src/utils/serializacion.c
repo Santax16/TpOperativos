@@ -291,13 +291,13 @@ t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC
 void *serialize_buffer_DEVICE_TIME_kernel(t_buffer_DEVICE_TIME_kernel *buffer, int *bytes) {
 
     int size_name = strlen(buffer->io_name) + 1;
-	*bytes = size_name + sizeof(double);
+	*bytes = size_name + sizeof(int);
     
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
 
-    memcpy(serialized_buffer + offset, &(buffer->time_ms), sizeof(double));
-	offset += sizeof(double);
+    memcpy(serialized_buffer + offset, &(buffer->time_ms), sizeof(int));
+	offset += sizeof(int);
 
     memcpy(serialized_buffer + offset, buffer->io_name, size_name);
 	offset += size_name;
@@ -310,8 +310,8 @@ t_buffer_DEVICE_TIME_kernel *deserialize_buffer_DEVICE_TIME_kernel(void* buffer)
     t_buffer_DEVICE_TIME_kernel* deserialized_buffer = malloc(sizeof(t_buffer_DEVICE_TIME_kernel));
     int offset = 0;
 
-    memcpy(&(deserialized_buffer->time_ms), buffer + offset, sizeof(double));
-    offset += sizeof(double);
+    memcpy(&(deserialized_buffer->time_ms), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     deserialized_buffer->io_name = strdup(buffer + offset);
 

@@ -1,0 +1,5 @@
+NO_OP
+INIT_PROC proceso1 256
+NO_OP
+NO_OP
+EXIT

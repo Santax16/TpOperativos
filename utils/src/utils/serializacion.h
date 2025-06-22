@@ -118,6 +118,8 @@ typedef struct{
 	char *io_name;
 } t_buffer_DEVICE_TIME_kernel;
 
+
+
 // typedef struct{
 // 	char *io_name;
 // 	int socket_io;
@@ -152,5 +154,8 @@ t_buffer_INSTRUCTION_to_CPU *deserialize_buffer_INSTRUCTION_to_CPU(void* buffer)
 
 void *serialize_buffer_PID_to_CPU_INTERRUPT_PROC(t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer, int *bytes);
 t_buffer_PID_to_CPU_INTERRUPT_PROC *deserialize_buffer_PID_to_CPU_INTERRUPT_PROC(void* buffer);
+
+void *serialize_buffer_DEVICE_TIME_kernel(t_buffer_DEVICE_TIME_kernel *buffer, int *bytes);
+t_buffer_DEVICE_TIME_kernel *deserialize_buffer_DEVICE_TIME_kernel(void* buffer);
 
 #endif /* SERIALIZACION_H */

@@ -41,6 +41,7 @@ void *handle_package_kernel(){
   
     while(1){
       t_package *package = receive_package(kernel_socket);
+      log_debug(loggerMemoria, "hola recibo");
 
       if(package == NULL){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
