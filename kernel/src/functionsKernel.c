@@ -65,9 +65,9 @@ void wait_conections_kernel(int server_socket) {
         cpu->isFree = 1;
         cpu->PID_in_exec = -1;
 
-        pthread_mutex_lock(&mutex_cpu_list);
+        // pthread_mutex_lock(&mutex_cpu_list);
         list_add(cpu_list, cpu);
-        pthread_mutex_unlock(&mutex_cpu_list);
+        // pthread_mutex_unlock(&mutex_cpu_list);
 
 
         sem_post(&conections_ready_semaphore);
@@ -183,27 +183,27 @@ t_package* init_package_to_send_CPU(int pid, int pc){
 
 t_cpu * search_for_frees_cpu(t_list *cpus){
 
-    pthread_mutex_lock(&mutex_cpu_list);
+    // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < list_size(cpus); i++) {
         t_cpu* cpu = list_get(cpus, i);
         if (cpu->isFree) {
             return cpu;
         }
     }
-    pthread_mutex_unlock(&mutex_cpu_list);
+    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }
 
 t_cpu * search_for_pid(t_list *cpus, int PID){
 
-    pthread_mutex_lock(&mutex_cpu_list);
+    // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < list_size(cpus); i++) {
         t_cpu* cpu = list_get(cpus, i);
         if (cpu->PID_in_exec == PID) {
             return cpu;
         }
     }
-    pthread_mutex_unlock(&mutex_cpu_list);
+    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }
 
@@ -264,6 +264,10 @@ t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){
 //Cambiamos el estado del PCB y actualizamos las metricas
 void change_status(t_PCB* pcb, t_status_process status){
     
+    if(status == EXEC){
+        pcb->chronometer_burst = temporal_create();
+    }
+
     //Terminamos  el cronometro del estado anterior
     int time_in_status = temporal_gettime(pcb->chronometer);
     pcb->MT[pcb->status] += time_in_status;
@@ -320,15 +324,59 @@ bool compare_burst_estimate(void *burst1, void *burst2){
    return pcb1->burst_estimate < pcb2->burst_estimate;
 }
 
-void update_burst_estimate() {
-
+t_PCB *update_burst_estimate(t_PCB *pcb){
     // burst_estimate (Est(n))
     // previous_actual_burst (R(n))
     double atoi_alfa = atof(alfa);
-    double actual_burst = (double) temporal_gettime(pcb_global->chronometer);
-    pcb_global->previous_actual_burst = actual_burst;
-    pcb_global->burst_estimate = atoi_alfa * actual_burst + (1 - atoi_alfa) * pcb_global->burst_estimate;
+    double execute_time = (double) temporal_gettime(pcb->chronometer_burst);
+
+    log_debug(loggerKernel, "%d", execute_time);
+    pcb->previous_actual_burst = execute_time;
+    pcb->burst_estimate = (atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate) - execute_time;
+
+    temporal_destroy(pcb->chronometer_burst);
+
+    log_debug(loggerKernel, "Nueva rafaga: %d:", pcb->burst_estimate);
+    
+    pcb->chronometer_burst = temporal_create();
+    
+    return pcb;
 }
+
+// int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
+//     int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
+//     return proceso->estimacion - tiempoEjecutado;
+// }
+
+// void actualizarEstimacion(t_proceso* proceso) {
+//     if(proceso->tiempos[EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
+//         proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
+//     }
+//     else { // Actualizo la estimacion con la formula de SJF
+//         proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
+//         // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
+//     }
+// }
+
+// void update_burst_estimate(t_PCB *pcb) {
+//     // 1. Parar el cronómetro y sumar el tiempo ejecutado en esta instrucción
+//     temporal_stop(pcb->chronometer);
+//     double tiempo_instruccion = (double) temporal_gettime(pcb->chronometer);
+//     pcb->ejecutado_en_rafaga += tiempo_instruccion;
+
+//     // 2. Calcular el tiempo restante estimado
+//     double tiempo_restante = pcb->burst_estimate - pcb->ejecutado_en_rafaga;
+//     if (tiempo_restante < 0) tiempo_restante = 0;
+
+//     log_debug(loggerKernel, "PID %d ejecutó %f ms, le quedan %f ms (estimado)", pcb->PID, pcb->ejecutado_en_rafaga, tiempo_restante);
+
+//     // 3. Decidir si hay que desalojar (esto depende de tu lógica de planificador SRT)
+//     // Por ejemplo, si hay un proceso en READY con menor burst_estimate, lo desalojás
+
+//     // 4. Reanudar el cronómetro para la próxima instrucción
+//     temporal_destroy(pcb->chronometer);
+//     pcb->chronometer = temporal_create();
+// }
 
 t_package *receive_package_with_interrupt_reason(int socket)
 { 
@@ -348,14 +396,14 @@ t_package *receive_package_with_interrupt_reason(int socket)
   return package;
 }
 
-void send_interrupt(int pid) {
+void send_interrupt(t_PCB * pcb) {
 
-    t_cpu * cpu = search_for_pid(cpu_list, pid);
+    t_cpu * cpu = search_for_pid(cpu_list, pcb->PID);
 
     t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
 
     t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
-    buffer->PID = pid;
+    buffer->PID = pcb->PID;
 
     int buffer_size;
     package->buffer = serialize_buffer_PID_to_CPU_INTERRUPT_PROC(buffer, &buffer_size);
@@ -368,13 +416,13 @@ void send_interrupt(int pid) {
 
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
-    pcb_global->PID = buffer_response->PID;
-    pcb_global->PC = buffer_response->PC;
+    pcb->PID = buffer_response->PID;
+    pcb->PC = buffer_response->PC;
     
-    change_status(pcb_global, READY);
+    change_status(pcb, READY);
 
     pthread_mutex_lock(&mutex_ready_list);
-    list_add(ready_list, pcb_global);
+    list_add(ready_list, pcb);
     pthread_mutex_unlock(&mutex_ready_list);
     
     sem_post(&ready_list);
@@ -411,15 +459,64 @@ void queue_remove(t_queue* queue, t_PCB* pcb) {
     }
 }
 
+t_cpu * search_cpu_with_socket(t_list *cpu_avaiables, int socket){
+
+    // pthread_mutex_lock(&mutex_cpu_list);
+    int size = list_size(cpu_list);
+    
+    for(int i = 0; i< size; i++){
+
+        t_cpu *cpu = (t_cpu*)list_get(cpu_avaiables, i);
+        if(cpu->socket_dispatch == socket){
+            return cpu;
+        }
+
+    }
+//    pthread_mutex_unlock(&mutex_cpu_list);
+   return NULL;
+}
+
 t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid) {
+
+    if(queue == block_queue){
+      pthread_mutex_lock(&mutex_block_queue);
+    }else{
+    //   pthread_mutex_lock(&mutex_exec_queue);
+    } 
+    
     int size = list_size(queue->elements);
     for (int i = 0; i < size; i++) {
         t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
         if (pcb->PID == pid) {
-          
-            list_remove(queue->elements, i);
+          list_remove(queue->elements, i);
+            
+          if(queue == block_queue){
+              pthread_mutex_lock(&mutex_block_queue);
+            }else{
+            //   pthread_mutex_lock(&mutex_exec_queue);
+            }
+          return pcb;
+        }
+    }
+
+    if(queue == block_queue){
+      pthread_mutex_unlock(&mutex_block_queue);
+    }else{
+       pthread_mutex_unlock(&mutex_exec_queue);
+    }
+    return NULL;
+}
+
+t_PCB* search_pcb_from_pid(t_queue* queue, int pid) {
+    pthread_mutex_lock(&mutex_exec_queue);
+    int size = list_size(queue->elements);
+    for (int i = 0; i < size; i++) {
+        t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
+        if (pcb->PID == pid) {
+        pthread_mutex_unlock(&mutex_exec_queue);
             return pcb;
         }
     }
+pthread_mutex_unlock(&mutex_exec_queue);
     return NULL;
 }

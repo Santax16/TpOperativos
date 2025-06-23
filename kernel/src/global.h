@@ -11,7 +11,6 @@
 #include <commons/collections/list.h>
 
 //Variables Globales
-extern t_PCB *pcb_global;
 extern int global_pid;
 extern t_config * configKernel;
 
@@ -31,7 +30,6 @@ extern pthread_t memory_thread;
 extern pthread_t io_thread;
 
 //Handshakes
-
 extern int kernel_dispatch_socket;
 extern int kernel_interrupt_socket;
 extern int memory_socket;

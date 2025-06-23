@@ -39,11 +39,11 @@ void* stp_ready_exec_SJF();
 void* stp_ready_exec_SRT();
 
 void *syscall_interrupt_handler(int socket);
-void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer);
-void manage_syscall_exit();
+void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_PCB* pcb);
+void manage_syscall_exit(t_PCB* pcb);
 void normalize_string(char* normalized, char* to_normalize);
-void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer);
-void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer);
+void manage_syscall_io(t_buffer_DEVICE_TIME_kernel *buffer, t_PCB* pcb);
+void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, t_PCB* pcb);
 
 void *suspension_timer(t_PCB *pcb);
 

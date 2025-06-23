@@ -68,6 +68,8 @@ void *execute_instruction(cpu_context_t* context) {
 
     if (strcmp(instruction_name, "NO_OP") == 0) {
         log_debug(loggerCPU, "Ejecutando NO_OP");
+        t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        send_package(package,socket_dispatch);
     }
     
     else if (strcmp(instruction_name, "WRITE") == 0) {
@@ -82,6 +84,9 @@ void *execute_instruction(cpu_context_t* context) {
                 log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
                     context->pid, address, value);
             }
+
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package,socket_dispatch);
         
     }
 
@@ -97,6 +102,9 @@ void *execute_instruction(cpu_context_t* context) {
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
                     context->pid, address, value);
             }
+            
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package,socket_dispatch);
     }
 
     else if (strcmp(instruction_name, "GOTO") == 0) {
@@ -109,6 +117,9 @@ void *execute_instruction(cpu_context_t* context) {
                 context->pc = target;
                 log_debug(loggerCPU, "Saltando a la instrucción %d", target);
             }
+
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package,socket_dispatch);
     }
 
     else if (strcmp(instruction_name, "IO") == 0) {
@@ -240,14 +251,13 @@ void run_cpu_cycle(cpu_context_t* context) {
 
                 if (fetch_result == NULL) {
                   log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
-                  //ACA AVISARIA A KERNEL QUE EL PROCESO TERMINO O ALGO TIENE QUE PASAR CALCULO
+                  finish_proc = 1;
                   break;
                 }
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0) {
                     log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
-                    //ACA AVISARIA A KERNEL QUE EL PROCESO TERMINO O ALGO TIENE QUE PASAR CALCULO
                     break;
                 }
 
@@ -266,6 +276,7 @@ void run_cpu_cycle(cpu_context_t* context) {
                 execute_instruction(context);
                     
                 context->state = CHECK_INTERRUPT;
+                
                 break;
 
             case CHECK_INTERRUPT:

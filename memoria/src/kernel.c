@@ -97,6 +97,7 @@ void *handle_package_kernel(){
           break;
         
         case DUMP_MEMORY:
+          usleep(atoi(retardo_memoria));
           
           t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
           int pid_dump = data_dump->PID;
