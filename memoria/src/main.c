@@ -83,7 +83,9 @@ void memory_handler(int socket) {
         return;
     }
 
+
     while (1) {
+
         Handshake result = wait_conections_memory(socket);
 
         if (result.socket < 0) {

@@ -47,6 +47,6 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, t_PC
 
 void *suspension_timer(t_PCB *pcb);
 
-void *send_CPU_process_dispatch(t_PCB *pcb); 
+void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu); 
 
 #endif /* PLANIFICACION_H */

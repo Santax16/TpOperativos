@@ -25,6 +25,8 @@ char* name_status(t_status_process status);
 bool compare_process_size(void *p1, void *p2);
 bool compare_burst_estimate(void *burst1, void *burst2);
 t_PCB *update_burst_estimate(t_PCB *pcb);
+double calculate_remaining_time(t_PCB *pcb);
+
 
 t_package *receive_package_with_interrupt_reason(int socket);
 void send_interrupt(t_PCB *pcb);

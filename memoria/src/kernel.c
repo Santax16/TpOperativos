@@ -5,7 +5,7 @@
 // t_memory *memory;
 
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
-    
+   
   t_config * config = config_create("memoria.config");
   read_configs_memory(config);
 
@@ -39,15 +39,12 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
       
 void *handle_package_kernel(){
   
-    while(1){
       t_package *package = receive_package(kernel_socket);
-      log_debug(loggerMemoria, "hola recibo");
-
+    
       if(package == NULL){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
         log_destroy(loggerMemoria);
         close(kernel_socket);
-        break;
       }
 
       switch(package->op_code){
@@ -61,6 +58,7 @@ void *handle_package_kernel(){
           
           read_init_package_kernel(data_init,kernel_socket);
           
+          close(kernel_socket);
           free(package);
           free(data_init);
           break;
@@ -93,7 +91,7 @@ void *handle_package_kernel(){
                 );
 
 
-
+          close(kernel_socket);
           break;
         
         case DUMP_MEMORY:
@@ -103,12 +101,13 @@ void *handle_package_kernel(){
           int pid_dump = data_dump->PID;
 
           //ACA DEBERIA ESTAR TODA LA LOGICA DEL DUMP DE MEMORIA
-
+          close(kernel_socket);
           break;
-    }
-    return NULL;
+
+  }
+  return;
 }
-}
+
 
 char* jump_line(char* line) {
     char* pos = strchr(line, '\n');

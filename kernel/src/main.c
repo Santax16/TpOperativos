@@ -90,7 +90,7 @@ int main(int argc, char *argv[]) {
 
     printf("---------------------------------------------------------------------Servidores Iniciados-----------------------------------------------------------------------\n\n");
     
-    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+    // connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
     int err_io = pthread_create(&io_thread, NULL, init_listen_io, kernel_io_socket);
     pthread_detach(io_thread);

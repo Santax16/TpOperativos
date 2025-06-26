@@ -330,53 +330,27 @@ t_PCB *update_burst_estimate(t_PCB *pcb){
     double atoi_alfa = atof(alfa);
     double execute_time = (double) temporal_gettime(pcb->chronometer_burst);
 
-    log_debug(loggerKernel, "%d", execute_time);
     pcb->previous_actual_burst = execute_time;
     pcb->burst_estimate = (atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate) - execute_time;
 
     temporal_destroy(pcb->chronometer_burst);
-
-    log_debug(loggerKernel, "Nueva rafaga: %d:", pcb->burst_estimate);
     
     pcb->chronometer_burst = temporal_create();
     
     return pcb;
 }
 
-// int64_t calcularEstimacionRestante(t_proceso* proceso) { // Calcula lo que le quedaría por ejecutar al proceso. NO TIENE EFECTO
-//     int64_t tiempoEjecutado = temporal_gettime(proceso->temporizador);
-//     return proceso->estimacion - tiempoEjecutado;
-// }
-
-// void actualizarEstimacion(t_proceso* proceso) {
-//     if(proceso->tiempos[EXEC] == 0) { // Si es la primera vez que entra a EXEC -> no tengo estimacion previa
-//         proceso->estimacion = configKernel->estimacionInicial; // Le asigno la estimacion inicial
-//     }
-//     else { // Actualizo la estimacion con la formula de SJF
-//         proceso->estimacion = (configKernel->alfa * temporal_gettime(proceso->temporizador)) + ((1 - configKernel->alfa) * proceso->estimacion);
-//         // TODO: Este temporizador deberia reiniciarse, pero no si se hace acá. Hay q decidir.
-//     }
-// }
-
-// void update_burst_estimate(t_PCB *pcb) {
-//     // 1. Parar el cronómetro y sumar el tiempo ejecutado en esta instrucción
-//     temporal_stop(pcb->chronometer);
-//     double tiempo_instruccion = (double) temporal_gettime(pcb->chronometer);
-//     pcb->ejecutado_en_rafaga += tiempo_instruccion;
-
-//     // 2. Calcular el tiempo restante estimado
-//     double tiempo_restante = pcb->burst_estimate - pcb->ejecutado_en_rafaga;
-//     if (tiempo_restante < 0) tiempo_restante = 0;
-
-//     log_debug(loggerKernel, "PID %d ejecutó %f ms, le quedan %f ms (estimado)", pcb->PID, pcb->ejecutado_en_rafaga, tiempo_restante);
-
-//     // 3. Decidir si hay que desalojar (esto depende de tu lógica de planificador SRT)
-//     // Por ejemplo, si hay un proceso en READY con menor burst_estimate, lo desalojás
-
-//     // 4. Reanudar el cronómetro para la próxima instrucción
-//     temporal_destroy(pcb->chronometer);
-//     pcb->chronometer = temporal_create();
-// }
+double calculate_remaining_time(t_PCB *pcb) {
+    double current_time = (double) temporal_gettime(pcb->chronometer_burst);
+    double remaining_time = pcb->burst_estimate - current_time;
+    
+    if (remaining_time > 0) {
+        return remaining_time;
+    } else {
+        log_info(loggerKernel, "TIEMPO RESTANTE NEGATIVO - PID %d: returning 0", pcb->PID);
+        return 0;
+    }
+}
 
 t_package *receive_package_with_interrupt_reason(int socket)
 { 
