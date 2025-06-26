@@ -117,7 +117,8 @@ int main(int argc, char *argv[]) {
     args->size = process_size;
     args->pseudocode_file = strdup(pseudocode_file);
 
-    sem_wait(&conections_ready_semaphore);
+    sem_wait(&connections_ready_semaphore);
+
     //Creamos el hilo de largo plazo
     int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
     pthread_detach(long_term_thread);
@@ -134,6 +135,7 @@ int main(int argc, char *argv[]) {
         log_error(loggerKernel, "Error al crear el hilo de mediano plazo");
     }
 
+    //Creamos el hilo de corto plazo
     int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
     pthread_join(short_term_thread, NULL);
 

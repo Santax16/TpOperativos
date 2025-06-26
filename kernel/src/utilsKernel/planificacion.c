@@ -16,7 +16,7 @@ t_list * io_devices;
 sem_t large_term_semaphore;
 sem_t sem_memory_ready;
 sem_t connection_semaphore;
-sem_t conections_ready_semaphore;
+sem_t connections_ready_semaphore;
 sem_t large_to_short_p_semaphore;
 sem_t sem_new_list;
 sem_t sem_susp_ready_list;
@@ -96,7 +96,7 @@ void start_semaphores(){
    sem_init(&sem_block_queue, 0, 0);
    sem_init(&sem_exec_queue, 0 ,0);
    sem_init(&sem_susp_ready_list, 0,0);
-   sem_init(&conections_ready_semaphore, 0, 0);
+   sem_init(&connections_ready_semaphore, 0, 0);
    sem_init(&syscall_handler_semaphore, 0, 0);
    sem_init(&send_package_dispatch_semaphore,0,0);
    pthread_mutex_init(&mutex_new_list, NULL);
@@ -124,7 +124,7 @@ void destroy_semaphores(){
     sem_destroy(&sem_exec_queue);
     sem_destroy(&sem_block_queue);
     sem_destroy(&sem_ready_list);
-    sem_destroy(&conections_ready_semaphore);
+    sem_destroy(&connections_ready_semaphore);
     sem_destroy(&syscall_handler_semaphore);
     sem_destroy(&send_package_dispatch_semaphore);
     pthread_mutex_destroy(&mutex_new_list);
@@ -700,7 +700,7 @@ void* stp_ready_exec_SRT() {
                             pthread_mutex_lock(&mutex_exec_queue);
                             pcb_exec = queue_find_and_remove_by_pid(exec_queue, pcb_exec->PID);
                             pthread_mutex_unlock(&mutex_exec_queue);
-
+                          
                             pthread_mutex_lock(&mutex_ready_list);
                             list_add(ready_list, pcb_exec);
                             pthread_mutex_unlock(&mutex_ready_list);
@@ -771,7 +771,11 @@ void *syscall_interrupt_handler(int socket) {
                 
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb = queue_find_and_remove_by_pid(exec_queue, cpu->PID_in_exec);
+                pthread_mutex_unlock(&mutex_exec_queue);
+
                 pcb = update_burst_estimate(pcb);
+
+                pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
                 
@@ -782,35 +786,56 @@ void *syscall_interrupt_handler(int socket) {
                 t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *bufferINITPROC = deserialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(package->buffer);
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb = queue_find_and_remove_by_pid(exec_queue,cpu->PID_in_exec);
+                pthread_mutex_unlock(&mutex_exec_queue);
+
                 pcb = update_burst_estimate(pcb);
+
+                pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
+
                 manage_syscall_init_proc(bufferINITPROC, pcb);
                 // free(package->buffer);
                 break;
             case SYSCALL_EXIT:
+                
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb = queue_find_and_remove_by_pid(exec_queue,cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_queue);
+            
                 pcb = update_burst_estimate(pcb);
+
+                pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
+                pthread_mutex_unlock(&mutex_exec_queue);
+                
                 manage_syscall_exit(pcb);
                 // free(package->buffer);
                 break;
             case SYSCALL_DUMP_MEMORY:
                 t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferDUMPMEMORY = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
+                
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb = queue_find_and_remove_by_pid(exec_queue,cpu->PID_in_exec);
+                pthread_mutex_unlock(&mutex_exec_queue);
+
                 pcb = update_burst_estimate(pcb);
+
+                pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
+
                 manage_syscall_dump_memory(bufferDUMPMEMORY, pcb);
                 // free(package->buffer);
                 break;
             case UPDATE_BURST_ESTIMATE:
                 pthread_mutex_lock(&mutex_exec_queue);
                 pcb = queue_find_and_remove_by_pid(exec_queue,cpu->PID_in_exec);
+                pthread_mutex_unlock(&mutex_exec_queue);
+                
                 pcb = update_burst_estimate(pcb);
+
+                pthread_mutex_lock(&mutex_exec_queue);
                 queue_push(exec_queue, pcb);
                 pthread_mutex_unlock(&mutex_exec_queue);
                 break;    
@@ -1042,7 +1067,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     package->buffer_size = size_buffer;
 
     connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
-    
+
     send_package(package, memory_socket);
 
     pthread_mutex_lock(&mutex_exec_queue);
@@ -1262,14 +1287,17 @@ void *suspension_timer(t_PCB *pcb){
 void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu) {
 
     t_cpu *cpu_to_use = cpu;
-    pthread_mutex_lock(&mutex_cpu_list);
+    
+    // pthread_mutex_lock(&mutex_cpu_list);
     list_remove(cpu_list, cpu_to_use);
+    // pthread_mutex_unlock(&mutex_cpu_list);
 
     cpu_to_use->PID_in_exec = pcb->PID;
     cpu_to_use->isFree = 0;
    
+    // pthread_mutex_lock(&mutex_cpu_list);
     list_add(cpu_list, cpu_to_use);
-    pthread_mutex_unlock(&mutex_cpu_list);
+    // pthread_mutex_unlock(&mutex_cpu_list);
 
     t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
     send_package(package, cpu_to_use->socket_dispatch);

@@ -70,7 +70,7 @@ void wait_conections_kernel(int server_socket) {
         // pthread_mutex_unlock(&mutex_cpu_list);
 
 
-        sem_post(&conections_ready_semaphore);
+        sem_post(&connections_ready_semaphore);
     
     } else if (handshake == HANDSHAKE_IO) {
         log_debug(loggerKernel, "Se conectó un IO!");
@@ -452,33 +452,16 @@ t_cpu * search_cpu_with_socket(t_list *cpu_avaiables, int socket){
 
 t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid) {
 
-    if(queue == block_queue){
-      pthread_mutex_lock(&mutex_block_queue);
-    }else{
-    //   pthread_mutex_lock(&mutex_exec_queue);
-    } 
-    
     int size = list_size(queue->elements);
     for (int i = 0; i < size; i++) {
         t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
         if (pcb->PID == pid) {
           list_remove(queue->elements, i);
-            
-          if(queue == block_queue){
-              pthread_mutex_lock(&mutex_block_queue);
-            }else{
-            //   pthread_mutex_lock(&mutex_exec_queue);
-            }
           return pcb;
         }
     }
 
-    if(queue == block_queue){
-      pthread_mutex_unlock(&mutex_block_queue);
-    }else{
-       pthread_mutex_unlock(&mutex_exec_queue);
-    }
-    return NULL;
+    return;
 }
 
 t_PCB* search_pcb_from_pid(t_queue* queue, int pid) {

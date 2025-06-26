@@ -55,7 +55,7 @@ extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
 extern sem_t connection_semaphore;
 extern sem_t large_to_short_p_semaphore;
-extern sem_t conections_ready_semaphore;
+extern sem_t connections_ready_semaphore;
 extern sem_t syscall_handler_semaphore;
 extern sem_t sem_new_list;
 extern sem_t sem_exec_queue;
