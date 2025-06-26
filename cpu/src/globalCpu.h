@@ -40,7 +40,7 @@ extern int socket_interrupt;
 extern int memory_cpu_socket;
 
 // Variables globales para TLB
-extern t_tlb_general* tlb;
+extern int TAM_PAGINA;
 extern int current_pid;
 
 // Variables de paginación

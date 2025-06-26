@@ -1,41 +1,68 @@
 #include "tlb_y_cache.h"
+#include "globalCpu.h"
 
-void init_tlb_general(t_tlb_general* tlb, int num_entries, int replace_algortihm, t_log* logger) {
-    if (tlb == NULL || num_entries <= 0) {
-        log_error(logger, "Error: TLB inválida o número de entradas inválido");
-        return;
-    }
+char* whatAlgorithmUse (int algorithm){
 
-    tlb->entries_count = num_entries;
-    tlb->replacement_algorithm = replace_algortihm;
-    tlb->fifo_position = 0;
-    tlb->tlb_hits = 0;
-    tlb->tlb_misses = 0;
-    tlb->logger = logger;
+  switch(algorithm)
 
-    tlb->entries = malloc(sizeof(t_tlb_entry) * num_entries);
-    if (tlb->entries == NULL) {
-        log_error(logger, "Error: No se pudo asignar memoria para las entradas de la TLB");
-        return;
-    }
+     case 0: 
+           
+        return "FIFO";
+        break;
 
-    for (int i = 0; i < num_entries; i++) {
-        tlb->entries[i].page_number = -1;
-        tlb->entries[i].frame_number = -1;
-        tlb->entries[i].pid = -1;
-        tlb->entries[i].timestamp = 0;
-        tlb->entries[i].present = false;
-        tlb->entries[i].used = false;
-        tlb->entries[i].modified = false;
-    }
+     case 1: 
+        return "LRU";
+        break;
+     
+     case 2: 
 
-    log_debug(logger, "TLB inicializada correctamente. Entradas: %d, Algoritmo: %s", 
-             num_entries, replace_algortihm == FIFO ? "FIFO" : "LRU");
+        return: "CLOCK"
+        break;
+   
+     case 3: 
+
+        return: "CLOCKM"
+        break;
+  
+    return;
 }
 
-void init_cache_general(t_cache_general* cache, int num_entries, int replace_algortihm, t_log* logger) {
+// void init_tlb_general(int num_entries, t_replacement_algorithm replace_algortihm) {
+//     if (tlb == NULL || num_entries <= 0) {
+//         log_error(loggerCPU, "Error: TLB inválida o número de entradas inválido");
+//         return;
+//     }
+
+//     tlb->entries_count = num_entries;
+//     tlb->replacement_algorithm = replace_algortihm;
+//     tlb->fifo_position = 0;
+//     tlb->tlb_hits = 0;
+//     tlb->tlb_misses = 0;
+
+//     tlb->entries = malloc(sizeof(t_tlb_entry) * num_entries);
+//     if (tlb->entries == NULL) {
+//         log_error(loggerCPU, "Error: No se pudo asignar memoria para las entradas de la TLB");
+//         return;
+//     }
+
+//     for (int i = 0; i < num_entries; i++) {
+//         tlb->entries[i].page_number = -1;
+//         tlb->entries[i].frame_number = -1;
+//         tlb->entries[i].pid = -1;
+//         tlb->entries[i].timestamp = 0;
+//         tlb->entries[i].present = false;
+//         tlb->entries[i].used = false;
+//         tlb->entries[i].modified = false;
+//     }
+
+//     log_debug(loggerCPU, "TLB inicializada correctamente. Entradas: %d, Algoritmo: %s", num_entries, whatAlgorithmUse(replace_algortihm));
+
+// }
+
+void init_cache_general(t_cache_general* cache, int num_entries, t_replacement_algorithm replace_algortihm) {
+
     if (cache == NULL || num_entries <= 0) {
-        log_error(logger, "Error: Cache inválida o número de entradas inválido");
+        log_error(loggerCPU, "Error: Cache inválida o número de entradas inválido");
         return;
     }
 
@@ -45,11 +72,10 @@ void init_cache_general(t_cache_general* cache, int num_entries, int replace_alg
     cache->cache_hits = 0;
     cache->cache_misses = 0;
     cache->delay = 0;
-    cache->logger = logger;
 
     cache->entries = malloc(sizeof(t_cache_entry) * num_entries);
     if (cache->entries == NULL) {
-        log_error(logger, "Error: No se pudo asignar memoria para las entradas de la cache");
+        log_error(loggerCPU, "Error: No se pudo asignar memoria para las entradas de la cache");
         return;
     }
 
@@ -63,36 +89,50 @@ void init_cache_general(t_cache_general* cache, int num_entries, int replace_alg
         cache->entries[i].referenced = false;
     }
 
-    log_debug(logger, "Cache inicializada correctamente. Entradas: %d, Algoritmo: %s", 
-             num_entries, replace_algortihm == CLOCK ? "CLOCK" : "CLOCK-M");
+    log_debug(loggerCPU, "Cache inicializada correctamente. Entradas: %d, Algoritmo: %s", 
+             num_entries, whatAlgorithmUse(replace_algortihm));
 }
 
-int search_tlb(t_tlb_general* tlb, int page_number_tlb, int pid_tlb_general, t_log* logger) {
-    if (tlb == NULL || tlb->entries == NULL) {
-        log_error(logger, "Error: TLB inválida");
-        return -1;
-    }
+int search_tlb(int PID, int page){
 
-    for (int i = 0; i < tlb->entries_count; i++) {
-        if (tlb->entries[i].page_number == page_number_tlb && 
-            tlb->entries[i].pid == pid_tlb_general &&
-            tlb->entries[i].present) {
-            tlb->entries[i].timestamp = time(NULL);
-            tlb->entries[i].used = true;
-            tlb->tlb_hits++;
-            log_info(logger, "PID: %d - TLB HIT - Página: %d", pid_tlb_general, page_number_tlb);
-            return tlb->entries[i].frame_number;
+    for (int i = 0; i<list_size(tlb);i++) {
+
+        t_tlb_entry* data = list_get(tlb,i);
+
+        if (data.pid == PID && data->page_number == page) {
+
+            log_info(loggerCPU, "PID: %d - TLB MISS - Página: %d", data->pid, data->page_number);
+            return i;
         }
     }
-
-    tlb->tlb_misses++;
-    log_info(logger, "PID: %d - TLB MISS - Página: %d", pid_tlb_general, page_number_tlb);
+    log_info(loggerCPU, "PID: %d - TLB MISS - Página: %d", data.pid, data.page_number);
     return -1;
 }
 
-char* search_cache(t_cache_general* cache, int address_cache, int pid_cache_general, t_log* logger) {
+// int search_in_page_table(int PID, int page_number) {
+//     t_payload_solicitar_direccion_fisica payload = {
+//         .PID = PID,
+//         .pagina = numeroPagina
+//     };
+//     enviar_paquete_entre(socketMemoria, SOLICITAR_DIRECCION_FISICA, &payload, sizeof(t_payload_solicitar_direccion_fisica));
+    
+//     t_paquete_entre* paqueteRecibido = recibir_paquete_entre(socketMemoria);
+
+//     if (paqueteRecibido == NULL || paqueteRecibido->operacion != DIRECCION_FISICA) {
+//         return -1;
+//     }
+
+//     t_payload_direccion_fisica* payloadRecibido = paqueteRecibido->payload;
+
+//     log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", PID, numeroPagina, payloadRecibido->marco);
+
+//     return payloadRecibido->marco;
+// }
+
+
+char* search_cache(t_cache_general* cache, int address_cache, int pid_cache_general){
     if (cache == NULL || cache->entries == NULL) {
-        log_error(logger, "Error: Cache inválida");
+        log_error(loggerCPU, "Error: Cache inválida");
         return NULL;
     }
 
@@ -102,19 +142,19 @@ char* search_cache(t_cache_general* cache, int address_cache, int pid_cache_gene
             cache->entries[i].timestamp = time(NULL);
             cache->entries[i].referenced = true;
             cache->cache_hits++;
-            log_info(logger, "PID: %d - Cache Hit - Dirección: %d", pid_cache_general, address_cache);
+            log_info(loggerCPU, "PID: %d - Cache Hit - Dirección: %d", pid_cache_general, address_cache);
             return cache->entries[i].data;
         }
     }
 
     cache->cache_misses++;
-    log_info(logger, "PID: %d - Cache Miss - Dirección: %d", pid_cache_general, address_cache);
+    log_info(loggerCPU, "PID: %d - Cache Miss - Dirección: %d", pid_cache_general, address_cache);
     return NULL;
 }
 
-void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, int pid_tlb_general, t_log* logger) {
+void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, int pid_tlb_general) {
     if (tlb == NULL || tlb->entries == NULL) {
-        log_error(logger, "Error: TLB inválida");
+        log_error(loggerCPU, "Error: TLB inválida");
         return;
     }
 
@@ -142,13 +182,13 @@ void update_tlb(t_tlb_general* tlb, int page_number_tlb, int frame_number_tlb, i
     tlb->entries[position].used = true;
     tlb->entries[position].modified = false;
 
-    log_debug(logger, "TLB actualizada: Página %d -> Frame %d (PID: %d)", 
+    log_debug(loggerCPU, "TLB actualizada: Página %d -> Frame %d (PID: %d)", 
              page_number_tlb, frame_number_tlb, pid_tlb_general);
 }
 
 void update_cache(t_cache_general* cache, int address_cache, char* data_cache, size_t data_size, int pid_cache_general, t_log* logger) {
     if (cache == NULL || cache->entries == NULL) {
-        log_error(logger, "Error: Cache inválida");
+        log_error(loggerCPU, "Error: Cache inválida");
         return;
     }
 
@@ -181,7 +221,7 @@ void update_cache(t_cache_general* cache, int address_cache, char* data_cache, s
 
     // Si la página a reemplazar está modificada, actualizar memoria principal
     if (cache->entries[position].modified) {
-        log_debug(logger, "PID: %d - Actualizando Memoria Principal - Dirección: %d", cache->entries[position].pid, cache->entries[position].address);
+        log_debug(loggerCPU, "PID: %d - Actualizando Memoria Principal - Dirección: %d", cache->entries[position].pid, cache->entries[position].address);
         // TODO: Implementar actualización en memoria principal
         // Aquí deberíamos llamar a una función que envíe los datos modificados a memoria
         // Por ejemplo: write_memory(cache->entries[position].address, cache->entries[position].data, cache->entries[position].data_size);
@@ -239,19 +279,56 @@ int calculate_offset(int virtual_address) {
     return virtual_address % page_size;
 }
 
-t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, int pid, t_log* logger) {
+int calcularDireccionFisica(int PID, int direccionLogica) {
+    int numeroPagina = (int)floor(direccionLogica / TAM_PAGINA);
+    int desplazamiento = direccionLogica - numeroPagina * TAM_PAGINA;
+
+    int marco = buscarEnTLB(PID, numeroPagina);
+    if (marco == -1) {
+        log_info(logger, "PID: %d - TLB MISS - Pagina %d", PID, numeroPagina);
+        marco = buscarEnTablaDePaginas(PID, numeroPagina);
+
+        if(entradas_TLB > 0) {
+          agregarEntradaTLB(PID, numeroPagina, marco);
+        }
+    } else {
+        log_info(logger, "PID %d - TLB HIT - Pagina %d", PID, numeroPagina);
+        if(string_equals_ignore_case(TLB_ALGORITMO_REEMPLAZO, "LRU")) {
+            int idx = encontrarPagEnTLB(PID, numeroPagina);
+            tlb_entry* dataAAgregar = list_get(TLB,idx);
+            list_remove(TLB, idx);
+            list_add(TLB, dataAAgregar);
+        }
+        //mostrarTLB();
+    }
+
+    if (marco == -1) {
+        return -1;
+    }
+
+    return marco * TAM_PAGINA + desplazamiento;
+}
+
+t_physical_address translate_address(int virtual_address, int pid) {
+
     t_physical_address physical_address;
     t_virtual_address virtual_addr;
     
-    // Calcular número de página y offset
     virtual_addr.page_number = calculate_page_number(virtual_address);
     virtual_addr.offset = calculate_offset(virtual_address);
     
-    // Calcular entradas para cada nivel
+    int page_frame = search_tlb(pid,virtual_addr.page_number);
+
+    if(page_frame == -1){
+      
+        page_frame = 
+
+    }
+
     virtual_addr.level_entries = malloc(sizeof(int) * page_levels);
     for (int i = 0; i < page_levels; i++) {
         virtual_addr.level_entries[i] = calculate_level_entry(virtual_addr.page_number, i);
-        log_debug(logger, "PID: %d - Nivel %d - Entrada: %d", pid, i, virtual_addr.level_entries[i]);
+        log_debug(loggerCPU, "PID: %d - Nivel %d - Entrada: %d", pid, i, virtual_addr.level_entries[i]);
     }
     
     // Buscar en TLB
@@ -260,7 +337,7 @@ t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, in
     if (frame_number != -1) {
         // TLB Hit: encontramos la traducción en la TLB
         physical_address.frame_number = frame_number;
-        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, virtual_addr.page_number);
+        log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d", pid, virtual_addr.page_number);
     } else {
         // TLB Miss: necesitamos consultar las tablas de páginas
         // Por cada nivel de tabla de páginas, necesitamos hacer una consulta a memoria
@@ -272,7 +349,7 @@ t_physical_address translate_address(t_tlb_general* tlb, int virtual_address, in
             // Leer el frame de la siguiente tabla o de la página final
             int next_frame;
             if (read_memory(table_address, &next_frame) == -1) {
-                log_error(logger, "Error al leer tabla de páginas en nivel %d", level);
+                log_error(loggerCPU, "Error al leer tabla de páginas en nivel %d", level);
                 free(virtual_addr.level_entries);
                 physical_address.frame_number = -1;
                 physical_address.offset = 0;

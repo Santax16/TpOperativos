@@ -64,7 +64,7 @@ Handshake wait_conections_memory(int server_socket) {
         send(client_socket, &resultError, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_CPU) {
-        send(client_socket, &resultOk, sizeof(uint32_t), 0);
+        send(client_socket, &tam_pagina, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_KERNEL) {
         send(client_socket, &resultOk, sizeof(uint32_t), 0);

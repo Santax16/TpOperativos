@@ -3,6 +3,7 @@
 #include <utils/utilsServer.h>
 #include "structsCpu.h"
 #include "cpu_cycle.h"
+#include "tlb_y_cache.h"
 
 pthread_t cpu_pthread;
 pthread_t dispatch_thread;
@@ -24,12 +25,16 @@ char * retardo_cache;
 char * log_level;
 
 //Sockets
+handshakeMemory handshakeResult;
 int socket_dispatch;
 int socket_interrupt;
 int memory_cpu_socket;
 
+//TLB
+int TAM_PAGINA;
+
 //Cache
-t_tlb_general* tlb;
+t_list* tlb;
 int current_pid;
 int page_size;
 int entries_per_table;
@@ -49,6 +54,8 @@ int main(int argc, char *argv[]) {
     }
 
     start_semaphores();
+
+    tlb = list_create();
    
     char* identifier = argv[1];
 
@@ -58,23 +65,18 @@ int main(int argc, char *argv[]) {
     loggerCPU = log_create(string_from_format("%s.log", identifier), "cpu", 1, LOG_LEVEL_TRACE);
     log_debug(loggerCPU, "CPU %s iniciada", identifier);
 
-    t_cpu_memory_args * memory_args = malloc(sizeof(t_cpu_memory_args));
-    memory_args->ip = ip_memoria;
-    memory_args->port = puerto_memoria;
+    t_cpu_memory_args memory_args = {.ip = ip_memoria, .port = puerto_memoria};
 
-    t_cpu_args *dispatch_args = malloc(sizeof(t_cpu_args));
-    dispatch_args->port = puerto_kernel_dispatch;
-    dispatch_args->ip = ip_kernel;
-    dispatch_args->identifier = identifier;
+    t_cpu_kernel_args dispatch_args = {.port = puerto_kernel_dispatch, .ip = ip_kernel, .identifier = identifier};
 
-    t_cpu_args *interrupt_args = malloc(sizeof(t_cpu_args));
-    interrupt_args->port = puerto_kernel_interrupt;
-    interrupt_args->ip = ip_kernel;
-    interrupt_args->identifier = identifier;
+    t_cpu_kernel_args interrupt_args = {.port = puerto_kernel_interrupt, .ip = ip_kernel, .identifier = identifier};
 
-    memory_cpu_socket = connect_cpu_as_client_memory (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
+    handshakeResult = connect_cpu_as_client_memory (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
     socket_dispatch = connect_cpu_as_client_kernel(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
     socket_interrupt = connect_cpu_as_client_kernel(ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
+    memory_cpu_socket = handshakeResult.socket;
+
+    TAM_PAGINA = handshakeResult.pagetam;
 
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
     
@@ -124,13 +126,5 @@ int main(int argc, char *argv[]) {
         
     return EXIT_SUCCESS;
 
-// Inicializar TLB
- tlb = malloc(sizeof(t_tlb_general));
- if (strcmp(reemplazo_TLB, "FIFO") == 0) {
-   init_tlb_general(tlb, atoi(entradas_TLB), FIFO, loggerCPU);
- }else {
-  init_tlb_general(tlb, atoi(entradas_TLB), LRU, loggerCPU);
-}
-}
 
-
+  }

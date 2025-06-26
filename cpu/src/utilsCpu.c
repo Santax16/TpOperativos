@@ -96,14 +96,17 @@ void * get_process_from_kernel(int socket){
 
 int connect_cpu_as_client_kernel(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
-    log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
-    int conection = create_connection(ip, port);
+    handshakeMemory conection;
 
-    if (conection < 0) {
+    log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+    conection.socket = create_connection(ip, port);
+
+    if (conection.socket < 0) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return -1;
     }
     int length = strlen(identifier) + 1;
+
     uint32_t handshake = module;
     uint32_t result;
     send(conection, &handshake, sizeof(uint32_t), 0);
@@ -118,13 +121,18 @@ int connect_cpu_as_client_kernel(char *ip, ID module, char *port, char *destiny,
     } else {
         log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
     }
-
+    
+    conection.pagetam = result;
+    
     return conection;
 }
 
 int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
+    
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
+
+
     int conection = create_connection(ip, port);
 
     if (conection < 0) {
@@ -146,6 +154,8 @@ int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny,
     } else {
         log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
     }
+
+   
 
     return conection;
 }

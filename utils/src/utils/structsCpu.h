@@ -16,6 +16,12 @@
 // } t_cache_op_code;
 
 typedef struct{
+
+  u_int32_t pagetam;
+  u_int32_t socket;
+  
+}handshakeMemory;
+typedef struct{
     int pcb;
     int PID;
 } t_cpu_pcb;
@@ -39,20 +45,7 @@ typedef struct {
     int frame_number;
     int pid;
     time_t timestamp;
-    bool present; // Flag de presencia
-    bool used; // Flag de uso
-    bool modified; // Flag de modificación
 } t_tlb_entry;
-
-typedef struct {
-    t_tlb_entry* entries;
-    int entries_count;
-    int replacement_algorithm;
-    int fifo_position;
-    int tlb_hits; // Contador de hits
-    int tlb_misses; // Contador de misses
-    t_log* logger;
-} t_tlb_general;
 
 //CACHE
 typedef struct {
@@ -68,17 +61,17 @@ typedef struct {
 typedef struct {
     t_cache_entry* entries;
     int entries_count;
-    int replacement_algorithm;
+    t_replacement_algorithm replacement_algorithm;
     int clock_hand; // Puntero para algoritmo CLOCK
     int cache_hits; // Contador de hits
     int cache_misses; // Contador de misses
     int delay;
-    t_log* logger;
 } t_cache_general;
 
 // Algoritmos de reemplazo
 typedef enum {
     FIFO,
+    LRU,
     CLOCK,
     CLOCK_M
 } t_replacement_algorithm;

@@ -73,16 +73,16 @@ void *execute_instruction(cpu_context_t* context) {
     }
     
     else if (strcmp(instruction_name, "WRITE") == 0) {
-            int address = atoi(context->current_instruction->parameters[0]);
+            int logical_address = atoi(context->current_instruction->parameters[0]);
             value = atoi(context->current_instruction->parameters[1]);
-            
-            
-            if (write_memory(address, value) == -1) {
+        
+            if (write_memory(logical_address, value) == -1) {
                 log_error(loggerCPU, "Error al escribir en memoria");
                 success = false;
             } else {
-                log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", 
-                    context->pid, address, value);
+                
+                log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, address, value);
+
             }
 
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
@@ -99,8 +99,7 @@ void *execute_instruction(cpu_context_t* context) {
                 log_error(loggerCPU, "Error al leer de memoria");
                 success = false;
             } else {
-                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", 
-                    context->pid, address, value);
+                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
             }
             
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
