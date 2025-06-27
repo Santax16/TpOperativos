@@ -52,6 +52,7 @@ typedef enum {
 	RESPONSE_INSTRUCTION,
 	END_OF_INSTRUCTIONS,
 	REQUEST_FRAME,
+	WRITE_TOTAL_PAGE,
 
 	//OP CODES QUE USA CPU
 	VERIFY_INTERRUPT,
@@ -124,18 +125,20 @@ typedef struct{
 
 typedef struct {
     int pid;
-    int page_number;
+    int frame_number;
     int entries_cant;
     int* entries;
 } t_buffer_PID_PAGE_ENTRIES;
 
-// typedef struct {
-//     int PID;
-// 	int cant_levels;
-//     int page;
-// } t_buffer_;
+typedef struct {
+    int pid;
+    int frame_number;
+} t_buffer_PID_FRAME_TO_MEMORY;
 
-
+typedef struct {
+    u_int32_t size;
+    char *content;
+} t_buffer_CONTENT_SIZE_TO_CPU;
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
@@ -174,5 +177,10 @@ t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer);
 void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* bytes);
 t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer);
 
+void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes);
+t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer);
+
+void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes);
+t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffer);
 
 #endif /* SERIALIZACION_H */

@@ -36,12 +36,6 @@ typedef struct {
     int cant_parameters;
 } t_instruction; 
 
-// Estructura para direcciones físicas
-typedef struct {
-    int frame_number;
-    int offset;
-} t_physical_address;
-
 //TLB
 typedef struct {
     int page_number;
@@ -54,19 +48,12 @@ typedef struct {
 typedef struct {
     int pid;
     int page_number;
-    int frame_number;        // Dirección física
-    void* content;      // Creamos un array de bytes
+    int frame_number;    
+    void* content;    
     time_t timestamp;
-    bool modified;   // Flag de modificación
-    bool referenced; // Flag de referencia para CLOCK
+    bool modified;   
+    bool referenced; 
 } t_cache_entry;
-
-typedef struct {
-    t_cache_entry* entries;
-    int entries_count;
-    int clock_hand; // Puntero para algoritmo CLOCK
-    int delay;
-} t_cache_general;
 
 // Algoritmos de reemplazo
 typedef enum {
@@ -81,7 +68,7 @@ typedef struct {
     int page_number;
     int* level_entries;  // Array con las entradas de cada nivel
     int offset;
-} t_virtual_address;
+} t_logical_address;
 
 // Estructura para solicitud de instrucción
 typedef struct {

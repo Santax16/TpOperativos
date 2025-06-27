@@ -46,6 +46,7 @@ extern int PAGE_TAM;
 extern int ENTRIES_CANT;
 extern int PAGE_LEVELS;
 extern int current_pid;
+extern int clock_to_cache;
 
 // Variables de paginación
 extern int page_size;

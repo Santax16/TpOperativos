@@ -60,7 +60,7 @@ void *decode_instruction(cpu_context_t* context, char *instruction){
 
 void *execute_instruction(cpu_context_t* context) {
 
-    int value;
+    char* value;
     bool success = true;
     char* instruction_name = context->current_instruction->name;
 
@@ -74,9 +74,11 @@ void *execute_instruction(cpu_context_t* context) {
     
     else if (strcmp(instruction_name, "WRITE") == 0) {
             int logical_address = atoi(context->current_instruction->parameters[0]);
-            value = atoi(context->current_instruction->parameters[1]);
+            value = strdup(context->current_instruction->parameters[1]);
+
+            u_int32_t *physical_address = translate_logical_to_physical_address(logical_address, context);
         
-            if (write_memory(logical_address, value) == -1) {
+            if (write_memory(physical_address, value) == -1) {
                 log_error(loggerCPU, "Error al escribir en memoria");
                 success = false;
             } else {

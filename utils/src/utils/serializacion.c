@@ -345,7 +345,7 @@ t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer) {
 
 void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* bytes) {
 
-    int total_size = sizeof(int) * (3 + buffer->cantidad_entries);
+    int total_size = sizeof(int) * (3 + buffer->entries_cant);
     void* stream = malloc(total_size);
     int offset = 0;
 
@@ -355,10 +355,10 @@ void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* 
     memcpy(stream + offset, &buffer->page_number, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(stream + offset, &buffer->cantidad_entries, sizeof(int));
+    memcpy(stream + offset, &buffer->entries_cant, sizeof(int));
     offset += sizeof(int);
 
-    for (int i = 0; i < buffer->cantidad_entries; i++) {
+    for (int i = 0; i < buffer->entries_cant; i++) {
         memcpy(stream + offset, &buffer->entries[i], sizeof(int));
         offset += sizeof(int);
     }
@@ -378,15 +378,85 @@ t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer) {
     memcpy(&deserialized_buffer->page_number, buffer + offset, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(&deserialized_buffer->cantidad_entries, buffer + offset, sizeof(int));
+    memcpy(&deserialized_buffer->entries_cant, buffer + offset, sizeof(int));
     offset += sizeof(int);
 
-    deserialized_buffer->entries = malloc(sizeof(int) * deserialized_buffer->cantidad_entries);
+    deserialized_buffer->entries = malloc(sizeof(int) * deserialized_buffer->entries_cant);
 
-    for (int i = 0; i < deserialized_buffer->cantidad_entries; i++) {
+    for (int i = 0; i < deserialized_buffer->entries_cant; i++) {
         memcpy(&deserialized_buffer->entries[i], buffer + offset, sizeof(int));
         offset += sizeof(int);
     }
 
     return deserialized_buffer;
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+// BUFFER PARA EL PAQUETE QUE ENVIA CPU A MEMORIA PIDIENDOLE LA PAGINA
+//---------------------------------------------------------------------------------------------------------------------
+
+void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes) {
+
+	*bytes = sizeof(int) * 2;
+	void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+	memcpy(serialized_buffer + offset, &(buffer->pid), sizeof(int));
+	offset += sizeof(int);
+
+    memcpy(serialized_buffer + offset, &(buffer->frame_number, sizeof(int));
+	offset += sizeof(int);
+
+	return serialized_buffer;
+}
+
+t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer) {
+    
+    t_buffer_PID_FRAME_TO_MEMORY* deserialized_buffer = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->pid), buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(&(deserialized_buffer->frame_number), buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    return deserialized_buffer;
+}
+
+//------------------------------------------------------------------------------------------------------------------------
+// BUFFER PARA EL PAQUETE QUE ENVIA MEMORIA A CPU CON EL CONTENIDO DEL MARCO Y SU TAMAÑO
+//------------------------------------------------------------------------------------------------------------------------
+
+void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes) {
+
+    int size_name = strlen(buffer->content) + 1;
+	*bytes = size_name + sizeof(u_int32_t);
+    
+	void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+    memcpy(serialized_buffer + offset, &(buffer->size), sizeof(u_int32_t));
+	offset += sizeof(u_int32_t);
+
+    memcpy(serialized_buffer + offset, buffer->content, size_name);
+	offset += size_name;
+
+	return serialized_buffer;
+}
+
+t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffer) {
+    
+    t_buffer_CONTENT_SIZE_TO_CPU* deserialized_buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->size), buffer + offset, sizeof(u_int32_t));
+    offset += sizeof(u_int32_t);
+
+    deserialized_buffer->content = strdup(buffer + offset);
+
+    return deserialized_buffer;
+}
+
+
+

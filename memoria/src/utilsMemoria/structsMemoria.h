@@ -20,11 +20,11 @@ typedef struct{
 typedef struct{
     int entry;
     bool is_final_level; 
-    void* next_level; // puntero a la siguiente tabla de paginas o marco de pagina
+    void* next_level; // puntero a la siguiente t_page_table* o t_page*
 } t_page_entry; 
 
 typedef struct {
-    t_list* entries; // lista de t_page_entry
+    t_list* entries; // lista de t_page_entry*
     int level; // 1= primer nivel, 2= segundo nivel, etc.
 } t_page_table;
 
@@ -40,7 +40,7 @@ typedef struct{
     char **instructions;
     int cant_instructions;
     t_metrics *metrics;
-    t_page_table *page_table;
+    t_page_table *page_table; //puntero a la tabla de nivel 1
 } t_process;
 
 // agregar marcos 

@@ -2,6 +2,7 @@
 #define CPU_CYCLE_H
 
 #include "instructions.h"
+#include "tlb_y_cache.h"
 
 // Funciones del ciclo de instrucción
 cpu_context_t* init_cpu_context(int pid, int pc);

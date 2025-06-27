@@ -3,7 +3,7 @@
 
 
 
-// t_memory *memory;
+extern t_memory *memory;
 
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
    
@@ -13,9 +13,6 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     int pid = data->PID;
     int size = data->size;
     char *path_file = data->path_file;
-
-    // log_info(loggerMemoria,"PID: %d - Proceso Creado - Tamaño: %d\n", pid, size);
-
     if (size > atoi(tam_memoria)) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0);
@@ -23,8 +20,6 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     }
 
     log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
-    //read_instruction(path_file, pid);
-    //calcular cuantas paginas ocupa el proceso  
     // int total_pages =  (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
     // printf("memoria franco tarsia: %d\n", total_pages);
     t_process *process = malloc(sizeof(t_process));
@@ -32,10 +27,10 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     process->size = size;
     process->instructions = read_path(path_file, &process->cant_instructions);
     process->metrics = calloc(1, sizeof(t_metrics));
-    //process->page_table = create_table();
+    
     list_add(memory->process, process);
-    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
     memory->cant_process++;
+    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
     send(socket, "OK", strlen("OK") + 1, 0);
 
 }
@@ -71,20 +66,7 @@ void *handle_package_kernel(){
           usleep(atoi(retardo_memoria));
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_final = data_final->PID;
-
-          t_process *process = process_id_search(pid_final);
-
-          if (process == NULL){
-            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid_final);
-            send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
-            break;
-          }
-
-          //ACA DEBERIA ESTAR TODA LA LOGICA DE COMO SACAR AL PROCESO DE MEMORIA
-          
-          // Eliminar el proceso de la lista de procesos en memoria
-          // printeo las metricas luego de la destruccion del proceso
-          finalize_process(process);
+          finalize_process(pid_final);
           close(kernel_socket);
           break;
         
@@ -136,7 +118,13 @@ char** read_path(const char *path_file, int* num_lines){
 
 // finalize process
 // Funcion para finalizar proceso en memoria
-void finalize_process(t_process* process){
+void finalize_process(int pid){
+    t_process *process = process_id_search(pid);
+          if (process == NULL){
+            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid_final);
+            send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
+            break;
+          }
     // Liberar las instrucciones del proceso
     for(int i = 0; i < process->cant_instructions; i++){
         free(process->instructions[i]);
@@ -151,7 +139,6 @@ void finalize_process(t_process* process){
             break;
         }
     }
-
     log_info(loggerMemoria,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
                   process->pid,
                   process->metrics->cant_access_page_table,

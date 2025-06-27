@@ -1,7 +1,7 @@
 #ifndef INSTRUCTIONS_H
 #define INSTRUCTIONS_H
 
-#include "globalCpu.h"
+#include "utilsCpu.h"
 
 t_instruction* parse_instruction(char* instruction);
 void free_instruction(t_instruction* instruction);

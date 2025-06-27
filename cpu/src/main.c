@@ -38,6 +38,7 @@ int PAGE_LEVELS;
 
 //Cache
 t_list* cache;
+int clock_to_cache;
 int current_pid;
 int page_size;
 int entries_per_table;
