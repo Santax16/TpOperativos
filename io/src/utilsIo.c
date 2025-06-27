@@ -45,9 +45,9 @@ t_package *receive_package(int socket){
 int connect_io_kernel(char * ip, char *port, char* interface_name){
     
     log_debug(loggerIO, "IO %s CONNECT & HANDSHAKE EN PUERTO %s", interface_name, port);
-    int conection = create_connection(ip, port);
+    int connection = create_connection(ip, port);
 
-    if (conection < 0) {
+    if (connection < 0) {
         log_error(loggerIO, "No se pudo conectar a kernel!");
         return -1;
     }
@@ -55,7 +55,7 @@ int connect_io_kernel(char * ip, char *port, char* interface_name){
     uint32_t handshake = HANDSHAKE_IO;
     uint32_t result;
     
-    send(conection, &handshake, sizeof(uint32_t), 0);
+    send(connection, &handshake, sizeof(uint32_t), 0);
 
     t_package *package = create_package(PACKAGE, HANDSHAKE_IO);
     t_buffer_DEVICE_TIME_kernel * buffer = malloc(sizeof(t_buffer_DEVICE_TIME_kernel));
@@ -68,10 +68,10 @@ int connect_io_kernel(char * ip, char *port, char* interface_name){
     package->buffer = serialize_buffer_DEVICE_TIME_kernel(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
-    send_package(package, conection);
+    send_package(package, connection);
 
-    log_debug(loggerIO, "IO %s conectado a kernel cuya IP es %s a traves del puerto %s -- FD: %d", interface_name, ip, port, conection);
+    log_debug(loggerIO, "IO %s conectado a kernel cuya IP es %s a traves del puerto %s -- FD: %d", interface_name, ip, port, connection);
     
-    return conection;
+    return connection;
 
 }

@@ -312,7 +312,7 @@ t_buffer_DEVICE_TIME_kernel *deserialize_buffer_DEVICE_TIME_kernel(void* buffer)
     return deserialized_buffer;
 }
 
-//-------------------------------------------------------------------------------------------------------------------
+//---------------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA IO A KERNEL CON EL PID
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -339,4 +339,54 @@ t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer) {
     return deserialized_buffer;
 }
 
+//---------------------------------------------------------------------------------------------------------------------
+// BUFFER PARA EL PAQUETE QUE ENVIA CPU A MEMORIA PIDIENDO MARCO DE PAGINA
+//---------------------------------------------------------------------------------------------------------------------
 
+void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* bytes) {
+
+    int total_size = sizeof(int) * (3 + buffer->cantidad_entries);
+    void* stream = malloc(total_size);
+    int offset = 0;
+
+    memcpy(stream + offset, &buffer->pid, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(stream + offset, &buffer->page_number, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(stream + offset, &buffer->cantidad_entries, sizeof(int));
+    offset += sizeof(int);
+
+    for (int i = 0; i < buffer->cantidad_entries; i++) {
+        memcpy(stream + offset, &buffer->entries[i], sizeof(int));
+        offset += sizeof(int);
+    }
+
+    *bytes = total_size;
+    return stream;
+}
+
+t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer) {
+    
+    t_buffer_PID_PAGE_ENTRIES* deserialized_buffer = malloc(sizeof(t_buffer_PID_PAGE_ENTRIES));
+    int offset = 0;
+
+    memcpy(&deserialized_buffer->pid, buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(&deserialized_buffer->page_number, buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(&deserialized_buffer->cantidad_entries, buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    deserialized_buffer->entries = malloc(sizeof(int) * deserialized_buffer->cantidad_entries);
+
+    for (int i = 0; i < deserialized_buffer->cantidad_entries; i++) {
+        memcpy(&deserialized_buffer->entries[i], buffer + offset, sizeof(int));
+        offset += sizeof(int);
+    }
+
+    return deserialized_buffer;
+}

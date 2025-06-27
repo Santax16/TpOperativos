@@ -18,9 +18,12 @@
 typedef struct{
 
   u_int32_t pagetam;
+  u_int32_t pagelevels;
+  u_int32_t entries;
   u_int32_t socket;
   
 }handshakeMemory;
+
 typedef struct{
     int pcb;
     int PID;
@@ -49,10 +52,8 @@ typedef struct {
 
 //CACHE
 typedef struct {
-    int address;        // Dirección física
-    uint8_t* data;      // Creamos un array de bytes
-    size_t data_size;
-    int pid;
+    int page_number;        // Dirección física
+    void* content;      // Creamos un array de bytes
     time_t timestamp;
     bool modified;   // Flag de modificación
     bool referenced; // Flag de referencia para CLOCK
@@ -61,10 +62,7 @@ typedef struct {
 typedef struct {
     t_cache_entry* entries;
     int entries_count;
-    t_replacement_algorithm replacement_algorithm;
     int clock_hand; // Puntero para algoritmo CLOCK
-    int cache_hits; // Contador de hits
-    int cache_misses; // Contador de misses
     int delay;
 } t_cache_general;
 

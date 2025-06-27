@@ -1,6 +1,7 @@
 #include "kernel.h"
 #include <utils/globalUtils.h>
-#include <utilsMemoria/globalMemoria.h>
+
+
 
 // t_memory *memory;
 
@@ -23,14 +24,17 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
     log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
     //read_instruction(path_file, pid);
+    //calcular cuantas paginas ocupa el proceso  
+    // int total_pages =  (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
+    // printf("memoria franco tarsia: %d\n", total_pages);
     t_process *process = malloc(sizeof(t_process));
     process->pid = pid; 
+    process->size = size;
     process->instructions = read_path(path_file, &process->cant_instructions);
-    process->page_table = create_table(1, atoi(cantidad_niveles));
     process->metrics = calloc(1, sizeof(t_metrics));
-    
+    //process->page_table = create_table();
     list_add(memory->process, process);
-    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, data->size);
+    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
     memory->cant_process++;
     send(socket, "OK", strlen("OK") + 1, 0);
 
@@ -77,20 +81,10 @@ void *handle_package_kernel(){
           }
 
           //ACA DEBERIA ESTAR TODA LA LOGICA DE COMO SACAR AL PROCESO DE MEMORIA
-
-
+          
+          // Eliminar el proceso de la lista de procesos en memoria
           // printeo las metricas luego de la destruccion del proceso
-          log_info(loggerMemoria,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
-                  process->pid,
-                  process->metrics->cant_access_page_table,
-                  process->metrics->cant_request_instruction,
-                  process->metrics->cant_drop_swap,
-                  process->metrics->cant_upload_memory,
-                  process->metrics->cant_read_memory,
-                  process->metrics->cant_write_memory
-                );
-
-
+          finalize_process(process);
           close(kernel_socket);
           break;
         
@@ -138,4 +132,36 @@ char** read_path(const char *path_file, int* num_lines){
     fclose(f);
     *num_lines = cont;
     return lines;
+}
+
+// finalize process
+// Funcion para finalizar proceso en memoria
+void finalize_process(t_process* process){
+    // Liberar las instrucciones del proceso
+    for(int i = 0; i < process->cant_instructions; i++){
+        free(process->instructions[i]);
+    }
+    free(process->instructions);
+    //FUNCION PARA LIBERAR TABLA DE PAGINAS
+    for(int i = 0; i < list_size(memory->process); i++){
+        t_process* p = list_get(memory->process, i);
+        if(p->pid == process->pid){
+            list_remove(memory->process, i);
+            memory->cant_process--;
+            break;
+        }
+    }
+
+    log_info(loggerMemoria,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
+                  process->pid,
+                  process->metrics->cant_access_page_table,
+                  process->metrics->cant_request_instruction,
+                  process->metrics->cant_drop_swap,
+                  process->metrics->cant_upload_memory,
+                  process->metrics->cant_read_memory,
+                  process->metrics->cant_write_memory
+                );
+                
+    free(process->metrics);
+    free(process);
 }

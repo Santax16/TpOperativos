@@ -96,84 +96,75 @@ void * get_process_from_kernel(int socket){
 
 int connect_cpu_as_client_kernel(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
-    handshakeMemory conection;
 
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
-    conection.socket = create_connection(ip, port);
+    int connection = create_connection(ip, port);
 
-    if (conection.socket < 0) {
+    if (connection < 0) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return -1;
     }
+
     int length = strlen(identifier) + 1;
 
     uint32_t handshake = module;
     uint32_t result;
-    send(conection, &handshake, sizeof(uint32_t), 0);
-    send(conection, &length, sizeof(int), 0);
-    send(conection, identifier, length, 0);
-    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
+    send(connection, &handshake, sizeof(uint32_t), 0);
+    send(connection, &length, sizeof(int), 0);
+    send(connection, identifier, length, 0);
+    recv(connection, &result, sizeof(uint32_t), MSG_WAITALL);
     
     if (result == -1) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return -1;
         
     } else {
-        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
+        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, connection);
     }
+
     
-    conection.pagetam = result;
-    
-    return conection;
+    return connection;
 }
 
-int connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
+handshakeMemory *connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
-    
+    handshakeMemory *connection;
+
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
 
 
-    int conection = create_connection(ip, port);
+    connection->socket = create_connection(ip, port);
 
-    if (conection < 0) {
+    if (connection->socket < 0) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
-        return -1;
+        return connection;
     }
 
     int length = strlen(identifier) + 1;
     
     uint32_t handshake = module;
-    uint32_t result;
-    send(conection, &handshake, sizeof(uint32_t), 0);
-    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
+    uint32_t page_size;
+    uint32_t entries_per_table;
+    uint32_t page_levels;
     
-    if (result == -1) {
+    send(connection, &handshake, sizeof(uint32_t), 0);
+    recv(memory_cpu_socket, &page_size, sizeof(uint32_t), 0);
+    recv(memory_cpu_socket, &entries_per_table, sizeof(uint32_t), 0);
+    recv(memory_cpu_socket, &page_levels, sizeof(uint32_t), 0);
+    
+    if (page_size == -1 || entries_per_table == -1 || page_levels == -1) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
-        return -1;
+        return connection;
         
     } else {
-        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, conection);
+        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, connection->socket);
     }
 
-   
+    connection->entries = entries_per_table;
+    connection->pagetam = page_size;
+    connection->pagelevels = page_levels;
 
-    return conection;
-}
-
-void get_definitions_of_memory(){
-
-    // Enviar handshake
-    ID handshake = HANDSHAKE_CPU;
-    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
-
-    // Recibir configuración de paginación
-    recv(memory_cpu_socket, &page_size, sizeof(int), 0);
-    recv(memory_cpu_socket, &entries_per_table, sizeof(int), 0);
-    recv(memory_cpu_socket, &page_levels, sizeof(int), 0);
-
-    log_debug(loggerCPU, "Configuración de paginación recibida - Tamaño página: %d, Entradas por tabla: %d, Niveles: %d", page_size, entries_per_table, page_levels);
-
-    return NULL;
+    return connection;
 }
 
 t_package *receive_package_CPU(int socket)
@@ -192,51 +183,6 @@ t_package *receive_package_CPU(int socket)
   }
   
   return package;
-}
-
-int read_memory(int address, int* value) {
-    // Traducir dirección logica a física
-    t_physical_address *physical_address;
-    physical_address = translate_address(tlb, address, current_pid, loggerCPU); // translate address no esta definida
-    
-    // Calcular dirección física final usando page_size
-    int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
-
-    // Enviar handshake
-    ID handshake = HANDSHAKE_CPU;
-    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
-
-    // Enviar operación de lectura
-    ID operation = READ_MEMORY;
-    send(memory_cpu_socket, &operation, sizeof(ID), 0);
-
-    // Enviar dirección física
-    send(memory_cpu_socket, &physical_address_int, sizeof(int), 0);
-
-    // Recibir valor
-    recv(memory_cpu_socket, value, sizeof(int), 0);
-
-    return 0;
-}
-
-int write_memory(int address, int value) {
-    // Traducir dirección logica a física
-    t_physical_address *physical_address = translate_address(tlb, address, current_pid, loggerCPU);
-    
-    // Calcular dirección física final usando page_size
-    int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
-    
-    // Enviar handshake
-    ID handshake = HANDSHAKE_CPU;
-    send(memory_cpu_socket, &handshake, sizeof(ID), 0);
-    // Enviar operación de escritura
-    ID operacion = WRITE_MEMORY;
-    send(memory_cpu_socket, &operacion, sizeof(ID), 0);
-
-    // Enviar dirección física y valor
-    send(memory_cpu_socket, &physical_address_int, sizeof(int), 0);
-    send(memory_cpu_socket, &value, sizeof(int), 0);
-    return 0;
 }
 
 char* request_instruction(cpu_context_t *context) {

@@ -51,6 +51,7 @@ typedef enum {
     REQUEST_INSTRUCTION,
 	RESPONSE_INSTRUCTION,
 	END_OF_INSTRUCTIONS,
+	REQUEST_FRAME,
 
 	//OP CODES QUE USA CPU
 	VERIFY_INTERRUPT,
@@ -121,14 +122,20 @@ typedef struct{
 	int PID;
 } t_buffer_PID_to_kernel_io;
 
+typedef struct {
+    int pid;
+    int page_number;
+    int entries_cant;
+    int* entries;
+} t_buffer_PID_PAGE_ENTRIES;
+
+// typedef struct {
+//     int PID;
+// 	int cant_levels;
+//     int page;
+// } t_buffer_;
 
 
-// typedef struct{
-// 	char *io_name;
-// 	int socket_io;
-// 	t_queue *blocked_process;
-// 	bool free;
-// } t_buffer_IO_NAME_to_KERNEL;
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
@@ -163,5 +170,9 @@ t_buffer_DEVICE_TIME_kernel *deserialize_buffer_DEVICE_TIME_kernel(void* buffer)
 
 void *serialize_buffer_PID_to_kernel_io(t_buffer_PID_to_kernel_io *buffer, int *bytes);
 t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer);
+
+void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* bytes);
+t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer);
+
 
 #endif /* SERIALIZACION_H */

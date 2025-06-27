@@ -22,7 +22,7 @@ pthread_t listen_io_thread;
 pthread_t memory_thread;
 pthread_t io_thread;
 
-t_op_code conection = HANDSHAKE_OK;
+t_op_code connection = HANDSHAKE_OK;
 
 
 void cleanup_kernel() {
@@ -95,10 +95,10 @@ int main(int argc, char *argv[]) {
     int err_io = pthread_create(&io_thread, NULL, init_listen_io, kernel_io_socket);
     pthread_detach(io_thread);
 
-    int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_conections_kernel, kernel_interrupt_socket);
+    int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_connections_kernel, kernel_interrupt_socket);
     pthread_detach(interrupt_thread);
 
-    int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_conections_kernel, kernel_dispatch_socket);
+    int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_connections_kernel, kernel_dispatch_socket);
     pthread_detach(dispatch_thread);
 
     if (err_interrupt != 0) {

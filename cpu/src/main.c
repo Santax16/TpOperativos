@@ -31,10 +31,13 @@ int socket_interrupt;
 int memory_cpu_socket;
 
 //TLB
-int TAM_PAGINA;
+t_list* tlb;
+int PAGE_TAM;
+int ENTRIES_CANT;
+int PAGE_LEVELS;
 
 //Cache
-t_list* tlb;
+t_list* cache;
 int current_pid;
 int page_size;
 int entries_per_table;
@@ -44,7 +47,7 @@ int page_levels;
 t_log* loggerCPU;
 
 //Variables usadas en el codigo
-t_op_code conection;
+t_op_code connection;
 
 int main(int argc, char *argv[]) {
 
@@ -56,6 +59,7 @@ int main(int argc, char *argv[]) {
     start_semaphores();
 
     tlb = list_create();
+    cache = list_create();
    
     char* identifier = argv[1];
 
@@ -74,9 +78,12 @@ int main(int argc, char *argv[]) {
     handshakeResult = connect_cpu_as_client_memory (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
     socket_dispatch = connect_cpu_as_client_kernel(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
     socket_interrupt = connect_cpu_as_client_kernel(ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
-    memory_cpu_socket = handshakeResult.socket;
 
-    TAM_PAGINA = handshakeResult.pagetam;
+    memory_cpu_socket = handshakeResult.socket;
+    
+    PAGE_TAM = handshakeResult.pagetam;
+    PAGE_LEVELS = handshakeResult.pagelevels;
+    ENTRIES_CANT = handshakeResult.entries;
 
     printf("\n----------------------------------------------------------Conexiones Iniciales Hechas--------------------------------------------------------------------------\n\n");
     
@@ -113,18 +120,9 @@ int main(int argc, char *argv[]) {
         }
      
     }
-
-    //--------------------------------------------------------------------------------------
-    //--------------------------------------------------------------------------------------
-    //SANTI Y MARO ACA VAN A TENER QUE TENER EN CUENTA QUE SON MULTIPLES CPUS, NO SE COMO LO PODRIAN O QUE TIENEN QUE HACER
-    //NO SE SI LO PENSARON O SABEN COMO LO VAN A HACER
-    //--------------------------------------------------------------------------------------
-    //--------------------------------------------------------------------------------------
   
     log_destroy(loggerCPU);
     config_destroy(configCPU);
         
     return EXIT_SUCCESS;
-
-
   }

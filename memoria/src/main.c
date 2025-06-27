@@ -48,7 +48,7 @@ void read_configs_memory (t_config * config){
 
 }
 
-Handshake wait_conections_memory(int server_socket) {
+Handshake wait_connections_memory(int server_socket) {
 
     int client_socket = accept(server_socket, NULL, NULL);
 
@@ -65,7 +65,8 @@ Handshake wait_conections_memory(int server_socket) {
 
     } else if (handshake == HANDSHAKE_CPU) {
         send(client_socket, &tam_pagina, sizeof(uint32_t), 0);
-
+        send(client_socket, &entradas_por_tabla, sizeof(uint32_t), 0);
+        send(client_socket, &cantidad_niveles, sizeof(uint32_t), 0);
     } else if (handshake == HANDSHAKE_KERNEL) {
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
     }
@@ -83,10 +84,9 @@ void memory_handler(int socket) {
         return;
     }
 
-
     while (1) {
 
-        Handshake result = wait_conections_memory(socket);
+        Handshake result = wait_connections_memory(socket);
 
         if (result.socket < 0) {
             log_error(loggerMemoria, "Error al aceptar conexión del cliente \n");

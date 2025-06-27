@@ -25,23 +25,8 @@ void init_memory_list(){
     return;
 }
 
-t_page_table* create_table(int current_level, int max_levels) {
-    t_page_table *table = malloc(sizeof(t_page_table));
-    table->entries = list_create();
-    
-    for(int i = 0; i < atoi(entradas_por_tabla); i++) {
-        if(current_level == max_levels ){
-        t_page_entry *entry = malloc(sizeof(t_page_entry));
-        entry->frame = -1; // Inicialmente no asignado
-        entry->present = false; // No está presente
-        list_add(table->entries, entry);
-        } else {
-            t_page_table *sub_table = create_table(current_level + 1, max_levels);
-            list_add(table->entries, sub_table);
-        }
-    return table;
-    }
-}
+// creo de forma recursiva para que vaya generando la entradas y los niveles
+t_page_table* create_talbe(){}
 
 //asignar marco libre a un proceso
 int free_frame(){
@@ -50,7 +35,7 @@ int free_frame(){
             return i;
         }
     }
-    return -1; 
+    return -1; // No hay marcos libres
 }
 
 /*
@@ -62,9 +47,8 @@ t_swap* swap_init(char* path_swapfile){
     swap->total_pages = 0; 
     return swap;
 }
-
-//Proceso para suspender un proceso 
 */
+
 
 // ------------------------------------------------------------------
 // ------------------------------------------------------------------

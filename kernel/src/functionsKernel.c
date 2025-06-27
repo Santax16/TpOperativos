@@ -28,7 +28,7 @@ void read_configs_kernel(t_config * config){
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void wait_conections_kernel(int server_socket) {
+void wait_connections_kernel(int server_socket) {
     
     read_configs_kernel(configKernel);
     int client_socket;
@@ -216,27 +216,27 @@ t_cpu * search_for_pid(t_list *cpus, int PID){
 
 void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
-    int conection = create_connection(ip, port);
+    int connection = create_connection(ip, port);
 
-    if (conection < 0) {
+    if (connection < 0) {
         log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
         return -1;
     }
 
     uint32_t handshake = module;
     uint32_t result;
-    send(conection, &handshake, sizeof(uint32_t), 0);
-    recv(conection, &result, sizeof(uint32_t), MSG_WAITALL);
+    send(connection, &handshake, sizeof(uint32_t), 0);
+    recv(connection, &result, sizeof(uint32_t), MSG_WAITALL);
     
     if (result == -1) {
         log_error(loggerKernel, "No se pudo conectar a %s! \n", destiny);
         return -1;
         
     } else {
-        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, conection);
+        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
     }
 
-    memory_socket = conection;
+    memory_socket = connection;
 }
 
 t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){

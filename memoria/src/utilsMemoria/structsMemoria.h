@@ -18,23 +18,30 @@ typedef struct{
 } t_metrics;
 
 typedef struct{
-    int frame;
-    bool present; 
+    int entry;
+    bool is_final_level; 
+    void* next_level; // puntero a la siguiente tabla de paginas o marco de pagina
 } t_page_entry; 
 
 typedef struct {
-    t_list* entries;
-} t_page_table; 
+    t_list* entries; // lista de t_page_entry
+    int level; // 1= primer nivel, 2= segundo nivel, etc.
+} t_page_table;
+
+typedef struct{
+    int page_number;
+    int frame_assigned; 
+} t_page;
 
 //struct para recibir instruccion 
 typedef struct{
     int pid; 
+    int size; 
     char **instructions;
     int cant_instructions;
     t_metrics *metrics;
     t_page_table *page_table;
 } t_process;
-
 
 // agregar marcos 
 typedef struct{
