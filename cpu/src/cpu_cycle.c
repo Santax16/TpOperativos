@@ -73,30 +73,36 @@ void *execute_instruction(cpu_context_t* context) {
     }
     
     else if (strcmp(instruction_name, "WRITE") == 0) {
+
             int logical_address = atoi(context->current_instruction->parameters[0]);
             value = strdup(context->current_instruction->parameters[1]);
 
-            u_int32_t *physical_address = translate_logical_to_physical_address(logical_address, context);
-        
-            if (write_memory(physical_address, value) == -1) {
-                log_error(loggerCPU, "Error al escribir en memoria");
-                success = false;
-            } else {
+            t_translate_result *translate_result = translate_logical_to_physical_address(logical_address, context);
+
+            if(translate_result->hit_cache == 1){
+               
+                translate_result->cache_entry->content = strdup(value);
+                translate_result->cache_entry->modified = 1;
+                free(translate_result);
+            }
+            else{
                 
-                log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, address, value);
+                int correct_write = write_memory(translate_result->physical_address, value);
+
+                if(correct_write == -1)
+                  log_error(loggerCPU, "PID: %d - Error al escribir en memoria", context->pid);
+                else 
+                  log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, translate_result->physical_address, value);
 
             }
-
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             send_package(package,socket_dispatch);
-        
     }
 
     else if (strcmp(instruction_name, "READ") == 0) {
             int address = atoi(context->current_instruction->parameters[0]);
             int size = atoi(context->current_instruction->parameters[1]);
-            
-            
+    
             if (read_memory(address, &value) == -1) {
                 log_error(loggerCPU, "Error al leer de memoria");
                 success = false;

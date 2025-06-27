@@ -127,7 +127,7 @@ void clean_cache_with_pid(int pid, int page,char* content){
         t_cache_entry * to_add = list_get(cache, i);
         if(to_add->pid == pid){
             if(to_add->modified == 1){
-                t_physical_address to_write = (to_add->frame_number * TAM_PAGINA);
+                u_int32_t to_write = (to_add->frame_number * TAM_PAGINA);
                 write_memory(to_write,entry->content);
             }
         }
@@ -158,7 +158,7 @@ int read_memory(t_physical_address *address, char* value) {
     send(memory_cpu_socket, &operation, sizeof(ID), 0);
 
     // Enviar dirección física
-    send(memory_cpu_socket, &physical_address_int, sizeof(int), 0);
+    send(memory_cpu_socket, &address, sizeof(int), 0);
 
     // Recibir valor
     recv(memory_cpu_socket, value, sizeof(int), 0);
@@ -168,21 +168,27 @@ int read_memory(t_physical_address *address, char* value) {
 
 int write_memory(u_int32_t address, char* value){
 
-    // Operación de escritura
     t_package* package = create_package(PACKAGE, WRITE_MEMORY);
 
     t_buffer_CONTENT_SIZE_TO_CPU * buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
 
-    buffer->
+    buffer->size = address;
+    buffer->content = strdup(value);
+    
+    int size_buffer;
+    package->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
 
-    send(memory_cpu_socket, &operacion, sizeof(ID), 0);
+    send_package(package,memory_cpu_socket);
 
-    // Envío de dirección física y contenido
-    send(memory_cpu_socket, &direccion_fisica, sizeof(u_int32_t), 0);
-    send(memory_cpu_socket, value, size, 0);
+    free(buffer);
 
-    free(physical);
-    return 0;
+    t_package *package_result = receive_package_CPU(memory_cpu_socket);
+    
+    if(package_result->op_code == WRITE_OK);
+      return 0;
+    else
+      return -1;
 }
 
 void add_to_cache(int pid, int page, char* to_do) {
@@ -225,15 +231,21 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
     }
 }
 
-void write_page_memory(int pid, t_physical_address* address_to_write, void* content, int page){
+void write_page_memory(int pid, u_int32_t address_to_write, void* content, int page){
     
     t_package* package = create_package(PACKAGE , WRITE_TOTAL_PAGE);
 
-    log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", pid, pagina, marco);
+    log_info(loggerCPU, "PID: %d - Memory Update - Página: %d - Frame: %d", pid, pagina, marco);
 
 }
 
- u_int32_t translate_virtual_to_physical_address(t_logical_address* logical_adrr, t_cpu_context* context) {
+ t_translate_result translate_virtual_to_physical_address(t_logical_address* logical_adrr, cpu_context_t* context) {
+
+    t_translate_result result;
+    result.hit_cache = false;
+    result.cache_entry = NULL;
+
+    t_cache_entry*entry;
 
     logical_adrr.page_number = floor(logical_address / TAM_PAGINA);
     logical_adrr.offset = (logical_address % TAM_PAGINA);
@@ -243,9 +255,9 @@ void write_page_memory(int pid, t_physical_address* address_to_write, void* cont
 
     if (entradas_cache >= 1){
 
-        page_frame = search_cache(context->pid, logical_adrr->page_number);
+        entry->frame_number = search_cache(context->pid, logical_adrr->page_number);
         
-        if(page_frame == -1){
+        if(entry->frame_number == -1){
 
             page_frame = search_tlb(context->pid, logical_adrr->page_number);
 
@@ -275,10 +287,10 @@ void write_page_memory(int pid, t_physical_address* address_to_write, void* cont
                     uint32_t content_size;
                     char *content;
                     
-                    package = receive_package_CPU(memory_cpu_socket);
+                    t_package *package_result = receive_package_CPU(memory_cpu_socket);
 
                     t_buffer_CONTENT_SIZE_TO_CPU *buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
-                    buffer = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);
+                    buffer = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
 
                     content = strdup(buffer->content);
                     content_size = buffer->size;
@@ -290,27 +302,31 @@ void write_page_memory(int pid, t_physical_address* address_to_write, void* cont
                     }
 
                     add_to_tlb(context->pid, logical_adrr->page_number, page_frame);
-
-                    return page_frame * TAM_PAGINA + logical_adrr->offset;
+                    
+                    result.physical_address = page_frame * TAM_PAGINA + logical_adrr->offset; 
+                    return result;
 
             }
-          return page_frame * TAM_PAGINA + logical_adrr->offset;
+          result.physical_address = page_frame * TAM_PAGINA + logical_adrr->offset;
+          return result;
         }
-
         usleep(retardo_cache * 1000);
-        free(content);
-        return page_frame * TAM_PAGINA + logical_adrr.offset;
+        free(cache_content);
+        result.physical_address = entry->frame_number * TAM_PAGINA + logical_adrr.offset;
+        result.cache_entry = entry;
+        result.hit_cache = true;
+        return result;
     }
 }
 
-int search_in_page_table (int pid, t_virtual_address *virtual_address){
+int search_in_page_table (int pid, t_logical_address *logical_address){
 
     t_package *package = create_package(PACKAGE, REQUEST_FRAME);
 
     t_buffer_PID_PAGE_ENTRIES * buffer = malloc(sizeof(t_buffer_PID_PAGE_ENTRIES));
 
     buffer->pid = pid;
-    buffer->page_number = virtual_address->page_number;
+    buffer->page_number = logical_address->page_number;
     buffer->entries_cant = ENTRIES_CANT;
 
     for(int i = 1; i <= ENTRIES_CANT; i++){

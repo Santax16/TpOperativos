@@ -55,6 +55,12 @@ typedef struct {
     bool referenced; 
 } t_cache_entry;
 
+typedef struct {
+    bool hit_cache;
+    int physical_address;
+    t_cache_entry* cache_entry;
+} t_translate_result;
+
 // Algoritmos de reemplazo
 typedef enum {
     FIFO,
