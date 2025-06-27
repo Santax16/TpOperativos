@@ -98,86 +98,101 @@ void free_tlb(){
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 
-int search_cache(int PID, int page){
+t_cache_entry *search_cache(int PID, int page){
+
+    t_cache_entry* data;
 
     for (int i = 0; i < list_size(cache);i++) {
 
-        t_cache_entry* data = list_get(cache,i);
+        data = list_get(cache,i);
 
         if (data->page_number == page) {
 
-            log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d", data->pid, data->page_number);
-            return i;
+            data->referenced = true;
+            log_info(loggerCPU, "PID: %d - CACHE HIT - Página: %d", PID, data->page_number);
+            data->frame_number = i;
+            return data;
         }
     }
     
-    log_info(loggerCPU, "PID: %d - TLB MISS - Página: %d", data.pid, data.page_number);
-    return -1;
+    log_info(loggerCPU, "PID: %d - CACHE MISS - Página: %d", PID, data.page_number);
+    data->frame_number = -1;
+    return data;
 }
 
-void update_cache(t_cache_general* cache, int address_cache, char* data_cache, size_t data_size, int pid_cache_general, t_log* logger) {
-    if (cache == NULL || cache->entries == NULL) {
-        log_error(loggerCPU, "Error: Cache inválida");
-        return;
-    }
+void clean_cache_with_pid(int pid, int page,char* content){
 
-    time_t current_time = time(NULL);
-    int position = -1;
+    for(int i = 0; i < list_size(cache); i++ ){
 
-    if (cache->replacement_algorithm == CLOCK) {
-        while (true) {
-            if (!cache->entries[cache->clock_hand].referenced) {
-                position = cache->clock_hand;
-                cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
-                break;
+        t_cache_entry * to_add = list_get(cache, i);
+        if(to_add->pid == pid){
+            if(to_add->modified == 1){
+                t_physical_address to_write = (to_add->frame_number * TAM_PAGINA)
+                write_memory(to_write,entry->content);
             }
-            cache->entries[cache->clock_hand].referenced = false;
-            cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
-        }
-    } else { // CLOCK-M
-        while (true) {
-            if (!cache->entries[cache->clock_hand].referenced && !cache->entries[cache->clock_hand].modified) {
-                position = cache->clock_hand;
-                cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
-                break;
-            }
-            if (cache->entries[cache->clock_hand].referenced) {
-                cache->entries[cache->clock_hand].referenced = false;
-            }
-            cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
         }
     }
-
-    // Si la página a reemplazar está modificada, actualizar memoria principal
-    if (cache->entries[position].modified) {
-        log_debug(loggerCPU, "PID: %d - Actualizando Memoria Principal - Dirección: %d", cache->entries[position].pid, cache->entries[position].address);
-        // TODO: Implementar actualización en memoria principal
-        // Aquí deberíamos llamar a una función que envíe los datos modificados a memoria
-        // Por ejemplo: write_memory(cache->entries[position].address, cache->entries[position].data, cache->entries[position].data_size);
-    }
-
-    // Liberar datos anteriores si existen
-    if (cache->entries[position].data != NULL) {
-        free(cache->entries[position].data);
-    }
-
-    // Asignar nuevos datos
-    cache->entries[position].data = malloc(data_size);
-    if (cache->entries[position].data == NULL) {
-        log_error(logger, "Error: No se pudo asignar memoria para los datos de la cache");
-        return;
-    }
-
-    memcpy(cache->entries[position].data, data_cache, data_size);
-    cache->entries[position].address = address_cache;
-    cache->entries[position].data_size = data_size;
-    cache->entries[position].pid = pid_cache_general;
-    cache->entries[position].timestamp = current_time;
-    cache->entries[position].modified = false;
-    cache->entries[position].referenced = true;
-
-    log_debug(logger, "PID: %d - Cache Actualizada o Insertada - Dirección: %d", pid_cache_general, address_cache);
 }
+
+// void update_cache(int address_cache, char* data_cache, size_t data_size, int pid_cache_general) {
+
+//     time_t current_time = time(NULL);
+//     int position = -1;
+
+//     if (cache->replacement_algorithm == CLOCK) {
+//         while (true) {
+//             if (!cache->entries[cache->clock_hand].referenced) {
+//                 position = cache->clock_hand;
+//                 cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+//                 break;
+//             }
+//             cache->entries[cache->clock_hand].referenced = false;
+//             cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+//         }
+//     } else { // CLOCK-M
+//         while (true) {
+//             if (!cache->entries[cache->clock_hand].referenced && !cache->entries[cache->clock_hand].modified) {
+//                 position = cache->clock_hand;
+//                 cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+//                 break;
+//             }
+//             if (cache->entries[cache->clock_hand].referenced) {
+//                 cache->entries[cache->clock_hand].referenced = false;
+//             }
+//             cache->clock_hand = (cache->clock_hand + 1) % cache->entries_count;
+//         }
+//     }
+
+//     // Si la página a reemplazar está modificada, actualizar memoria principal
+//     if (cache->entries[position].modified) {
+//         log_debug(loggerCPU, "PID: %d - Actualizando Memoria Principal - Dirección: %d", cache->entries[position].pid, cache->entries[position].address);
+//         // TODO: Implementar actualización en memoria principal
+//         // Aquí deberíamos llamar a una función que envíe los datos modificados a memoria
+//         // Por ejemplo: write_memory(cache->entries[position].address, cache->entries[position].data, cache->entries[position].data_size);
+//     }
+
+//     // Liberar datos anteriores si existen
+//     if (cache->entries[position].data != NULL) {
+//         free(cache->entries[position].data);
+//     }
+
+//     // Asignar nuevos datos
+//     cache->entries[position].data = malloc(data_size);
+//     if (cache->entries[position].data == NULL) {
+//         log_error(logger, "Error: No se pudo asignar memoria para los datos de la cache");
+//         return;
+//     }
+
+//     memcpy(cache->entries[position].data, data_cache, data_size);
+//     cache->entries[position].address = address_cache;
+//     cache->entries[position].data_size = data_size;
+//     cache->entries[position].pid = pid_cache_general;
+//     cache->entries[position].timestamp = current_time;
+//     cache->entries[position].modified = false;
+//     cache->entries[position].referenced = true;
+
+//     log_debug(logger, "PID: %d - Cache Actualizada o Insertada - Dirección: %d", pid_cache_general, address_cache);
+// }
 
 void free_cache(t_cache_general * cache, t_log * logger) {
     if (cache != NULL) {
@@ -192,13 +207,7 @@ int calculate_level_entry(int page_number, int level) {
     return (page_number / divisor) % ENTRIES_CANT;
 }
 
-int read_memory(int address, int* value) {
-    // Traducir dirección logica a física
-    t_physical_address *physical_address;
-    physical_address = translate_address(tlb, address, current_pid, loggerCPU); // translate address no esta definida
-    
-    // Calcular dirección física final usando page_size
-    int physical_address_int = (physical_address->frame_number * page_size) + physical_address->offset;
+int read_memory(t_physical_address *address, char* value) {
 
     // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
@@ -217,12 +226,8 @@ int read_memory(int address, int* value) {
     return 0;
 }
 
-int write_memory(int address, int value) {
-    // Traducir dirección logica a física
-    t_physical_address *physical_address = translate_address(address, current_pid);
+int write_memory(t_physical_address address, char* value){
     
-    // Calcular dirección física final usando page_size
-    // Enviar handshake
     ID handshake = HANDSHAKE_CPU;
     send(memory_cpu_socket, &handshake, sizeof(ID), 0);
     // Enviar operación de escritura
@@ -239,6 +244,8 @@ t_physical_address translate_address(int virtual_address, int pid) {
 
     t_physical_address physical_address;
     t_virtual_address virtual_addr;
+
+    int page_frame;
     
     virtual_addr.page_number = floor(virtual_address / TAM_PAGINA);
     virtual_addr.offset = (virtual_address % TAM_PAGINA);
@@ -249,9 +256,11 @@ t_physical_address translate_address(int virtual_address, int pid) {
         virtual_addr.level_entries[i] = calculate_level_entry(virtual_addr.page_number, i);
     }
 
-    int page_frame = search_cache(pid, virtual_addr.page_number);
+    if(list_size(cache) >= 1 ){
 
-    if(page_frame == -1){
+    t_cache_entry* entry = search_cache(pid, virtual_addr.page_number);
+
+    if(entry->page_frame == -1){
         page_frame = search_tlb(pid, virtual_addr.page_number);
     
         if(page_frame == -1){
@@ -270,12 +279,20 @@ t_physical_address translate_address(int virtual_address, int pid) {
 
             add_to_tlb(pid, virtual_addr.page_number, page_frame);
             physical_address = (page_frame * PAGE_TAM) + virtual_addr->offset;
-            return physical_address;     
+            return physical_address; 
         }   
     }
+        memccpy(entry->content + virtual_addr.offset, &)
+    
         physical_address = (page_frame * PAGE_TAM) + virtual_addr->offset;
         return physical_address;
     }    
+    else{
+
+        log_error(loggerCPU, "Cache invalida");
+        return -1;
+    }
+}
     
 
     

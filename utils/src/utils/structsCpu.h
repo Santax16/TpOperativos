@@ -52,7 +52,9 @@ typedef struct {
 
 //CACHE
 typedef struct {
-    int page_number;        // Dirección física
+    int pid;
+    int page_number;
+    int frame_number;        // Dirección física
     void* content;      // Creamos un array de bytes
     time_t timestamp;
     bool modified;   // Flag de modificación

@@ -17,7 +17,7 @@ void free_tlb();
 
 // Funciones Cache
 void init_cache_general(t_cache_general* cache, int num_entries, t_replacement_algorithm replacement_algorithm);
-char* search_cache(t_cache_general* cache, int address_cache, int pid_cache_general);
+t_cache_entry *search_cache(int PID, int page);
 void update_cache(t_cache_general* cache, int address_cache, char* data_cache, size_t data_size, int pid_cache_general);
 void free_cache(t_cache_general* cache);
 
