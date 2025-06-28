@@ -352,7 +352,7 @@ void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* 
     memcpy(stream + offset, &buffer->pid, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(stream + offset, &buffer->page_number, sizeof(int));
+    memcpy(stream + offset, &buffer->frame_number, sizeof(int));
     offset += sizeof(int);
 
     memcpy(stream + offset, &buffer->entries_cant, sizeof(int));
@@ -375,7 +375,7 @@ t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer) {
     memcpy(&deserialized_buffer->pid, buffer + offset, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(&deserialized_buffer->page_number, buffer + offset, sizeof(int));
+    memcpy(&deserialized_buffer->frame_number, buffer + offset, sizeof(int));
     offset += sizeof(int);
 
     memcpy(&deserialized_buffer->entries_cant, buffer + offset, sizeof(int));
@@ -404,7 +404,7 @@ void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer,
 	memcpy(serialized_buffer + offset, &(buffer->pid), sizeof(int));
 	offset += sizeof(int);
 
-    memcpy(serialized_buffer + offset, &(buffer->frame_number, sizeof(int));
+    memcpy(serialized_buffer + offset, &(buffer->frame_number), sizeof(int));
 	offset += sizeof(int);
 
 	return serialized_buffer;

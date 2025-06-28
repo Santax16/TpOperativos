@@ -1,8 +1,6 @@
 #include "kernel.h"
 #include <utils/globalUtils.h>
 
-
-
 extern t_memory *memory;
 
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
@@ -13,21 +11,24 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     int pid = data->PID;
     int size = data->size;
     char *path_file = data->path_file;
-    if (size > atoi(tam_memoria)) {
+    
+    int total_pages = size / atoi(tam_pagina);
+    int remaing_pages = total_pages; 
+
+    int free_frames = count_free_frames();
+    if (free_frames < total_pages) {
             log_error(loggerMemoria, "No hay espacio para el proceso\n");
             send(socket, "FAIL", strlen("FAIL") + 1, 0);
             return;
     }
 
     log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
-    // int total_pages =  (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
-    // printf("memoria franco tarsia: %d\n", total_pages);
     t_process *process = malloc(sizeof(t_process));
     process->pid = pid; 
     process->size = size;
     process->instructions = read_path(path_file, &process->cant_instructions);
     process->metrics = calloc(1, sizeof(t_metrics));
-    
+    process->page_table = create_page_table(1, cantidad_niveles, entradas_por_tabla, &remaing_pages);
     list_add(memory->process, process);
     memory->cant_process++;
     log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
@@ -51,12 +52,9 @@ void *handle_package_kernel(){
         case INIT_PROCESS:   
           usleep(atoi(retardo_memoria));
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-
           int pidKernel = data_init->PID; 
           char *path_file = data_init->path_file; 
-          
           read_init_package_kernel(data_init,kernel_socket);
-          
           close(kernel_socket);
           free(package);
           free(data_init);
@@ -72,7 +70,6 @@ void *handle_package_kernel(){
         
         case DUMP_MEMORY:
           usleep(atoi(retardo_memoria));
-          
           t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
           int pid_dump = data_dump->PID;
 
@@ -83,7 +80,6 @@ void *handle_package_kernel(){
   }
   return;
 }
-
 
 char* jump_line(char* line) {
     char* pos = strchr(line, '\n');
@@ -116,14 +112,48 @@ char** read_path(const char *path_file, int* num_lines){
     return lines;
 }
 
-// finalize process
-// Funcion para finalizar proceso en memoria
+// funcion para inicializar la tabla de paginas
+t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int *remaing_pages){
+  t_page_table* table = malloc(sizeof(t_page_table));
+  table->level = level;
+  table->entries = list_create();
+
+  for (int i = 0; i < entries_per_table; i++){
+    if(*remaing_pages <= 0 && level == max_levels) break;
+    
+    t_page_entry* entry = malloc(sizeof(t_page_entry));
+    entry->entry = i;
+
+    if(level == max_levels){
+      entry->is_final_level = true;
+
+      int frame = free_frame();
+      if(frame == -1){
+        log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
+        free(entry);
+        break;
+      }
+      t_page* page = malloc(sizeof(t_page));
+      page->page_number = i; 
+      page->frame_assigned = frame;
+      entry->next_level = (void*)page;
+      (*remaing_pages)--; // Decrementa el contador de paginas restantes
+    } else {
+      entry->is_final_level = false;
+      entry->next_level = (void*)create_page_table(level + 1, max_levels, entries_per_table, remaing_pages);
+    }
+    list_add(table->entries, entry);
+  }
+  return table;
+}
+
+// finalize process funcion para finalizar el proceso y liberar recursos
 void finalize_process(int pid){
     t_process *process = process_id_search(pid);
           if (process == NULL){
-            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid_final);
+            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid);
             send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
-            break;
+            return;
           }
     // Liberar las instrucciones del proceso
     for(int i = 0; i < process->cant_instructions; i++){
@@ -131,6 +161,8 @@ void finalize_process(int pid){
     }
     free(process->instructions);
     //FUNCION PARA LIBERAR TABLA DE PAGINAS
+    free_page_table(process->page_table);
+
     for(int i = 0; i < list_size(memory->process); i++){
         t_process* p = list_get(memory->process, i);
         if(p->pid == process->pid){
@@ -151,4 +183,42 @@ void finalize_process(int pid){
                 
     free(process->metrics);
     free(process);
+}
+
+void free_page_table(t_page_table* table) {
+    for (int i = 0; i < list_size(table->entries); i++) {
+        t_page_entry* entry = list_get(table->entries, i);
+
+        if (entry->is_final_level) {
+            t_page* page = (t_page*)entry->next_level;
+            bitarray_clean_bit(memory->frames, page->frame_assigned); // Libera el marco de memoria
+            free(page);
+        } else {
+            t_page_table* next_table = (t_page_table*)entry->next_level;
+            free_page_table(next_table);
+        }
+        free(entry);
+    }
+    list_destroy(table->entries);
+    free(table);
+}
+
+int count_free_frames() {
+    int frames = 0;
+    for (int i = 0; i < memory->cant_frames; i++) {
+        if (!bitarray_test_bit(memory->frames, i)) {
+          frames++;
+        }
+    }
+    return frames;
+}
+
+int free_frame(){
+  for (int i = 0; i < memory->cant_frames; i++) {
+        if (!bitarray_test_bit(memory->frames, i)){
+            bitarray_set_bit(memory->frames, i); // Marca el marco como ocupado
+            return i; // Retorna el primer marco libre encontrado
+        }
+    }
+    return -1; // No hay marcos libres
 }

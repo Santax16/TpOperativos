@@ -46,8 +46,12 @@ void* handle_package_cpu(){
                 send_package(package_response, cpu_socket);
                 
                 break;
-            
-    
+
+            case REQUEST_FRAME:
+                usleep(atoi(retardo_memoria) * 1000);
+                t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
+                
+
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
                 free(package->buffer);

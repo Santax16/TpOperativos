@@ -26,17 +26,17 @@ void init_memory_list(){
 }
 
 // creo de forma recursiva para que vaya generando la entradas y los niveles
-t_page_table* create_talbe(){}
+//t_page_table* create_talbe(){}
 
 //asignar marco libre a un proceso
-int free_frame(){
-    for (int i = 0; i < memory->cant_frames; i++){
-        if(!bitarray_test_bit(memory->frames, i)){
-            return i;
-        }
-    }
-    return -1; // No hay marcos libres
-}
+// int free_frame(){
+//     for (int i = 0; i < memory->cant_frames; i++){
+//         if(!bitarray_test_bit(memory->frames, i)){
+//             return i;
+//         }
+//     }
+//     return -1; // No hay marcos libres
+// }
 
 /*
 // inicio swap
