@@ -673,7 +673,7 @@ void* stp_ready_exec_SRT() {
         t_PCB *pcb_candidate = list_get(ready_list, 0);
         pthread_mutex_unlock(&mutex_ready_list);
 
-        t_cpu *free_cpu = search_for_frees_cpu(cpu_list);
+        t_cpu *free_cpu = search_for_frees_cpu();
         
         if (free_cpu != NULL) {
             
@@ -891,12 +891,11 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     change_status(pcb_exec, EXIT);
 
     log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb_exec->PID);
-
-    t_PCB* finalized_pcb = pcb_exec;
-    free(pcb_exec);
     
-    t_cpu *cpu = malloc(sizeof(t_cpu)); 
-    cpu = remove_cpu_from_pid(finalized_pcb->PID);
+    t_cpu *cpu = malloc(sizeof(t_cpu));
+    cpu = remove_cpu_from_pid(pcb_exec->PID);
+    if(cpu == NULL)
+     log_error(loggerKernel, "No se encontro CPU");
     cpu->isFree = 1;
     cpu->PID_in_exec = NULL;
     list_add(cpu_list, cpu);
@@ -905,7 +904,7 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
-    buffer->PID = finalized_pcb->PID;
+    buffer->PID = pcb_exec->PID;
 
     int size_buffer;
     package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
@@ -919,15 +918,15 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
 
     if (response == 1) {
-        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", finalized_pcb->PID);
+        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", pcb_exec->PID);
     } 
     else {
-        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", finalized_pcb->PID);
+        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
     }
 
-    log_metrics(finalized_pcb);
+    log_metrics(pcb_exec);
     free(cpu);
-    free(finalized_pcb);
+    free(pcb_exec);
 
     return;
 }
@@ -1258,11 +1257,11 @@ void *suspension_timer(t_PCB *pcb){
 
 
 void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu) {
-
-    t_cpu *cpu_to_use = cpu;
+    
+    t_cpu *cpu_to_use = malloc(sizeof(t_cpu));
     
     // pthread_mutex_lock(&mutex_cpu_list);
-    list_remove(cpu_list, cpu_to_use);
+    cpu_to_use = search_and_remove_cpu_with_socket(cpu->socket_dispatch);
     // pthread_mutex_unlock(&mutex_cpu_list);
 
     cpu_to_use->PID_in_exec = pcb->PID;
