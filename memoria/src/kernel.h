@@ -4,6 +4,7 @@
 #include <utils/utilsServer.h>
 #include <utils/structsCpu.h>
 #include <utilsMemoria/globalMemoria.h>
+#include "utilsMemoria.h"
 
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket);
 void *handle_package_kernel ();

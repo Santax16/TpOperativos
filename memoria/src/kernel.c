@@ -28,7 +28,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     process->size = size;
     process->instructions = read_path(path_file, &process->cant_instructions);
     process->metrics = calloc(1, sizeof(t_metrics));
-    process->page_table = create_page_table(1, cantidad_niveles, entradas_por_tabla, &remaing_pages);
+    process->page_table = create_page_table(1, atoi(cantidad_niveles), atoi(entradas_por_tabla), &remaing_pages);
     list_add(memory->process, process);
     memory->cant_process++;
     log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
@@ -183,6 +183,8 @@ void finalize_process(int pid){
                 
     free(process->metrics);
     free(process);
+    int result = 1;
+    send(kernel_socket, &result, sizeof(int), 0);
 }
 
 void free_page_table(t_page_table* table) {

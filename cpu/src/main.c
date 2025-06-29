@@ -1,7 +1,6 @@
 #include "globalCpu.h"
 #include <utils/semaforos.h>
 #include <utils/utilsServer.h>
-#include "structsCpu.h"
 #include "cpu_cycle.h"
 #include "tlb_y_cache.h"
 
@@ -69,13 +68,7 @@ int main(int argc, char *argv[]) {
 
     loggerCPU = log_create(string_from_format("%s.log", identifier), "cpu", 1, LOG_LEVEL_TRACE);
     log_debug(loggerCPU, "CPU %s iniciada", identifier);
-
-    t_cpu_memory_args memory_args = {.ip = ip_memoria, .port = puerto_memoria};
-
-    t_cpu_kernel_args dispatch_args = {.port = puerto_kernel_dispatch, .ip = ip_kernel, .identifier = identifier};
-
-    t_cpu_kernel_args interrupt_args = {.port = puerto_kernel_interrupt, .ip = ip_kernel, .identifier = identifier};
-
+    
     handshakeResult = connect_cpu_as_client_memory (ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
     socket_dispatch = connect_cpu_as_client_kernel(ip_kernel,HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
     socket_interrupt = connect_cpu_as_client_kernel(ip_kernel, HANDSHAKE_INTERRUPT, puerto_kernel_interrupt, "kernel",identifier);
@@ -93,8 +86,9 @@ int main(int argc, char *argv[]) {
     pthread_detach(interrupt_thread); 
 
     while(1){
-
+          
         t_package * package = receive_package_CPU(socket_dispatch);
+        log_debug(loggerCPU, "recibo \n");  
 
         if (package == NULL) {
           log_error(loggerCPU, "Error al recibir el paquete de Kernel. \n");
@@ -112,7 +106,7 @@ int main(int argc, char *argv[]) {
         {
           case EXEC_PROC:
             cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
-            run_cpu_cycle(context);    
+            run_cpu_cycle(context);  
             break;
   
           default:

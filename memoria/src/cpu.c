@@ -21,12 +21,14 @@ void* handle_package_cpu(){
         
         switch(package->op_code){
             case REQUEST_INSTRUCTION:
-                usleep(atoi(retardo_memoria) *1000);
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_PID_PC_to_CPU *data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
                 int pid = data->PID;
                 int pc = data->PC;
 
                 char* instruction_received = get_instruction(pid, pc);
+
+                log_debug(loggerMemoria, "instruccion: %s \n", instruction_received);
             
                 if(instruction_received == NULL){
                     log_debug(loggerMemoria, "Fin del archivo \n");
@@ -43,12 +45,12 @@ void* handle_package_cpu(){
                 package_response->buffer = serialize_buffer_INSTRUCTION_to_CPU(buffer_response, &buffer_size);
                 package_response->buffer_size = buffer_size;
 
-                send_package(package_response, cpu_socket);
+                send_package_with_instruction(package_response, cpu_socket);
                 
                 break;
 
             case REQUEST_FRAME:
-                usleep(atoi(retardo_memoria) * 1000);
+                usleep(atoi(retardo_memoria));
                 t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
                 
 

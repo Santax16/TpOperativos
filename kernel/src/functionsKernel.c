@@ -194,12 +194,27 @@ t_cpu * search_for_frees_cpu(t_list *cpus){
     return NULL;
 }
 
-t_cpu * search_for_pid(t_list *cpus, int PID){
+t_cpu * search_cpu_for_pid(t_list *cpus, int PID){
 
     // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < list_size(cpus); i++) {
         t_cpu* cpu = list_get(cpus, i);
         if (cpu->PID_in_exec == PID) {
+            return cpu;
+        }
+    }
+    // pthread_mutex_unlock(&mutex_cpu_list);
+    return NULL;
+}
+
+t_cpu * remove_cpu_from_pid(t_list *cpus, int PID){
+
+    // pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if (cpu->PID_in_exec == PID) {
+
+            list_remove(cpus,i);
             return cpu;
         }
     }
@@ -372,7 +387,7 @@ t_package *receive_package_with_interrupt_reason(int socket)
 
 void send_interrupt(t_PCB * pcb) {
 
-    t_cpu * cpu = search_for_pid(cpu_list, pcb->PID);
+    t_cpu * cpu = search_cpu_for_pid(cpu_list, pcb->PID);
 
     t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
 

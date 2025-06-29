@@ -1,4 +1,4 @@
-#include "cpu_cycle.h" // Hay que arreglar errores
+#include "cpu_cycle.h" 
 #include "globalCpu.h"
 
 bool interrupted_ok;
@@ -28,7 +28,7 @@ char *fetch_instruction(cpu_context_t* context) {
     return instruction_str;  
 }
     
-void *decode_instruction(cpu_context_t* context, char *instruction){
+void decode_instruction(cpu_context_t* context, char *instruction){
 
     context->current_instruction = parse_instruction(instruction);
     list_add(context->instructions, context->current_instruction);
@@ -58,10 +58,9 @@ void *decode_instruction(cpu_context_t* context, char *instruction){
     return;
 }
 
-void *execute_instruction(cpu_context_t* context) {
+void execute_instruction(cpu_context_t* context) {
 
     char* value;
-    bool success = true;
     char* instruction_name = context->current_instruction->name;
 
     log_info(loggerCPU, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
@@ -77,49 +76,52 @@ void *execute_instruction(cpu_context_t* context) {
             int logical_address = atoi(context->current_instruction->parameters[0]);
             value = strdup(context->current_instruction->parameters[1]);
 
-            t_translate_result *translate_result = translate_logical_to_physical_address(logical_address, context);
+            t_logical_address * address = malloc(sizeof(t_logical_address));
 
-            if(translate_result->hit_cache == 1){
+            address->value = logical_address;
+
+
+            t_translate_result translate_result = translate_logical_to_physical_address(address, context);
+
+            if(translate_result.hit_cache == 1){
                
-                translate_result->cache_entry->content = strdup(value);
-                translate_result->cache_entry->modified = 1;
-                free(translate_result);
+                translate_result.cache_entry->content = strdup(value);
+                translate_result.cache_entry->modified = 1;
             }
             else{
                 
-                int correct_write = write_memory(translate_result->physical_address, value);
+                int correct_write = write_memory(translate_result.physical_address, value);
 
                 if(correct_write == -1)
                   log_error(loggerCPU, "PID: %d - Error al escribir en memoria", context->pid);
                 else 
-                  log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, translate_result->physical_address, value);
+                  log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, translate_result.physical_address, value);
 
             }
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             send_package(package,socket_dispatch);
+            return;
     }
 
-    else if (strcmp(instruction_name, "READ") == 0) {
-            int address = atoi(context->current_instruction->parameters[0]);
-            int size = atoi(context->current_instruction->parameters[1]);
+    // else if (strcmp(instruction_name, "READ") == 0) {
+    //         int address = atoi(context->current_instruction->parameters[0]);
+    //         int size = atoi(context->current_instruction->parameters[1]);
     
-            if (read_memory(address, &value) == -1) {
-                log_error(loggerCPU, "Error al leer de memoria");
-                success = false;
-            } else {
-                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
-            }
+    //         if (read_memory(address, &value) == -1) {
+    //             log_error(loggerCPU, "Error al leer de memoria");
+    //         } else {
+    //             log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
+    //         }
             
-            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-            send_package(package,socket_dispatch);
-    }
+    //         t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+    //         send_package(package,socket_dispatch);
+    // }
 
     else if (strcmp(instruction_name, "GOTO") == 0) {
          
             int target = atoi(context->current_instruction->parameters[0]);
             if (target < 0 || target >= list_size(context->instructions)) {
                 log_error(loggerCPU, "GOTO: dirección inválida %d", target);
-                success = false;
             } else {
                 context->pc = target;
                 log_debug(loggerCPU, "Saltando a la instrucción %d", target);
@@ -175,7 +177,6 @@ void *execute_instruction(cpu_context_t* context) {
          return;
             
     }
-
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
        
          log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
@@ -248,25 +249,27 @@ void run_cpu_cycle(cpu_context_t* context) {
 
     char *fetch_result;
 
-    while (context->state != INTERRUPTED) {
+    while (context->state != INTERRUPTED){  
         if(finish_proc != 1){
+
           switch (context->state) {
             case FETCH:
-                log_debug(loggerCPU, "Proceso %d - Se Inicio FETCH", context->pid);
-                
+            
                 fetch_result = fetch_instruction(context);
 
                 if (fetch_result == NULL) {
                   log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                   finish_proc = 1;
-                  break;
+                  return;
                 }
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0) {
                     log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
-                    break;
+                    return;
                 }
+
+                log_debug(loggerCPU, "Proceso %d - Se Inicio FETCH", context->pid);
 
                 break;
             
@@ -281,7 +284,13 @@ void run_cpu_cycle(cpu_context_t* context) {
                 log_debug(loggerCPU, "Proceso %d - Iniciando EXECUTE", context->pid);
                 
                 execute_instruction(context);
-                    
+
+                if(strcmp(fetch_result, "EXIT") == 0){
+                    finish_proc == 1;
+                    return;
+                    log_debug(loggerCPU, "chau proceso");
+                } 
+
                 context->state = CHECK_INTERRUPT;
                 
                 break;
@@ -303,6 +312,9 @@ void run_cpu_cycle(cpu_context_t* context) {
                     break;        
                 }
     }
+  } else{
+        return;
+    }
 }
 
     if(context->state == INTERRUPTED)
@@ -321,5 +333,7 @@ void run_cpu_cycle(cpu_context_t* context) {
         return;
     }
 
+    return;
+
 }
-}
+

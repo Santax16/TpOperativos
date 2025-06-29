@@ -128,7 +128,7 @@ typedef struct{
 
 typedef struct {
     int pid;
-    int frame_number;
+	int page_number;
     int entries_cant;
     int* entries;
 } t_buffer_PID_PAGE_ENTRIES;

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <utils/structsKernel.h>
 
-//Struct para el listado de  metricas 
+//Struct para el listado de metricas 
 typedef struct{
     int cant_access_page_table;
     int cant_request_instruction;

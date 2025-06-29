@@ -274,7 +274,7 @@ void* long_term_planning(void *arg) {
                 pthread_mutex_lock(susp_ready_list);
                 if(list_size(susp_ready_list) != 0)
                 {
-                    pthread_mutex_lock(susp_ready_list);
+                    pthread_mutex_unlock(susp_ready_list);
 
                     if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0) 
                             mtp_susp_ready_ready_FIFO();
@@ -502,7 +502,9 @@ void *stp_ready_exec_FIFO(){
 
     while(1) {
 
+        log_debug(loggerKernel, "llega al fifo \n");
         sem_wait(&sem_ready_list);
+        log_debug(loggerKernel, "pasa al fifo \n");
 
         pthread_mutex_lock(&mutex_ready_list);
         if(list_is_empty(ready_list)){
@@ -516,6 +518,8 @@ void *stp_ready_exec_FIFO(){
 
         t_cpu *free_cpu = search_for_frees_cpu(cpu_list);
 
+        if(free_cpu->isFree = 1){
+            
         if(free_cpu == NULL)
             break;
 
@@ -875,6 +879,12 @@ void manage_syscall_exit(t_PCB *pcb_exec){
 
     t_PCB* finalized_pcb = pcb_exec;
     
+    t_cpu *cpu = malloc(sizeof(t_cpu)); 
+    cpu = search_cpu_for_pid(cpu_list, finalized_pcb->PID);
+    cpu->isFree = 1;
+    cpu->PID_in_exec = NULL;
+    list_add(cpu_list, cpu);
+
     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
@@ -888,10 +898,10 @@ void manage_syscall_exit(t_PCB *pcb_exec){
 
     send_package(package, memory_socket);
 
-    char response[5];
-    recv(memory_socket, &response, sizeof(response), 0);
+    int response;
+    recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
 
-    if (strcmp(response, "OK") == 0) {
+    if (response == 1) {
         log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", finalized_pcb->PID);
     } 
     else {
@@ -899,50 +909,53 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     }
 
     log_metrics(finalized_pcb);
+    free(cpu);
     free(finalized_pcb);
 
-    pthread_mutex_lock(&mutex_susp_ready_list);
-    if(!queue_is_empty(susp_ready_list)){
+    // sem_post(&sem_ready_list);
 
-        while(!queue_is_empty(susp_ready_list)){
+    // pthread_mutex_lock(&mutex_susp_ready_list);
+    // if(!queue_is_empty(susp_ready_list)){
+
+    //     while(!queue_is_empty(susp_ready_list)){
             
-            t_PCB *pcb = queue_pop(susp_ready_list);
-            pthread_mutex_unlock(&mutex_susp_ready_list);
+    //         t_PCB *pcb = queue_pop(susp_ready_list);
+    //         pthread_mutex_unlock(&mutex_susp_ready_list);
 
-            change_status(pcb, READY);
+    //         change_status(pcb, READY);
 
-            pthread_mutex_lock(&mutex_ready_list);
-            list_add(ready_list, pcb);
-            pthread_mutex_unlock(&mutex_ready_list);
+    //         pthread_mutex_lock(&mutex_ready_list);
+    //         list_add(ready_list, pcb);
+    //         pthread_mutex_unlock(&mutex_ready_list);
 
-            sem_post(&sem_susp_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+    //         sem_post(&sem_susp_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
 
-            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
-        }
-    }
+    //         log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
+    //     }
+    // }
 
-    else{
+    // else{
 
-        pthread_mutex_lock(&mutex_new_list);
-        if(!list_is_empty(new_list)){
+    //     pthread_mutex_lock(&mutex_new_list);
+    //     if(!list_is_empty(new_list)){
 
-            while(!list_is_empty(new_list)){
+    //         while(!list_is_empty(new_list)){
 
-                t_PCB *pcb = list_remove(new_list, 0);
-                pthread_mutex_lock(&mutex_new_list);
+    //             t_PCB *pcb = list_remove(new_list, 0);
+    //             pthread_mutex_lock(&mutex_new_list);
                 
-                change_status(pcb, READY);
+    //             change_status(pcb, READY);
 
-                pthread_mutex_lock(&mutex_ready_list);
-                list_add(ready_list, pcb);
-                pthread_mutex_unlock(&mutex_ready_list);
+    //             pthread_mutex_lock(&mutex_ready_list);
+    //             list_add(ready_list, pcb);
+    //             pthread_mutex_unlock(&mutex_ready_list);
 
-                sem_post(&sem_susp_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
+    //             sem_post(&sem_susp_ready_list); 
 
-                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
-            }
-    }
-    }
+    //             log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+    //         }
+    // }
+    // }
     
     return NULL;
 }

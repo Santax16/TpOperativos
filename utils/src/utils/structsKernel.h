@@ -12,43 +12,35 @@ typedef enum {
     HANDSHAKE_INTERRUPT,
     HANDSHAKE_DISPATCH
 } ID;
-
 typedef struct{
-
     int socket_interrupt;
     int socket_dispatch;
     bool isFree;
     char *cpuName;
     int PID_in_exec;
 }t_cpu;
-
 typedef struct {
 	ID module;
 	int socket;
 } Handshake;
-
 typedef struct {
     char* port;
     char* type; // "DISPATCH" o "INTERRUPT"
 } server_args_t;
-
-typedef struct {
-    int size;
-    char* pseudocode_file;
-} t_long_term_args;
-
 typedef struct{
     char *ip;
     char *port;
 }t_memory_args;
-
+typedef struct {
+    int size;
+    char* pseudocode_file;
+} t_long_term_args;
 typedef struct {
     char* io_name;
     int io_socket;
     t_queue *blocked_process;
     bool free;
 } t_io_devices;
-
 typedef struct {
     int pid;
     int time;

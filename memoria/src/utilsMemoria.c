@@ -74,7 +74,7 @@ t_process* process_id_search(int pid) {
 	package->buffer_size = 0;
  }
 
-// //Creamos el paquete y lo inicializamos
+
 t_package *create_package_to_send_instruction(t_message_type type, t_op_code op_code)
 {
 	t_package *package = malloc(sizeof(t_package));
@@ -98,7 +98,6 @@ void send_package_with_instruction(t_package *package, int client_socket)
 	delete_package_with_instruction(package);
 }
 
-//Eliminamos el paquete
 void delete_package_with_instruction(t_package *package)
 {
 	if(package->message_type == PACKAGE && package->buffer != NULL)

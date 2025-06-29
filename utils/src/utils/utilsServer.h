@@ -19,6 +19,7 @@
 #include <netinet/in.h>
 #include "serializacion.h"
 #include "structsKernel.h"
+#include "structsCpu.h"
 
 int start_server(char *port, t_log *logger);
 t_package *receive_package(int socket);

@@ -20,7 +20,7 @@ typedef struct{
   u_int32_t pagetam;
   u_int32_t pagelevels;
   u_int32_t entries;
-  u_int32_t socket;
+  int socket;
   
 }handshakeMemory;
 
@@ -71,6 +71,7 @@ typedef enum {
 
 // Estructura para manejar la traducción de direcciones multi-nivel
 typedef struct {
+    int value;
     int page_number;
     int* level_entries;  // Array con las entradas de cada nivel
     int offset;

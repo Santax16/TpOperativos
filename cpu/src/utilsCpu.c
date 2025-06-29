@@ -126,16 +126,16 @@ int connect_cpu_as_client_kernel(char *ip, ID module, char *port, char *destiny,
     return connection;
 }
 
-handshakeMemory *connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
+handshakeMemory connect_cpu_as_client_memory(char *ip, ID module, char *port, char *destiny, char *identifier) {
     
-    handshakeMemory *connection;
+    handshakeMemory connection;
 
     log_debug(loggerCPU, "CONNECT & HANDSHAKE EN PUERTO %s", port);
 
 
-    connection->socket = create_connection(ip, port);
+    connection.socket = create_connection(ip, port);
 
-    if (connection->socket < 0) {
+    if (connection.socket < 0) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return connection;
     }
@@ -147,22 +147,22 @@ handshakeMemory *connect_cpu_as_client_memory(char *ip, ID module, char *port, c
     uint32_t entries_per_table;
     uint32_t page_levels;
     
-    send(connection, &handshake, sizeof(uint32_t), 0);
-    recv(memory_cpu_socket, &page_size, sizeof(uint32_t), 0);
-    recv(memory_cpu_socket, &entries_per_table, sizeof(uint32_t), 0);
-    recv(memory_cpu_socket, &page_levels, sizeof(uint32_t), 0);
+    send(connection.socket, &handshake, sizeof(uint32_t), 0);
+    recv(connection.socket, &page_size, sizeof(uint32_t), 0);
+    recv(connection.socket, &entries_per_table, sizeof(uint32_t), 0);
+    recv(connection.socket, &page_levels, sizeof(uint32_t), 0);
     
     if (page_size == -1 || entries_per_table == -1 || page_levels == -1) {
         log_error(loggerCPU, "No se pudo conectar a %s!", destiny);
         return connection;
         
     } else {
-        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, connection->socket);
+        log_debug(loggerCPU, "%s conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", identifier,destiny, ip, port, connection.socket);
     }
 
-    connection->entries = entries_per_table;
-    connection->pagetam = page_size;
-    connection->pagelevels = page_levels;
+    connection.entries = entries_per_table;
+    connection.pagetam = page_size;
+    connection.pagelevels = page_levels;
 
     return connection;
 }
