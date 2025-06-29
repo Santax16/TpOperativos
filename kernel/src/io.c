@@ -76,15 +76,17 @@ void *wait_end_of_io(void* arg){
 
         log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", buffer_obt->PID);
     
-        pthread_mutex_lock(&mutex_block_queue);
-        t_PCB* pcb = queue_find_and_remove_by_pid(block_queue, buffer_obt->PID);
-        pthread_mutex_unlock(&mutex_block_queue);
+        pthread_mutex_lock(&mutex_block_list);
+        t_PCB* pcb = list_remove_by_pid(block_list, buffer_obt->PID);
+        pthread_mutex_unlock(&mutex_block_list);
 
         change_status(pcb, READY);
         
         pthread_mutex_lock(&mutex_ready_list);
         list_add(ready_list, pcb);
         pthread_mutex_unlock(&mutex_ready_list);
+
+        
 
         sem_post(&sem_ready_list);
         

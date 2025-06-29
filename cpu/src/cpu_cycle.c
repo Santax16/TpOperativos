@@ -19,11 +19,10 @@ cpu_context_t* init_cpu_context(int pid, int pc) {
 
 char *fetch_instruction(cpu_context_t* context) {
 
-    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d", context->pid, context->pc);
+    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d \n", context->pid, context->pc);
 
     char* instruction_str = request_instruction(context);
 
-    log_debug(loggerCPU, "Instrucción obtenida: %s", instruction_str);
     context->state = DECODE;
     return instruction_str;  
 }
@@ -63,10 +62,10 @@ void execute_instruction(cpu_context_t* context) {
     char* value;
     char* instruction_name = context->current_instruction->name;
 
-    log_info(loggerCPU, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
+    log_info(loggerCPU, "## PID: %d - Ejecutando: %s \n", context->pid, instruction_name);
 
     if (strcmp(instruction_name, "NO_OP") == 0) {
-        log_debug(loggerCPU, "Ejecutando NO_OP");
+        // log_debug(loggerCPU, "Ejecutando NO_OP");
         t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
         send_package(package,socket_dispatch);
     }
@@ -124,7 +123,7 @@ void execute_instruction(cpu_context_t* context) {
                 log_error(loggerCPU, "GOTO: dirección inválida %d", target);
             } else {
                 context->pc = target;
-                log_debug(loggerCPU, "Saltando a la instrucción %d", target);
+                // log_debug(loggerCPU, "Saltando a la instrucción %d", target);
             }
 
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
@@ -135,10 +134,10 @@ void execute_instruction(cpu_context_t* context) {
          char* device = context->current_instruction->parameters[0];
          int time = atoi(context->current_instruction->parameters[1]);
 
-         log_debug(loggerCPU, "device: %s", device);
-         log_debug(loggerCPU, "time %d", time);
+        //  log_debug(loggerCPU, "device: %s", device);
+        //  log_debug(loggerCPU, "time %d", time);
 
-         log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
+        //  log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
 
          t_package *package = create_package(PACKAGE, SYSCALL_IO);
          t_buffer_DEVICE_TIME_kernel * buffer = malloc(sizeof(t_buffer_DEVICE_TIME_kernel));
@@ -179,7 +178,7 @@ void execute_instruction(cpu_context_t* context) {
     }
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
        
-         log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
+        //  log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
          
          int pid = context->pid;
          t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);
@@ -269,26 +268,21 @@ void run_cpu_cycle(cpu_context_t* context) {
                     return;
                 }
 
-                log_debug(loggerCPU, "Proceso %d - Se Inicio FETCH", context->pid);
-
                 break;
             
             case DECODE:
-                log_debug(loggerCPU, "Proceso %d - Se inicio el DECODE", context->pid);
                 
                 decode_instruction(context,fetch_result);
                 
                 break;
             
             case EXECUTE:
-                log_debug(loggerCPU, "Proceso %d - Iniciando EXECUTE", context->pid);
                 
                 execute_instruction(context);
 
                 if(strcmp(fetch_result, "EXIT") == 0){
                     finish_proc == 1;
                     return;
-                    log_debug(loggerCPU, "chau proceso");
                 } 
 
                 context->state = CHECK_INTERRUPT;

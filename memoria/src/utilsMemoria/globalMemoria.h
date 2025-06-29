@@ -13,7 +13,6 @@ extern t_memory *memory;
 extern pthread_t handle_package_kernel_thread;
 extern pthread_t handle_package_cpu_thread;
 
-extern int cpu_socket;
 extern int kernel_socket;
 extern int server_socket;
 

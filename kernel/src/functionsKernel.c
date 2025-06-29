@@ -29,14 +29,12 @@ void read_configs_kernel(t_config * config){
 //-------------------------------------------------------------------------------
 
 void wait_connections_kernel(int server_socket) {
-    
+
     read_configs_kernel(configKernel);
     int client_socket;
-    t_cpu *cpu = malloc(sizeof(t_cpu));
     cpu_list = list_create();
 
     while(1){
-        
     client_socket = accept(server_socket, NULL, NULL);
 
     uint32_t handshake;
@@ -53,14 +51,26 @@ void wait_connections_kernel(int server_socket) {
     if (handshake == HANDSHAKE_INTERRUPT) {
     
         log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d \n", cpu_name,puerto_escucha_interrupt, client_socket);
-        interrupt_socket = client_socket;
+
+        for(int i = 0; i < list_size(cpu_list); i++){
+            t_cpu *cpu45 = list_get(cpu_list, i);
+            if(strcmp(cpu45->cpuName, cpu_name) == 0){
+                cpu45->socket_interrupt = client_socket;
+                log_debug(loggerKernel, "CPU %s: socket_interrupt actualizado a %d", cpu_name, client_socket);
+                break;
+            }    
+        }
+
+        // interrupt_socket = client_socket;
         
     } else if (handshake == HANDSHAKE_DISPATCH) {
-        log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d \n", cpu_name ,puerto_escucha_dispatch, client_socket);
-        dispatch_socket = client_socket;
 
-        cpu->socket_interrupt = interrupt_socket;
-        cpu->socket_dispatch = dispatch_socket;
+        t_cpu *cpu = malloc(sizeof(t_cpu));
+        
+        log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d \n", cpu_name ,puerto_escucha_dispatch, client_socket);
+
+        cpu->socket_dispatch = client_socket;
+        cpu->socket_interrupt = -1;
         cpu->cpuName = cpu_name;
         cpu->isFree = 1;
         cpu->PID_in_exec = -1;
@@ -68,8 +78,6 @@ void wait_connections_kernel(int server_socket) {
         // pthread_mutex_lock(&mutex_cpu_list);
         list_add(cpu_list, cpu);
         // pthread_mutex_unlock(&mutex_cpu_list);
-
-
         sem_post(&connections_ready_semaphore);
     
     } else if (handshake == HANDSHAKE_IO) {
@@ -181,12 +189,13 @@ t_package* init_package_to_send_CPU(int pid, int pc){
     return package;
 }
 
-t_cpu * search_for_frees_cpu(t_list *cpus){
-
+t_cpu * search_for_frees_cpu(){
+    t_cpu* cpu;
+    int size = list_size(cpu_list);
     // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < list_size(cpus); i++) {
-        t_cpu* cpu = list_get(cpus, i);
-        if (cpu->isFree) {
+    for (int i = 0; i < size; i++) {
+        cpu = list_get(cpu_list, i);
+        if (cpu->isFree == 1){
             return cpu;
         }
     }
@@ -194,11 +203,11 @@ t_cpu * search_for_frees_cpu(t_list *cpus){
     return NULL;
 }
 
-t_cpu * search_cpu_for_pid(t_list *cpus, int PID){
+t_cpu * search_cpu_for_pid(int PID){
 
     // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < list_size(cpus); i++) {
-        t_cpu* cpu = list_get(cpus, i);
+    for (int i = 0; i < list_size(cpu_list); i++) {
+        t_cpu* cpu = list_get(cpu_list, i);
         if (cpu->PID_in_exec == PID) {
             return cpu;
         }
@@ -207,14 +216,14 @@ t_cpu * search_cpu_for_pid(t_list *cpus, int PID){
     return NULL;
 }
 
-t_cpu * remove_cpu_from_pid(t_list *cpus, int PID){
+t_cpu * remove_cpu_from_pid(int PID){
 
     // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < list_size(cpus); i++) {
-        t_cpu* cpu = list_get(cpus, i);
+    for (int i = 0; i < list_size(cpu_list); i++) {
+        t_cpu* cpu = list_get(cpu_list, i);
         if (cpu->PID_in_exec == PID) {
 
-            list_remove(cpus,i);
+            list_remove(cpu_list,i);
             return cpu;
         }
     }
@@ -387,7 +396,7 @@ t_package *receive_package_with_interrupt_reason(int socket)
 
 void send_interrupt(t_PCB * pcb) {
 
-    t_cpu * cpu = search_cpu_for_pid(cpu_list, pcb->PID);
+    t_cpu * cpu = search_cpu_for_pid(pcb->PID);
 
     t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
 
@@ -465,30 +474,26 @@ t_cpu * search_cpu_with_socket(t_list *cpu_avaiables, int socket){
    return NULL;
 }
 
-t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid) {
-
-    int size = list_size(queue->elements);
-    for (int i = 0; i < size; i++) {
-        t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
+t_PCB* list_remove_by_pid(t_list* list, int pid) {
+    int size = list_size(list);
+    for (int i = 0; i < size; i++){
+        t_PCB* pcb = list_get(list, i);
         if (pcb->PID == pid) {
-          list_remove(queue->elements, i);
+          list_remove(list, i);
           return pcb;
         }
     }
-
-    return;
+    return NULL;
 }
 
-t_PCB* search_pcb_from_pid(t_queue* queue, int pid) {
-    pthread_mutex_lock(&mutex_exec_queue);
-    int size = list_size(queue->elements);
+t_PCB* search_pcb_from_pid(t_list* list, int pid) {
+    
+    int size = list_size(list);
     for (int i = 0; i < size; i++) {
-        t_PCB* pcb = (t_PCB*)list_get(queue->elements, i);
+        t_PCB* pcb = list_get(list, i);
         if (pcb->PID == pid) {
-        pthread_mutex_unlock(&mutex_exec_queue);
             return pcb;
         }
     }
-pthread_mutex_unlock(&mutex_exec_queue);
     return NULL;
 }

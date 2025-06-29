@@ -45,6 +45,7 @@ void *handle_package_kernel(){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
         log_destroy(loggerMemoria);
         close(kernel_socket);
+        return;
       }
 
       switch(package->op_code){
@@ -58,6 +59,7 @@ void *handle_package_kernel(){
           close(kernel_socket);
           free(package);
           free(data_init);
+          return;
           break;
 
         case FINALIZE_PROCESS:
@@ -66,6 +68,7 @@ void *handle_package_kernel(){
           int pid_final = data_final->PID;
           finalize_process(pid_final);
           close(kernel_socket);
+          return;
           break;
         
         case DUMP_MEMORY:
@@ -75,6 +78,7 @@ void *handle_package_kernel(){
 
           //ACA DEBERIA ESTAR TODA LA LOGICA DEL DUMP DE MEMORIA
           close(kernel_socket);
+          return;
           break;
 
   }
@@ -185,6 +189,7 @@ void finalize_process(int pid){
     free(process);
     int result = 1;
     send(kernel_socket, &result, sizeof(int), 0);
+    return;
 }
 
 void free_page_table(t_page_table* table) {

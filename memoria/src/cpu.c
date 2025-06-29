@@ -3,7 +3,7 @@
 
 sem_t sem1;
 
-void* handle_package_cpu(){
+void* handle_package_cpu(int *cpu_socket){
 
     while(1){
         
@@ -27,8 +27,6 @@ void* handle_package_cpu(){
                 int pc = data->PC;
 
                 char* instruction_received = get_instruction(pid, pc);
-
-                log_debug(loggerMemoria, "instruccion: %s \n", instruction_received);
             
                 if(instruction_received == NULL){
                     log_debug(loggerMemoria, "Fin del archivo \n");
@@ -52,6 +50,20 @@ void* handle_package_cpu(){
             case REQUEST_FRAME:
                 usleep(atoi(retardo_memoria));
                 t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
+
+                int pid_response = process_id_search(buffer_request->pid);
+                int frame_response = frame_request(buffer_request); 
+
+                t_package *package_frame = create_package_to_send_instruction(PACKAGE, REQUEST_FRAME);
+                t_buffer_PID_FRAME_TO_MEMORY *buffer_frame = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
+                buffer_frame->pid = pid_response;
+                buffer_frame->frame_number = frame_response;
+                
+                int size_buffer; 
+                package_frame->buffer = serialize_buffer_PID_FRAME_TO_MEMORY(buffer_frame, &buffer_size);
+                package_frame->buffer_size = size_buffer;
+                send_package_with_instruction(package_frame, cpu_socket);
+                break;
                 
 
             default:
@@ -65,12 +77,29 @@ void* handle_package_cpu(){
     }
 }
 
+int frame_request(t_buffer_PID_PAGE_ENTRIES* data){
+    t_process* process = process_id_search(data->pid);
+    
+    t_page_table* page_request = process->page_table;
+
+    for(int level = 0; level < data->entries_cant; level++){
+        int aux = data->entries[level];
+        t_page_entry* entry = list_get(page_request->entries, aux);
+        usleep(atoi(retardo_memoria)*1000);
+        process->metrics->cant_access_page_table++;
+        if(entry->is_final_level){
+            t_page* page = (t_page*)entry->next_level;
+            return page->frame_assigned;
+        } else {
+        page_request = (t_page_table*)entry->next_level;
+        }
+    }   
+}
     
 char* get_instruction(int pid, int pc){
     t_process* process = process_id_search(pid);
     
     if(pc < 0 || process == NULL || pc >= process->cant_instructions){
-        log_error(loggerMemoria, "El proceso no tiene instrucciones");
         return NULL; 
      }
      
@@ -78,6 +107,8 @@ char* get_instruction(int pid, int pc){
 
     return process->instructions[pc];
 }
+
+
 
 
 

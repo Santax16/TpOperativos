@@ -13,7 +13,7 @@ int start_interrupt_server(void *args);
 void wait_connections_kernel(int server_socket);
 void connectTwoModules(char *ip, ID module, char *port, char *destiny);
 t_package * init_package_to_send_CPU(int pid, int pc);
-t_cpu * search_for_frees_cpu(t_list *cpus);
+t_cpu * search_for_frees_cpu();
 
 
 //void connect_kernel_memory(void *args);
@@ -33,13 +33,13 @@ t_package *receive_package_with_interrupt_reason(int socket);
 void send_interrupt(t_PCB *pcb);
 
 t_cpu * search_cpu_with_socket(t_list *cpu_avaiables, int socket);
-t_cpu * search_cpu_for_pid(t_list *cpus, int PID);
-t_cpu * remove_cpu_from_pid(t_list *cpus, int PID);
+t_cpu * search_cpu_for_pid(int PID);
+t_cpu * remove_cpu_from_pid(int PID);
 
 bool queue_contains(t_queue* queue, t_PCB* pcb);
 bool _pcb_pointer_equals(void* element, void* pcb_ptr);
 void queue_remove(t_queue* queue, t_PCB* pcb);
-t_PCB* queue_find_and_remove_by_pid(t_queue* queue, int pid);
-t_PCB* search_pcb_from_pid(t_queue* queue, int pid);
+t_PCB* list_remove_by_pid(t_list* list, int pid);
+t_PCB* search_pcb_from_pid(t_list* list, int pid);
 
 #endif /* FUNCTIONS_KERNEL_H */

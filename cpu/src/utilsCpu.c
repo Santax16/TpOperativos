@@ -213,8 +213,6 @@ char* request_instruction(cpu_context_t *context) {
         return "END_OF_INSTRUCTIONS";
     }
 
-    log_debug(loggerCPU, "Se recibio la respuesta con el codigo de operacion: %d", response->op_code);
-
     free(buffer);
     free(package);
 }

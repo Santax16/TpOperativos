@@ -35,9 +35,9 @@ extern char * reemplazo_cache;
 extern char * retardo_cache;
 extern char * log_level;
 
-extern int socket_dispatch;
-extern int socket_interrupt;
 extern int memory_cpu_socket;
+extern int socket_interrupt;
+extern int socket_dispatch;
 
 // Variables globales para TLB y cache
 extern t_list* tlb;

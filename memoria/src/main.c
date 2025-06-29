@@ -14,7 +14,6 @@ t_log* loggerMemoria;
 t_config* configMemoria;
 t_op_code result;
 
-int cpu_socket;
 int kernel_socket;
 int server_socket;
 
@@ -29,8 +28,6 @@ char* retardo_swap;
 char* log_level;
 char* dump_path;
 char* path_instrucciones;
-
-t_list *cpu_list;
 
 void read_configs_memory (t_config * config){
 
@@ -100,10 +97,9 @@ void memory_handler(int socket) {
         switch (module) {
             case HANDSHAKE_CPU:
                 log_debug(loggerMemoria, "## CPU Conectado - FD del socket: %d \n", *client);
-                cpu_socket = *client;
-                free(client);
-                pthread_create(&handle_package_cpu_thread, NULL, handle_package_cpu, NULL);
+                pthread_create(&handle_package_cpu_thread, NULL, (void*)handle_package_cpu, *client);
                 pthread_detach(handle_package_cpu_thread);
+                free(client);
                 printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
                 break;
 
@@ -111,7 +107,7 @@ void memory_handler(int socket) {
                 log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
                 kernel_socket = *client;
                 free(client);
-                pthread_create(&handle_package_kernel_thread, NULL, handle_package_kernel, NULL);
+                pthread_create(&handle_package_kernel_thread, NULL, (void*)handle_package_kernel, NULL);
                 pthread_detach(handle_package_kernel_thread);
                 break;
 
