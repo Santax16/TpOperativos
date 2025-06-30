@@ -90,7 +90,7 @@ void execute_instruction(cpu_context_t* context) {
             }
             else{
                 
-                int correct_write = write_memory(translate_result.physical_address, value);
+                int correct_write = write_memory(translate_result.physical_address, value, context->pid);
 
                 if(correct_write == -1)
                   log_error(loggerCPU, "PID: %d - Error al escribir en memoria", context->pid);
@@ -107,6 +107,7 @@ void execute_instruction(cpu_context_t* context) {
     else if (strcmp(instruction_name, "READ") == 0) {
         int logical_address = atoi(context->current_instruction->parameters[0]);
         value = strdup(context->current_instruction->parameters[1]);
+        char * to_read;
 
         t_logical_address * address = malloc(sizeof(t_logical_address));
 
@@ -116,20 +117,18 @@ void execute_instruction(cpu_context_t* context) {
 
          if(translate_result.hit_cache == 1){
                
-                value = strdup(translate_result.cache_entry->content);
+                to_read = strndup(translate_result.cache_entry->content,atoi(value));
                 add_to_cache(translate_result.cache_entry->pid, translate_result.cache_entry->page_number,translate_result.cache_entry);
-                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);         } 
+                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
+            
+        } 
          else{
-               
-           if (read_memory(address, &value) == -1) {
-            log_error(loggerCPU, "Error al leer de memoria");
-         } else {
-            log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
-        }
+               read_memory(address, atoi(value), context->pid);
+             }
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package,socket_dispatch);
          }
-           t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-        send_package(package,socket_dispatch);
-    }   
+       
     
     else if (strcmp(instruction_name, "GOTO") == 0) {
          
@@ -155,13 +154,16 @@ void execute_instruction(cpu_context_t* context) {
         //  log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
 
          t_package *package = create_package(PACKAGE, SYSCALL_IO);
-         t_buffer_DEVICE_TIME_kernel * buffer = malloc(sizeof(t_buffer_DEVICE_TIME_kernel));
+         t_buffer_IO_NAME_TIME_MS_SYSCALL_IO * buffer = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
 
+         buffer->pc = context->pc;
          buffer->time_ms = time;
          buffer->io_name = strdup(device);
 
+         //susp_process
+
          int size_buffer;
-         package->buffer = serialize_buffer_DEVICE_TIME_kernel(buffer, &size_buffer);
+         package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer, &size_buffer);
          package->buffer_size = size_buffer;
 
          send_package(package, socket_dispatch);
@@ -181,6 +183,7 @@ void execute_instruction(cpu_context_t* context) {
          t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC * buffer = malloc(sizeof(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC));
 
          buffer->size = size;
+         buffer->pc = context->pc;
          buffer->path_file = strdup(file);
 
          int size_buffer;
@@ -199,6 +202,7 @@ void execute_instruction(cpu_context_t* context) {
          t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);
          t_buffer_PID_to_MEMORY_DUMP_MEMORY * buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
          buffer->PID = pid;
+         buffer->pc = context->pc;
          
          int size_buffer;
          package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
@@ -213,6 +217,7 @@ void execute_instruction(cpu_context_t* context) {
          log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
          t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
          send_package(package, socket_dispatch);
+         clean_cache_with_pid(context->pid);
          return;
     }
 

@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["./scriptstest/instructions.txt", "128"], 
+      "args": ["./scriptstest/instructions.txt", "8192"], 
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

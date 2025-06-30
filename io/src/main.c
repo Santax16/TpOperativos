@@ -53,23 +53,23 @@ int main(int argc, char *argv[]) {
                     continue;
                 }
 
-                if (buffer->PID <= 0) {
-                    log_error(loggerIO, "PID inválido: %d", buffer->PID);
+                if (buffer->pid <= 0) {
+                    log_error(loggerIO, "PID inválido: %d", buffer->pid);
                     free(buffer);
                     delete_package(package);
                     continue;
                 }
 
-                log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->PID, buffer->time_ms);
+                log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->pid, buffer->time_ms);
 
                 sleep(buffer->time_ms);
                  
-                log_info(loggerIO, "## PID: %d - Fin de IO", buffer->PID);
+                log_info(loggerIO, "## PID: %d - Fin de IO", buffer->pid);
         
                 t_package *response_package = create_package(PACKAGE, IO_COMPLETED);
 
                 t_buffer_PID_to_kernel_io * buffer_io_completed = malloc(sizeof(t_buffer_PID_to_kernel_io));
-                buffer_io_completed->PID = buffer->PID;
+                buffer_io_completed->PID = buffer->pid;
 
                 int size_buffer;
                 response_package->buffer = serialize_buffer_PID_to_kernel_io(buffer_io_completed, &size_buffer);

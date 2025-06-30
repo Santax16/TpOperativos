@@ -108,9 +108,10 @@ typedef struct{
 } t_buffer_PID_to_MEMORY_DUMP_MEMORY;
 
 typedef struct{
-	int PID;
-	int time_ms;
+	int pid;
 	int pc;
+	int time_ms;
+	char *io_name;
 } t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;
 
 typedef struct{
@@ -143,13 +144,17 @@ typedef struct {
 } t_buffer_PID_FRAME_TO_MEMORY;
 
 typedef struct {
+	int pid;
     u_int32_t size;
     char *content;
 } t_buffer_CONTENT_SIZE_TO_CPU;
 
 typedef struct{
-	u_int_32_t address;
-}t_buffer_ADDRESS_TO_MEMORY;
+	int pid;
+	u_int32_t address;
+	int size;
+}t_buffer_ADDRESS_SIZE_TO_MEMORY;
+
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
@@ -194,7 +199,7 @@ t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffe
 void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes);
 t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffer);
 
-void *serialize_buffer_ADDRESS_TO_MEMORY(t_buffer_ADDRESS_TO_MEMORY *buffer, int *bytes);
-t_buffer_ADDRESS_TO_MEMORY  *deserialize_buffer_ADDRESS_TO_MEMORY(void* buffer);
+void *serialize_buffer_ADDRESS_SIZE_TO_MEMORY(t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer, int *bytes);
+t_buffer_ADDRESS_SIZE_TO_MEMORY  *deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(void* buffer);
 
 #endif /* SERIALIZACION_H */

@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["cpu18"],
+      "args": ["cpu38"],
       "stopAtEntry":false,
       "cwd": "${workspaceFolder}",
       "environment": [],

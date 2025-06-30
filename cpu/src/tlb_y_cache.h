@@ -29,7 +29,7 @@ int calculate_page_number(int logical_address);
 int calculate_level_entry(int page_number, int level);
 int calculate_offset(int logical_address);
 
-int read_memory(u_int32_t address);
-int write_memory(u_int32_t address);
+void* read_memory(u_int32_t address, int tam,int PID);
+int write_memory(u_int32_t address, char* value, int pid);
 
 #endif // TLB_Y_CACHE_H

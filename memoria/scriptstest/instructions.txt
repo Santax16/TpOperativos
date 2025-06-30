@@ -1,5 +1,9 @@
 NO_OP
+IO DISCO 20
 INIT_PROC ./scriptstest/instructions2.txt 256
+IO DISCO 4000000
+NO_OP
+NO_OP
 NO_OP
 NO_OP
 EXIT

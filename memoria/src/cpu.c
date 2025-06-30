@@ -79,14 +79,14 @@ void* handle_package_cpu(int *cpu_socket){
 
             case READ_MEMORY:
                 usleep(atoi(retardo_memoria)* 1000);
-                t_buffer_ADDRESS_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_TO_MEMORY(package->buffer);
-                u_int32_t adress = buffer_read->address;
+                t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(package->buffer);
+                u_int32_t address = buffer_read->address;
+                int tam_read = buffer_read->size;
+                int pid_read = buffer_read->pid; 
                 
-                
-
-
-
-                
+                void* content = get_memory_value(address, pid_read, tam_read);
+                t_package *package_read = create_package_to_send_instruction(PACKAGE, READ_OK);
+                free(buffer_read);
                 break;
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
@@ -130,6 +130,17 @@ char* get_instruction(int pid, int pc){
     return process->instructions[pc];
 }
 
+void get_memory_value(u_int32_t address, int pid, int size){
+    t_process* process = process_id_search(pid);
+    if(process == NULL){
+        return NULL; 
+    }
+
+    void* value = malloc(size);
+    memcpy(value, memory->space_memory + address, size);
+    log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>", pid, address, size);
+    return value;
+}
 
 
 

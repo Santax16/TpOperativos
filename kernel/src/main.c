@@ -81,13 +81,13 @@ int main(int argc, char *argv[]) {
 
     printf("---------------------------------------------------------------------Servidores Iniciados-----------------------------------------------------------------------\n\n");
 
-    int err_io = pthread_create(&io_thread, NULL, (void*) init_listen_io, (void*)&kernel_io_socket);
+    int err_io = pthread_create(&io_thread, NULL, (void*) init_listen_io, kernel_io_socket);
     pthread_detach(io_thread);
 
-    int err_interrupt = pthread_create(&interrupt_thread, NULL, (void*) wait_connections_kernel, (void*)&kernel_interrupt_socket);
+    int err_interrupt = pthread_create(&interrupt_thread, NULL, (void*) wait_connections_kernel, kernel_interrupt_socket);
     pthread_detach(interrupt_thread);
 
-    int err_dispatch = pthread_create(&dispatch_thread, NULL, (void*) wait_connections_kernel, (void*)&kernel_dispatch_socket);
+    int err_dispatch = pthread_create(&dispatch_thread, NULL, (void*) wait_connections_kernel, kernel_dispatch_socket);
     pthread_detach(dispatch_thread);
 
     if (err_interrupt != 0) {
