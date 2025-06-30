@@ -24,16 +24,7 @@ pthread_t io_thread;
 
 t_op_code connection = HANDSHAKE_OK;
 
-
 void cleanup_kernel() {
-    
-    pthread_exit(long_term_thread);
-    pthread_exit(short_term_thread);
-    pthread_exit(dispatch_thread);
-    pthread_exit(interrupt_thread);
-    pthread_exit(listen_io_thread);
-    pthread_exit(syscall_receiver_thread);
-    pthread_exit(memory_thread);
 
     destroy_queues();
     destroy_semaphores();
@@ -89,16 +80,14 @@ int main(int argc, char *argv[]) {
     kernel_dispatch_socket = start_dispatch_server(dispatch_args);
 
     printf("---------------------------------------------------------------------Servidores Iniciados-----------------------------------------------------------------------\n\n");
-    
-    // connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
-    int err_io = pthread_create(&io_thread, NULL, init_listen_io, kernel_io_socket);
+    int err_io = pthread_create(&io_thread, NULL, (void*) init_listen_io, (void*)&kernel_io_socket);
     pthread_detach(io_thread);
 
-    int err_interrupt = pthread_create(&interrupt_thread, NULL, wait_connections_kernel, kernel_interrupt_socket);
+    int err_interrupt = pthread_create(&interrupt_thread, NULL, (void*) wait_connections_kernel, (void*)&kernel_interrupt_socket);
     pthread_detach(interrupt_thread);
 
-    int err_dispatch = pthread_create(&dispatch_thread, NULL, wait_connections_kernel, kernel_dispatch_socket);
+    int err_dispatch = pthread_create(&dispatch_thread, NULL, (void*) wait_connections_kernel, (void*)&kernel_dispatch_socket);
     pthread_detach(dispatch_thread);
 
     if (err_interrupt != 0) {
@@ -120,7 +109,7 @@ int main(int argc, char *argv[]) {
     sem_wait(&connections_ready_semaphore);
 
     //Creamos el hilo de largo plazo
-    int err_long = pthread_create(&long_term_thread, NULL, long_term_planning, args);
+    int err_long = pthread_create(&long_term_thread, NULL, (void*) long_term_planning, args);
     pthread_detach(long_term_thread);
 
     if(err_long != 0){
@@ -128,7 +117,7 @@ int main(int argc, char *argv[]) {
     }
 
     //Creamos el hilo de mediano plazo
-    int err_mid = pthread_create(&mid_term_thread, NULL, mid_term_planning, NULL);
+    int err_mid = pthread_create(&mid_term_thread, NULL, (void*) mid_term_planning, NULL);
     pthread_detach(mid_term_thread);
 
     if(err_mid != 0){
@@ -136,7 +125,7 @@ int main(int argc, char *argv[]) {
     }
 
     //Creamos el hilo de corto plazo
-    int err_short = pthread_create(&short_term_thread, NULL, short_term_planning, NULL);
+    int err_short = pthread_create(&short_term_thread, NULL, (void*) short_term_planning, NULL);
     pthread_join(short_term_thread, NULL);
 
     if(err_short != 0){

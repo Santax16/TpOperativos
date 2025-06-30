@@ -87,4 +87,4 @@ int main(int argc, char *argv[]) {
     close(kernel_socket);
     log_destroy(loggerIO);
     return 0;
-} 
+}

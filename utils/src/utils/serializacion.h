@@ -56,6 +56,7 @@ typedef enum {
 	REQUEST_FULL_PAGE,
 	WRITE_OK,
 	WRITE_NOT_OK,
+	READ_OK,
 
 	//OP CODES QUE USA CPU
 	VERIFY_INTERRUPT,
@@ -97,16 +98,19 @@ typedef struct{
 
 typedef struct{
 	int size;
+	int pc;
 	char *path_file;
 } t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC;
 
 typedef struct{
 	int PID;
+	int pc;
 } t_buffer_PID_to_MEMORY_DUMP_MEMORY;
 
 typedef struct{
 	int PID;
 	int time_ms;
+	int pc;
 } t_buffer_IO_NAME_TIME_MS_SYSCALL_IO;
 
 typedef struct{
@@ -142,6 +146,10 @@ typedef struct {
     u_int32_t size;
     char *content;
 } t_buffer_CONTENT_SIZE_TO_CPU;
+
+typedef struct{
+	u_int_32_t address;
+}t_buffer_ADDRESS_TO_MEMORY;
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
@@ -185,5 +193,8 @@ t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffe
 
 void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes);
 t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffer);
+
+void *serialize_buffer_ADDRESS_TO_MEMORY(t_buffer_ADDRESS_TO_MEMORY *buffer, int *bytes);
+t_buffer_ADDRESS_TO_MEMORY  *deserialize_buffer_ADDRESS_TO_MEMORY(void* buffer);
 
 #endif /* SERIALIZACION_H */

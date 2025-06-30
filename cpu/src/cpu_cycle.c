@@ -79,13 +79,14 @@ void execute_instruction(cpu_context_t* context) {
 
             address->value = logical_address;
 
-
             t_translate_result translate_result = translate_logical_to_physical_address(address, context);
 
             if(translate_result.hit_cache == 1){
                
-                translate_result.cache_entry->content = strdup(value);
                 translate_result.cache_entry->modified = 1;
+                translate_result.cache_entry->content = strdup(value);
+                add_to_cache(translate_result.cache_entry->pid, translate_result.cache_entry->page_number,translate_result.cache_entry);
+                
             }
             else{
                 
@@ -102,20 +103,34 @@ void execute_instruction(cpu_context_t* context) {
             return;
     }
 
-    // else if (strcmp(instruction_name, "READ") == 0) {
-    //         int address = atoi(context->current_instruction->parameters[0]);
-    //         int size = atoi(context->current_instruction->parameters[1]);
-    
-    //         if (read_memory(address, &value) == -1) {
-    //             log_error(loggerCPU, "Error al leer de memoria");
-    //         } else {
-    //             log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
-    //         }
-            
-    //         t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-    //         send_package(package,socket_dispatch);
-    // }
 
+    else if (strcmp(instruction_name, "READ") == 0) {
+        int logical_address = atoi(context->current_instruction->parameters[0]);
+        value = strdup(context->current_instruction->parameters[1]);
+
+        t_logical_address * address = malloc(sizeof(t_logical_address));
+
+        address->value = logical_address;
+
+        t_translate_result translate_result = translate_logical_to_physical_address(address, context);
+
+         if(translate_result.hit_cache == 1){
+               
+                value = strdup(translate_result.cache_entry->content);
+                add_to_cache(translate_result.cache_entry->pid, translate_result.cache_entry->page_number,translate_result.cache_entry);
+                log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);         } 
+         else{
+               
+           if (read_memory(address, &value) == -1) {
+            log_error(loggerCPU, "Error al leer de memoria");
+         } else {
+            log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", context->pid, address, value);
+        }
+         }
+           t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        send_package(package,socket_dispatch);
+    }   
+    
     else if (strcmp(instruction_name, "GOTO") == 0) {
          
             int target = atoi(context->current_instruction->parameters[0]);

@@ -6,6 +6,7 @@
 // Funciones TLB
 int search_tlb(int PID, int page);
 void add_to_tlb(int pid, int page, int frame);
+void add_to_cache(int pid, int page, t_cache_entry *entry);
 void add_tlb_FIFO(int pid, int page, int frame);
 void add_tlb_LRU(int pid, int page, int frame);
 
@@ -28,7 +29,7 @@ int calculate_page_number(int logical_address);
 int calculate_level_entry(int page_number, int level);
 int calculate_offset(int logical_address);
 
-int read_memory(int address, int* value);
-int write_memory(u_int32_t address, char* value);
+int read_memory(u_int32_t address);
+int write_memory(u_int32_t address);
 
 #endif // TLB_Y_CACHE_H

@@ -21,8 +21,8 @@ void *init_listen_io(int server_socket){
     client_socket = accept(server_socket, NULL, NULL);
     kernel_io_socket = client_socket;
     ID handshake;
-    uint32_t resultOk = 0;
-    uint32_t resultError = -1;
+    // uint32_t resultOk = 0;
+    // uint32_t resultError = -1;
 
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
@@ -65,30 +65,28 @@ void *wait_end_of_io(void* arg){
 
     while(1){
         
-        t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
-        t_buffer_PID_to_kernel_io * buffer_obt = deserialize_buffer_PID_to_kernel_io(package->buffer);
+        // t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
+        // t_buffer_PID_to_kernel_io * buffer_obt = deserialize_buffer_PID_to_kernel_io(package->buffer);
         
-        if (package == NULL){
+        // if (package == NULL){
 
-            log_error(loggerKernel, "IO %s se desconecto", io_device->io_name);
-            break;
-        }
+        //     log_error(loggerKernel, "IO %s se desconecto", io_device->io_name);
+        //     break;
+        // }
 
-        log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", buffer_obt->PID);
+        // log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", buffer_obt->PID);
     
-        pthread_mutex_lock(&mutex_block_list);
-        t_PCB* pcb = list_remove_by_pid(block_list, buffer_obt->PID);
-        pthread_mutex_unlock(&mutex_block_list);
+        // pthread_mutex_lock(&mutex_block_list);
+        // t_PCB* pcb = list_remove_by_pid(block_list, buffer_obt->PID);
+        // pthread_mutex_unlock(&mutex_block_list);
 
-        change_status(pcb, READY);
+        // change_status(pcb, READY);
         
-        pthread_mutex_lock(&mutex_ready_list);
-        list_add(ready_list, pcb);
-        pthread_mutex_unlock(&mutex_ready_list);
+        // pthread_mutex_lock(&mutex_ready_list);
+        // list_add(ready_list, pcb);
+        // pthread_mutex_unlock(&mutex_ready_list);
 
-        
-
-        sem_post(&sem_ready_list);
+        // sem_post(&sem_ready_list);
         
         pthread_mutex_lock(&io_blocked_mutex);
         if (!queue_is_empty(io_device->blocked_process)){
@@ -116,5 +114,6 @@ void *wait_end_of_io(void* arg){
                 io_device->free = true;
             }
     }
-    return;
+
+    return NULL;
 }

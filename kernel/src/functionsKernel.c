@@ -5,7 +5,6 @@ t_config *configKernel;
 
 sem_t syscall_handler_semaphore;
 
-//Lectura configs Kernel
 void read_configs_kernel(t_config * config){
 
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
@@ -39,7 +38,7 @@ void wait_connections_kernel(int server_socket) {
 
     uint32_t handshake;
     uint32_t resultOk = 0;
-    uint32_t resultError = -1;
+    // uint32_t resultError = -1;
 
     int length;
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
@@ -127,7 +126,7 @@ int start_dispatch_server(void *args)
 {
 	server_args_t* server_args = (server_args_t*)args;
     char* port = server_args->port;
-    char* type = server_args->type;
+    // char* type = server_args->type;
 
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
@@ -189,54 +188,11 @@ t_package* init_package_to_send_CPU(int pid, int pc){
     return package;
 }
 
-t_cpu * search_for_frees_cpu(){
-    t_cpu* cpu;
-    int size = list_size(cpu_list);
-    // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < size; i++) {
-        cpu = list_get(cpu_list, i);
-        if (cpu->isFree == 1){
-            return cpu;
-        }
-    }
-    // pthread_mutex_unlock(&mutex_cpu_list);
-    return NULL;
-}
-
-t_cpu * search_cpu_for_pid(int PID){
-
-    // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < list_size(cpu_list); i++) {
-        t_cpu* cpu = list_get(cpu_list, i);
-        if (cpu->PID_in_exec == PID) {
-            return cpu;
-        }
-    }
-    // pthread_mutex_unlock(&mutex_cpu_list);
-    return NULL;
-}
-
-t_cpu * remove_cpu_from_pid(int PID){
-
-    // pthread_mutex_lock(&mutex_cpu_list);
-    for (int i = 0; i < list_size(cpu_list); i++) {
-        t_cpu* cpu = list_get(cpu_list, i);
-        if (cpu->PID_in_exec == PID) {
-
-            list_remove(cpu_list,i);
-            return cpu;
-        }
-    }
-    // pthread_mutex_unlock(&mutex_cpu_list);
-    return NULL;
-}
-
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 //-------------------FUNCIONES DE KERNEL CON MEMORIA-----------------------------
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
-
 
 void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
@@ -244,7 +200,7 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
 
     if (connection < 0) {
         log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
-        return -1;
+        return;
     }
 
     uint32_t handshake = module;
@@ -254,7 +210,7 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     
     if (result == -1) {
         log_error(loggerKernel, "No se pudo conectar a %s! \n", destiny);
-        return -1;
+        return;
         
     } else {
         log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
@@ -281,11 +237,10 @@ t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){
 
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
-//--------------------FUNCIONES PARA METRICAS DEL PCB----------------------------
+//------FUNCIONES PARA METRICAS DEL PCB Y COMPARACIONES DE RAFAGAS---------------
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-//Cambiamos el estado del PCB y actualizamos las metricas
 void change_status(t_PCB* pcb, t_status_process status){
     
     if(status == EXEC){
@@ -330,9 +285,9 @@ char *name_status(t_status_process status){
         case SUSP_BLOCK: return "SUSP_BLOCK";
         case EXIT: return "EXIT";
     }
+    return NULL;
 }
 
-//Funcion para comparar por tamaño los proceso de la cola de NEW
 bool compare_process_size(void *p1, void *p2){
     t_PCB *pcb1 = (t_PCB *)p1;
     t_PCB *pcb2 = (t_PCB *)p2;
@@ -340,7 +295,6 @@ bool compare_process_size(void *p1, void *p2){
    return pcb1->size <= pcb2->size;
 }
 
-//Funcion para comparar estimacion de los procesos
 bool compare_burst_estimate(void *burst1, void *burst2){
     t_PCB *pcb1 = (t_PCB *)burst1;
     t_PCB *pcb2 = (t_PCB *)burst2;
@@ -423,14 +377,14 @@ void send_interrupt(t_PCB * pcb) {
     list_add(ready_list, pcb);
     pthread_mutex_unlock(&mutex_ready_list);
     
-    sem_post(&ready_list);
+    sem_post(&sem_ready_list);
 
     return;
 }
 
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
-//--------------------FUNCIONES PARA SUSPENSION DE PROCESOS----------------------
+//------------FUNCIONES PARA SACAR ELEMENTOS DE LAS LISTAS Y COSAS VARIAS--------
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
@@ -445,16 +399,6 @@ bool queue_contains(t_queue* queue, t_PCB* pcb) {
 
 bool _pcb_pointer_equals(void* element, void* pcb_ptr) {
     return element == pcb_ptr;
-}
-
-void queue_remove(t_queue* queue, t_PCB* pcb) {
-    int size = list_size(queue->elements);
-    for (int i = 0; i < size; i++) {
-        if (list_get(queue->elements, i) == pcb) {
-            list_remove(queue->elements, i);
-            break;
-        }
-    }
 }
 
 t_cpu * search_and_remove_cpu_with_socket(int socket){
@@ -513,5 +457,47 @@ t_PCB* search_pcb_from_pid(t_list* list, int pid) {
             return pcb;
         }
     }
+    return NULL;
+}
+
+t_cpu * search_for_frees_cpu(){
+    t_cpu* cpu;
+    int size = list_size(cpu_list);
+    // pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < size; i++) {
+        cpu = list_get(cpu_list, i);
+        if (cpu->isFree == 1){
+            return cpu;
+        }
+    }
+    // pthread_mutex_unlock(&mutex_cpu_list);
+    return NULL;
+}
+
+t_cpu * search_cpu_for_pid(int PID){
+
+    // pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < list_size(cpu_list); i++) {
+        t_cpu* cpu = list_get(cpu_list, i);
+        if (cpu->PID_in_exec == PID) {
+            return cpu;
+        }
+    }
+    // pthread_mutex_unlock(&mutex_cpu_list);
+    return NULL;
+}
+
+t_cpu * remove_cpu_from_pid(int PID){
+
+    // pthread_mutex_lock(&mutex_cpu_list);
+    for (int i = 0; i < list_size(cpu_list); i++) {
+        t_cpu* cpu = list_get(cpu_list, i);
+        if (cpu->PID_in_exec == PID) {
+
+            list_remove(cpu_list,i);
+            return cpu;
+        }
+    }
+    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }

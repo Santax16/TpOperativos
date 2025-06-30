@@ -39,7 +39,6 @@ t_cpu * remove_cpu_from_pid(int PID);
 
 bool queue_contains(t_queue* queue, t_PCB* pcb);
 bool _pcb_pointer_equals(void* element, void* pcb_ptr);
-void queue_remove(t_queue* queue, t_PCB* pcb);
 t_PCB* list_remove_by_pid(t_list* list, int pid);
 t_PCB* search_pcb_from_pid(t_list* list, int pid);
 

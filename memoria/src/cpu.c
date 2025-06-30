@@ -65,7 +65,29 @@ void* handle_package_cpu(int *cpu_socket){
                 send_package_with_instruction(package_frame, cpu_socket);
                 break;
                 
+            case WRITE_MEMORY:
+                usleep(atoi(retardo_memoria)*1000);
+                // t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
+                // u_int32_t adress = buffer_write->size;
+                // char* content = buffer_write->content;
 
+                // //funcion para escribir en memoria aca; 
+
+                // t_package *package_write = create_package_to_send_instruction(PACKAGE, WRITE_OK);
+                // log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamano: <")
+                break;
+
+            case READ_MEMORY:
+                usleep(atoi(retardo_memoria)* 1000);
+                t_buffer_ADDRESS_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_TO_MEMORY(package->buffer);
+                u_int32_t adress = buffer_read->address;
+                
+                
+
+
+
+                
+                break;
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
                 free(package->buffer);
