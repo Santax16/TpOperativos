@@ -43,7 +43,7 @@ void *handle_package_kernel(){
     
       if(package == NULL){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
-        log_destroy(loggerMemoria);
+        // log_destroy(loggerMemoria);
         close(kernel_socket);
         return;
       }

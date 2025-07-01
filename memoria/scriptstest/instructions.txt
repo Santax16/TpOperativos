@@ -1,7 +1,8 @@
 NO_OP
 IO DISCO 20
 INIT_PROC ./scriptstest/instructions2.txt 256
-IO DISCO 4000000
+INIT_PROC ./scriptstest/instructions3.txt 56
+IO DISCO 15000
 NO_OP
 NO_OP
 NO_OP

@@ -233,7 +233,7 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
             
             if (candidate->modified == 1) {
                 u_int32_t physical_addres = (candidate->frame_number * PAGE_TAM + 0);
-                write_memory(physical_addres, candidate->content);
+                write_memory(physical_addres, candidate->content, pid);
                 log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d", candidate->pid, candidate->page_number);
             }
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);

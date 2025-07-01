@@ -117,12 +117,12 @@ int main(int argc, char *argv[]) {
     }
 
     //Creamos el hilo de mediano plazo
-    int err_mid = pthread_create(&mid_term_thread, NULL, (void*) mid_term_planning, NULL);
-    pthread_detach(mid_term_thread);
+    // int err_mid = pthread_create(&mid_term_thread, NULL, (void*) mid_term_planning, NULL);
+    // pthread_detach(mid_term_thread);
 
-    if(err_mid != 0){
-        log_error(loggerKernel, "Error al crear el hilo de mediano plazo");
-    }
+    // if(err_mid != 0){
+    //     log_error(loggerKernel, "Error al crear el hilo de mediano plazo");
+    // }
 
     //Creamos el hilo de corto plazo
     int err_short = pthread_create(&short_term_thread, NULL, (void*) short_term_planning, NULL);

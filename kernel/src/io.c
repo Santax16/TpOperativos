@@ -51,10 +51,6 @@ void manage_io_connection(int io_socket, char *io_name){
     pthread_mutex_lock(&mutex_io);
     list_add(devices_list, io_device);
     pthread_mutex_unlock(&mutex_io);
-    
-    // pthread_t io_thread;
-    // pthread_create(&io_thread, NULL, wait_end_of_io, io_device);
-    // pthread_detach(io_thread);
 }
 
 // void *wait_end_of_io(void* arg){

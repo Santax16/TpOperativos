@@ -145,38 +145,42 @@ void execute_instruction(cpu_context_t* context) {
     }
 
     else if (strcmp(instruction_name, "IO") == 0) {
-         char* device = context->current_instruction->parameters[0];
-         int time = atoi(context->current_instruction->parameters[1]);
 
-        //  log_debug(loggerCPU, "device: %s", device);
-        //  log_debug(loggerCPU, "time %d", time);
+        char* device = context->current_instruction->parameters[0];
+        int time = atoi(context->current_instruction->parameters[1]);
 
-        //  log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
+        log_debug(loggerCPU, "Ejecutando IO en dispositivo %s por %d ms", device, time);
 
          t_package *package = create_package(PACKAGE, SYSCALL_IO);
          t_buffer_IO_NAME_TIME_MS_SYSCALL_IO * buffer = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
 
-         buffer->pc = context->pc;
+         buffer->pc = context->pc + 1;
          buffer->time_ms = time;
          buffer->io_name = strdup(device);
-
-         //susp_process
 
          int size_buffer;
          package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer, &size_buffer);
          package->buffer_size = size_buffer;
 
          send_package(package, socket_dispatch);
+
+         t_package *package_response = receive_package_CPU(socket_dispatch);
+        
+         if(package_response->op_code == STOP_EXEC){
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
+         }
+
          return;
      }
 
     else if (strcmp(instruction_name, "INIT_PROC") == 0) {
+
          char* file = context->current_instruction->parameters[0];
          int size = atoi(context->current_instruction->parameters[1]);
-         log_debug(loggerCPU, "Iniciando proceso con archivo %s, tamaño %d", file, size);
-         log_debug(loggerCPU, "instruction file: %s", file);
-         log_debug(loggerCPU, "size %d", size);
-
+         
          log_debug(loggerCPU, "Ejecutando INIT_PROC con el archivo %s de %d bytes", file, size);
 
          t_package *package = create_package(PACKAGE, SYSCALL_INIT_PROC);
@@ -191,6 +195,16 @@ void execute_instruction(cpu_context_t* context) {
          package->buffer_size = size_buffer;
 
          send_package(package, socket_dispatch);
+
+        t_package *package_response = receive_package_CPU(socket_dispatch);
+        
+         if(package_response->op_code == STOP_EXEC){
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
+         }
+
          return;
             
     }
@@ -209,6 +223,16 @@ void execute_instruction(cpu_context_t* context) {
          package->buffer_size = size_buffer;
 
          send_package(package, socket_dispatch);
+
+         t_package *package_response = receive_package_CPU(socket_dispatch);
+        
+         if(package_response->op_code == STOP_EXEC){
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
+         }
+         
          return;
     }
 
@@ -217,7 +241,7 @@ void execute_instruction(cpu_context_t* context) {
          log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
          t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
          send_package(package, socket_dispatch);
-         clean_cache_with_pid(context->pid);
+        //  clean_cache_with_pid(context->pid);
          return;
     }
 
@@ -267,6 +291,9 @@ void handle_interrupt() {
 void run_cpu_cycle(cpu_context_t* context) {
 
     char *fetch_result;
+    pthread_mutex_lock(&mutex_interrupted_ok);
+    interrupted_ok = 0;
+    pthread_mutex_unlock(&mutex_interrupted_ok);
 
     while (context->state != INTERRUPTED){  
         if(finish_proc != 1){

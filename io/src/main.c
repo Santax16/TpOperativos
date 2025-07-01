@@ -62,7 +62,7 @@ int main(int argc, char *argv[]) {
 
                 log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->pid, buffer->time_ms);
 
-                sleep(buffer->time_ms);
+                usleep(buffer->time_ms);
                  
                 log_info(loggerIO, "## PID: %d - Fin de IO", buffer->pid);
         
@@ -83,7 +83,6 @@ int main(int argc, char *argv[]) {
               break;
         }
     }
-    
     close(kernel_socket);
     log_destroy(loggerIO);
     return 0;
