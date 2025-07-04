@@ -1,7 +1,6 @@
 #include "kernel.h"
-#include <utils/globalUtils.h>
+#include <utilsMemoria/globalMemoria.h>
 
-extern t_memory *memory;
 
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
    
@@ -74,9 +73,49 @@ void *handle_package_kernel(){
         case DUMP_MEMORY:
           usleep(atoi(retardo_memoria));
           t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
-          int pid_dump = data_dump->PID;
+          t_process *process_to_dump = process_id_search(data_dump->PID);
+          
+          char *pid_converted[5];
+          char *name_file[50];
 
-          //ACA DEBERIA ESTAR TODA LA LOGICA DEL DUMP DE MEMORIA
+          sprintf(pid_converted,"%d",data_dump->PID);
+          char* timestamp[30] = temporal_get_string_time("%H:%M:%S");
+          int process_size = process_to_dump->size;
+          int frame_to_search;
+
+          strcpy(name_file, pid_converted);
+          strcpy(name_file, "--");
+          strcpy(name_file, timestamp);
+          strcpy(name_file, ".dmp");
+
+          FILE *dump_file = fopen(name_file, "wb");
+
+          if(dump_file == 0){
+            log_error(loggerMemoria, "Error al abrir el archivo");
+            return;
+          }
+
+          ftruncate(dump_file, process_size);
+          
+          for(int i = 0; i < list_size(process_to_dump->page_table->entries); i++){
+
+          t_page_table * next_table = process_to_dump->page_table->next_level;
+          int next_key = list_get(process_to_dump->page_table->entries,i)->value;
+
+          while(next_table->is_final_level == 0){
+            next_table = next_table -> next_level;
+            next_key = list_get(next_table->entries,next_key)->value;
+        
+          }
+          
+          int init = atoi(tam_pagina) * next_key;  
+          void * frame = malloc(atoi(tam_pagina));
+          memcpy(frame,memory->space_memory + init,atoi(tam_pagina));
+
+          pthread_mutex_lock(&mutex_write_read_memory);
+          fwrite(&frame, atoi(tam_pagina),1,dump_file);
+          pthread_mutex_unlock
+        }
           close(kernel_socket);
           return;
           break;
@@ -229,3 +268,4 @@ int free_frame(){
     }
     return -1; // No hay marcos libres
 }
+

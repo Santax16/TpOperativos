@@ -67,9 +67,10 @@ void* handle_package_cpu(int *cpu_socket){
                 
             case WRITE_MEMORY:
                 usleep(atoi(retardo_memoria)*1000);
-                // t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
-                // u_int32_t adress = buffer_write->size;
-                // char* content = buffer_write->content;
+                t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
+                u_int32_t address_write = buffer_write->size;
+                char* content = buffer_write->content;
+                int pid_write = buffer_write->pid;
 
                 // //funcion para escribir en memoria aca; 
 
@@ -80,13 +81,20 @@ void* handle_package_cpu(int *cpu_socket){
             case READ_MEMORY:
                 usleep(atoi(retardo_memoria)* 1000);
                 t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(package->buffer);
-                u_int32_t address = buffer_read->address;
+                u_int32_t address_read = buffer_read->address;
                 int tam_read = buffer_read->size;
                 int pid_read = buffer_read->pid; 
-                
-                void* content = get_memory_value(address, pid_read, tam_read);
+          
                 t_package *package_read = create_package_to_send_instruction(PACKAGE, READ_OK);
-                free(buffer_read);
+                t_buffer_CONTENT_SIZE_TO_CPU *buffer_content = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+                buffer_content->content = get_memory_value(address_read, pid_read, tam_read);
+                buffer_content->size = address_read;
+                buffer_content->pid = pid_read;
+
+                int size_buffer_read;
+                package_read->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_content, &size_buffer_read);
+                package_read->buffer_size = size_buffer_read;
+                send_package_with_instruction(package_frame, cpu_socket);
                 break;
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
@@ -113,7 +121,7 @@ int frame_request(t_buffer_PID_PAGE_ENTRIES* data){
             t_page* page = (t_page*)entry->next_level;
             return page->frame_assigned;
         } else {
-        page_request = (t_page_table*)entry->next_level;
+            page_request = (t_page_table*)entry->next_level;
         }
     }   
 }
@@ -130,18 +138,31 @@ char* get_instruction(int pid, int pc){
     return process->instructions[pc];
 }
 
-void get_memory_value(u_int32_t address, int pid, int size){
+void* get_memory_value(u_int32_t address, int pid, int size){
     t_process* process = process_id_search(pid);
     if(process == NULL){
         return NULL; 
     }
 
     void* value = malloc(size);
+    pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, size);
+    pthread_mutex_unlock(&mutex_write_read_memory);
     log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>", pid, address, size);
     return value;
 }
 
-
+void* write_memory_value(u_int32_t address, char* value, int pid){
+    t_process* process = process_id_search(pid);
+    if(process == NULL){
+        return NULL; 
+    }
+    pthread_mutex_lock(&mutex_write_read_memory);
+    memcpy(memory->space_memory + address, value, strlen(value));
+    pthread_mutex_unlock(&mutex_write_read_memory);
+    log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Valor: <%s>", pid, address, value);
+    
+    return NULL;
+}
 
 

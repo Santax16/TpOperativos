@@ -6,5 +6,6 @@
 char* get_instruction(int pid, int pc);
 void* handle_package_cpu(int *cpu_socket);
 int frame_request(t_buffer_PID_PAGE_ENTRIES* data);
+void* get_memory_value(u_int32_t address, int pid, int size);
 
 #endif // CPU_H

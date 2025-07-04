@@ -125,6 +125,7 @@ int main(){
 
     read_configs_memory(configMemoria);
     init_memory_list();
+    start_semaphores_memory();
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
 

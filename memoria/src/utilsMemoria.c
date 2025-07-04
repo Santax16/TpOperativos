@@ -11,6 +11,7 @@ extern char* tam_pagina;
 void start_semaphores_memory(){
 
    sem_init(&sem_memory_ready,0,0);
+   pthread_mutex_init(&mutex_write_read_memory, NULL);
    pthread_mutex_init(&mutex_client_socket, NULL);
    return;
 }

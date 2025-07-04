@@ -7,6 +7,8 @@
 #include <commons/config.h>
 #include <commons/collections/list.h>
 #include <commons/collections/dictionary.h>
+#include <commons/txt.h>
+#include <commons/temporal.h>
 #include <commons/string.h>
 #include <commons/memory.h>  
 #include <commons/log.h>

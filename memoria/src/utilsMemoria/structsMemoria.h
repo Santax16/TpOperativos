@@ -18,14 +18,15 @@ typedef struct{
 } t_metrics;
 
 typedef struct{
-    int entry;
-    bool is_final_level; 
-    void* next_level; // puntero a la siguiente t_page_table* o t_page*
-} t_page_entry; 
+    int value;
+    int key;
+} t_page_entry;
 
 typedef struct {
-    t_list* entries; // lista de t_page_entry*
-    int level; // 1= primer nivel, 2= segundo nivel, etc.
+    t_list* entries;
+    int level;
+    bool is_final_level;
+    void* next_level;
 } t_page_table;
 
 typedef struct{
@@ -33,17 +34,15 @@ typedef struct{
     int frame_assigned; 
 } t_page;
 
-//struct para recibir instruccion 
 typedef struct{
     int pid; 
     int size; 
     char **instructions;
     int cant_instructions;
     t_metrics *metrics;
-    t_page_table *page_table; //puntero a la tabla de nivel 1
+    t_page_table *page_table; 
 } t_process;
 
-// agregar marcos 
 typedef struct{
     t_bitarray* frames;
     int cant_frames;
