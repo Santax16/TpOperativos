@@ -51,12 +51,11 @@ void* handle_package_cpu(int *cpu_socket){
                 usleep(atoi(retardo_memoria));
                 t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
 
-                int pid_response = process_id_search(buffer_request->pid);
-                int frame_response = frame_request(buffer_request); 
+                int frame_response = frame_request_to_logical_address(buffer_request); 
 
                 t_package *package_frame = create_package_to_send_instruction(PACKAGE, REQUEST_FRAME);
                 t_buffer_PID_FRAME_TO_MEMORY *buffer_frame = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
-                buffer_frame->pid = pid_response;
+                buffer_frame->pid = buffer_request->pid;
                 buffer_frame->frame_number = frame_response;
                 
                 int size_buffer; 
@@ -107,23 +106,44 @@ void* handle_package_cpu(int *cpu_socket){
     }
 }
 
-int frame_request(t_buffer_PID_PAGE_ENTRIES* data){
-    t_process* process = process_id_search(data->pid);
+// int frame_request(t_buffer_PID_PAGE_ENTRIES* data){
+//     t_process* process = process_id_search(data->pid);
     
-    t_page_table* page_request = process->page_table;
+//     t_page_table* page_request = process->page_table;
 
-    for(int level = 0; level < data->entries_cant; level++){
-        int aux = data->entries[level];
-        t_page_entry* entry = list_get(page_request->entries, aux);
-        usleep(atoi(retardo_memoria)*1000);
-        process->metrics->cant_access_page_table++;
-        if(entry->is_final_level){
-            t_page* page = (t_page*)entry->next_level;
-            return page->frame_assigned;
-        } else {
-            page_request = (t_page_table*)entry->next_level;
+//     for(int level = 0; level < data->entries_cant; level++){
+//         int aux = data->entries[level];
+//         t_page_entry* entry = list_get(page_request->entries, aux);
+//         usleep(atoi(retardo_memoria)*1000);
+//         process->metrics->cant_access_page_table++;
+//         if(process->page_table->is_final_level == 1){
+//             t_page* page = (t_page*)entry->next_level;
+//             return page->frame_assigned;
+//         } else {
+//             page_request = (t_page_table*)entry->next_level;
+//         }
+//     }   
+// }
+
+int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
+
+    t_process *process = process_id_search(buffer->pid);
+    t_page_table *current_table = process->page_table;
+
+    for (int i = 0; i < buffer->entries_cant; i++) {
+        int to_get = buffer->entries[i];
+
+        t_page_entry *entry = list_get(current_table->entries, to_get);
+
+        if (current_table->is_final_level) {
+            return entry->value;
         }
-    }   
+
+        t_list *subtables = (t_list *)current_table->next_level;
+        current_table = list_get(subtables, entry->value);
+    }
+
+    return -1;
 }
     
 char* get_instruction(int pid, int pc){

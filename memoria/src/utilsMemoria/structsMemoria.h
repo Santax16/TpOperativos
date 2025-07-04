@@ -29,10 +29,10 @@ typedef struct {
     void* next_level;
 } t_page_table;
 
-typedef struct{
-    int page_number;
-    int frame_assigned; 
-} t_page;
+// typedef struct{
+//     int page_number;
+//     int frame_assigned; 
+// } t_page;
 
 typedef struct{
     int pid; 

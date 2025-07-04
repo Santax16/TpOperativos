@@ -210,7 +210,7 @@ void execute_instruction(cpu_context_t* context) {
     }
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0) {
        
-        //  log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
+         log_debug(loggerCPU, "Ejecutando DUMP MEMORY");
          
          int pid = context->pid;
          t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);

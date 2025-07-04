@@ -27,6 +27,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
     process->size = size;
     process->instructions = read_path(path_file, &process->cant_instructions);
     process->metrics = calloc(1, sizeof(t_metrics));
+    process->metrics->cant_upload_memory++;
     process->page_table = create_page_table(1, atoi(cantidad_niveles), atoi(entradas_por_tabla), &remaing_pages);
     list_add(memory->process, process);
     memory->cant_process++;
@@ -35,7 +36,6 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 
 }
 
-      
 void *handle_package_kernel(){
   
       t_package *package = receive_package(kernel_socket);
@@ -99,25 +99,24 @@ void *handle_package_kernel(){
           
           for(int i = 0; i < list_size(process_to_dump->page_table->entries); i++){
 
-          t_page_table * next_table = process_to_dump->page_table->next_level;
-          int next_key = list_get(process_to_dump->page_table->entries,i)->value;
+            t_page_table * next_table = process_to_dump->page_table->next_level;
+            int next_key = list_get(process_to_dump->page_table->entries,i)->value;
 
-          while(next_table->is_final_level == 0){
-            next_table = next_table -> next_level;
-            next_key = list_get(next_table->entries,next_key)->value;
-        
-          }
-          
-          int init = atoi(tam_pagina) * next_key;  
-          void * frame = malloc(atoi(tam_pagina));
-          memcpy(frame,memory->space_memory + init,atoi(tam_pagina));
+            while(next_table->is_final_level == 0){
+              next_table = next_table -> next_level;
+              next_key = list_get(next_table->entries,next_key)->value;
+            }
 
-          pthread_mutex_lock(&mutex_write_read_memory);
-          fwrite(&frame, atoi(tam_pagina),1,dump_file);
-          pthread_mutex_unlock
+            int init = atoi(tam_pagina) * next_key;  
+            void * frame = malloc(atoi(tam_pagina));
+            pthread_mutex_lock(&mutex_write_read_memory);
+            memcpy(frame,memory->space_memory + init,atoi(tam_pagina));
+            pthread_mutex_unlock(&mutex_write_read_memory);
+
+            fwrite(&frame, atoi(tam_pagina),1,dump_file);
         }
+          fclose(dump_file);
           close(kernel_socket);
-          return;
           break;
 
   }
@@ -155,40 +154,106 @@ char** read_path(const char *path_file, int* num_lines){
     return lines;
 }
 
-// funcion para inicializar la tabla de paginas
-t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int *remaing_pages){
+void get_different_values(int* array, int size){
+    for (int i = size - 1; i > 0; i--) {
+        int j = rand() % (i + 1);
+        int aux = array[i];
+        array[i] = array[j];
+        array[j] = aux;
+    }
+}
+
+t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int* remaining_pages) {
+
   t_page_table* table = malloc(sizeof(t_page_table));
   table->level = level;
   table->entries = list_create();
+  table->is_final_level = (level == max_levels);
+  table->next_level = NULL;
 
-  for (int i = 0; i < entries_per_table; i++){
-    if(*remaing_pages <= 0 && level == max_levels) break;
-    
-    t_page_entry* entry = malloc(sizeof(t_page_entry));
-    entry->entry = i;
+  int* values_avaiables = NULL;
 
-    if(level == max_levels){
-      entry->is_final_level = true;
+  //En caso de que no sea el nivel final de la tabla, inicializo los keys (indices) de las entradas a la tabla y busco asignarles una referencia a la proxima
+  if (!table->is_final_level) { 
 
-      int frame = free_frame();
-      if(frame == -1){
-        log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
-        free(entry);
-        break;
+    values_avaiables = malloc(sizeof(int) * entries_per_table);
+
+      for (int i = 0; i < entries_per_table; i++) {
+          values_avaiables[i] = i;
       }
-      t_page* page = malloc(sizeof(t_page));
-      page->page_number = i; 
-      page->frame_assigned = frame;
-      entry->next_level = (void*)page;
-      (*remaing_pages)--; // Decrementa el contador de paginas restantes
-    } else {
-      entry->is_final_level = false;
-      entry->next_level = (void*)create_page_table(level + 1, max_levels, entries_per_table, remaing_pages);
+
+    get_different_values(values_avaiables, entries_per_table); //Esta funcion organiza todo para que no aparezcan referencias repetidas
+    table->next_level;
     }
-    list_add(table->entries, entry);
-  }
-  return table;
+
+    for (int i = 0; i < entries_per_table; i++) {
+        t_page_entry* entry = malloc(sizeof(t_page_entry));
+        entry->key = i;
+
+      //Si llego al final y no tengo ninguna pagina mas por ubicar, salgo de la funcion
+      if (table->is_final_level) {
+        if (*remaining_pages <= 0) {
+          free(entry);
+          break;
+        }
+        int frame = search_for_free_frame();
+          if (frame == -1) {
+            log_error(loggerMemoria, "No hay marcos disponibles para asignar en memoria");
+            free(entry);
+            break;
+          }
+        entry->value = frame;
+        (*remaining_pages)--;
+        } 
+      else{
+        t_page_table* next_table = create_page_table(level + 1, max_levels, entries_per_table, remaining_pages);
+        list_add((t_list*)table->next_level, next_table);
+        entry->value = values_avaiables[i];
+      }
+
+      //añado la entrada a la tabla
+      list_add(table->entries, entry);
+    }
+    free(values_avaiables);
+    return table;
 }
+
+// funcion para inicializar la tabla de paginas
+// t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int *remaing_pages){
+  
+//   t_page_table* table = malloc(sizeof(t_page_table));
+//   table->level = level;
+//   table->entries = list_create();
+//   table->is_final_level = (level == max_levels);
+//   table->next_level = NULL; // Inicializa el siguiente nivel como NULL
+  
+//   for (int i = 0; i < entries_per_table; i++){
+
+//     if(*remaing_pages <= 0 && table->is_final_level) 
+//       break;
+    
+//     t_page_entry* entry = malloc(sizeof(t_page_entry));
+//     entry->key = i;
+//   }
+//     if(table->is_final_level){
+      
+//       int frame = free_frame();
+//       if(frame == -1){
+//         log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
+//         free(entry);
+//         break;
+//       }
+//       entry->value = frame;
+//       (*remaing_pages)--; // Decrementa el contador de paginas restantes
+//     } 
+//     else {
+//       table->is_final_level = false
+//       table->next_level = (void*)create_page_table(level + 1, max_levels, entries_per_table, remaing_pages);
+//     }
+//     list_add(table->entries, entry);
+//   }
+//   return table;
+// }
 
 // finalize process funcion para finalizar el proceso y liberar recursos
 void finalize_process(int pid){
@@ -259,13 +324,13 @@ int count_free_frames() {
     return frames;
 }
 
-int free_frame(){
+int search_for_free_frame(){
   for (int i = 0; i < memory->cant_frames; i++) {
         if (!bitarray_test_bit(memory->frames, i)){
-            bitarray_set_bit(memory->frames, i); // Marca el marco como ocupado
-            return i; // Retorna el primer marco libre encontrado
+            bitarray_set_bit(memory->frames, i);
+            return i;
         }
     }
-    return -1; // No hay marcos libres
+    return -1;
 }
 
