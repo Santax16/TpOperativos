@@ -11,7 +11,7 @@ char* jump_line(char* line);
 char** read_path(const char* path_file, int* num_lines);
 void finalize_process(int pid);
 void get_different_values(int* array, int size);
-t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int* remaining_pages);
+t_page_table* create_page_table(int level, int* remaining_pages);
 void read_instruction(char* path, int pid);
 void free_page_table(t_page_table* table);
 int count_free_frames();

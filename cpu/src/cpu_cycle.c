@@ -40,7 +40,7 @@ void decode_instruction(cpu_context_t* context, char *instruction){
     if (strcmp(context->current_instruction->name, "END_OF_INSTRUCTIONS") == 0)
         return;
 
-    if (strcmp(context->current_instruction->name, "NO_OP") != 0 &&
+    if (strcmp(context->current_instruction->name, "NOOP") != 0 &&
         strcmp(context->current_instruction->name, "INIT_PROC") != 0 &&  
         strcmp(context->current_instruction->name, "IO") != 0 &&
         strcmp(context->current_instruction->name, "EXIT") != 0 &&
@@ -64,8 +64,8 @@ void execute_instruction(cpu_context_t* context) {
 
     log_info(loggerCPU, "## PID: %d - Ejecutando: %s \n", context->pid, instruction_name);
 
-    if (strcmp(instruction_name, "NO_OP") == 0) {
-        // log_debug(loggerCPU, "Ejecutando NO_OP");
+    if (strcmp(instruction_name, "NOOP") == 0) {
+        // log_debug(loggerCPU, "Ejecutando NOOP");
         t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
         send_package(package,socket_dispatch);
     }
@@ -216,7 +216,7 @@ void execute_instruction(cpu_context_t* context) {
          t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);
          t_buffer_PID_to_MEMORY_DUMP_MEMORY * buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
          buffer->PID = pid;
-         buffer->pc = context->pc;
+        //  buffer->pc = context->pc;
          
          int size_buffer;
          package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
@@ -241,23 +241,13 @@ void execute_instruction(cpu_context_t* context) {
          log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
          t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
          send_package(package, socket_dispatch);
+         //borrarTLB
         //  clean_cache_with_pid(context->pid);
          return;
     }
 
-    // if (success) {
-    //     if (strcmp(instruction_name, "GOTO") != 0) {
-    //         context->pc++; // Incrementamos el PC solo si no es GOTO
-            
-    //     }
-    //     // enviar el pid y el pc actualizado a memoria
-    //  send_pic_pc_to_memory(context->pid, context->pc);
-    // }
-
-
     free_instruction(context->current_instruction);
-    // context->state = FETCH; 
-    // return success;
+    return;
 }
 
 
@@ -269,7 +259,6 @@ void handle_interrupt() {
 
         if(package_interrupt == NULL){
             log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT. \n");
-            //LO MISMO ACA QUIZAS DEBERIA PASAR ALGO COMO PARA QUE SALGA DEL HILO O HAGA ALGO AL RESPECTO DEL ERRROR
         }
 
         switch(package_interrupt->op_code)

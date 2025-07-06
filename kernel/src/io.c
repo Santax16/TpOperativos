@@ -30,6 +30,11 @@ void *init_listen_io(int server_socket){
             continue;
         }
         
+        if(client_socket < 0)
+        {
+            log_error(loggerKernel, "Se deconecto la IO");
+        }
+
         t_package * package = receive_package_with_interrupt_reason(client_socket);
         t_buffer_DEVICE_TIME_kernel *buffer = deserialize_buffer_DEVICE_TIME_kernel(package->buffer);
 

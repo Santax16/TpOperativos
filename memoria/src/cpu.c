@@ -2,6 +2,7 @@
 #include <utilsMemoria/globalMemoria.h>
 
 sem_t sem1;
+pthread_mutex_t mutex_write_read_memory;
 
 void* handle_package_cpu(int *cpu_socket){
 
@@ -69,12 +70,21 @@ void* handle_package_cpu(int *cpu_socket){
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
                 u_int32_t address_write = buffer_write->size;
                 char* content = buffer_write->content;
-                int pid_write = buffer_write->pid;
+                int pid_write = buffer_write->pid; 
 
-                // //funcion para escribir en memoria aca; 
+                t_package *package_write = create_package_to_send_instruction(PACKAGE, WRITE_OK);
+                t_buffer_CONTENT_SIZE_TO_CPU* buffer_write_response = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+                buffer_write_response->content = write_memory_value(address_write, content, pid_write);
+                buffer_write_response->size = address_write;    
+                buffer_write_response->pid = pid_write;
 
-                // t_package *package_write = create_package_to_send_instruction(PACKAGE, WRITE_OK);
-                // log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamano: <")
+                int size_buffer_write;
+                package_write->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_write_response, &size_buffer_write);
+                package_write->buffer_size = size_buffer_write;
+                send_package_with_instruction(package_write, cpu_socket);
+    
+                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>",pid_write, address_write,string_length(buffer_write_response->content));
+                
                 break;
 
             case READ_MEMORY:
@@ -135,15 +145,16 @@ int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
 
         t_page_entry *entry = list_get(current_table->entries, to_get);
 
-        if (current_table->is_final_level) {
-            return entry->value;
+        if (entry->is_final_level == 1) {
+            t_page *page = (t_page *)entry->next_level;
+            if (page->page_number == buffer->page_number)
+                return page->frame_assigned;
+            else 
+                return -1;
+        } else {
+            current_table = (t_page_table *)entry->next_level; //avanzo al siguiente nivel
         }
-
-        t_list *subtables = (t_list *)current_table->next_level;
-        current_table = list_get(subtables, entry->value);
     }
-
-    return -1;
 }
     
 char* get_instruction(int pid, int pc){
@@ -154,7 +165,7 @@ char* get_instruction(int pid, int pc){
      }
      
     log_info(loggerMemoria, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s>", pid, pc, process->instructions[pc]);
-
+    process->metrics->cant_request_instruction++;
     return process->instructions[pc];
 }
 
@@ -168,9 +179,23 @@ void* get_memory_value(u_int32_t address, int pid, int size){
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, size);
     pthread_mutex_unlock(&mutex_write_read_memory);
+    process->metrics->cant_read_memory++;
     log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>", pid, address, size);
     return value;
-}
+} 
+
+void* read_full_page(u_int32_t address, int pid, int size){
+    t_process* process = process_id_search(pid);
+    if(process == NULL){
+        return NULL; 
+    }
+
+    void* value = malloc(size);
+    pthread_mutex_lock(&mutex_write_read_memory);
+    memcpy(value, memory->space_memory + address, atoi(tam_pagina));
+    pthread_mutex_unlock(&mutex_write_read_memory);
+    return value;
+} 
 
 void* write_memory_value(u_int32_t address, char* value, int pid){
     t_process* process = process_id_search(pid);
@@ -180,9 +205,20 @@ void* write_memory_value(u_int32_t address, char* value, int pid){
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(memory->space_memory + address, value, strlen(value));
     pthread_mutex_unlock(&mutex_write_read_memory);
+    process->metrics->cant_write_memory++;
     log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Valor: <%s>", pid, address, value);
     
     return NULL;
 }
 
-
+void write_full_page(u_int32_t address, void* src, size_t page_size, int pid){
+    
+    t_process* process = process_id_search(pid);
+    if(process == NULL){
+        return NULL; 
+    }
+    
+    pthread_mutex_lock(&mutex_write_read_memory);
+    memcpy(memory->space_memory + address,src, atoi(tam_pagina));
+    pthread_mutex_unlock(&mutex_write_read_memory);
+}

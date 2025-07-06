@@ -72,4 +72,5 @@ void free_instruction(t_instruction* instruction) {
 
     free(instruction->parameters);
     free(instruction);
+    return;
 } 

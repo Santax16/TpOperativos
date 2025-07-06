@@ -1,8 +1,0 @@
-NO_OP
-NO_OP
-IO IMPRESORA 25000
-NO_OP
-NO_OP
-NO_OP
-INIT_PROC ./scriptstest/instructions3.txt 20
-EXIT

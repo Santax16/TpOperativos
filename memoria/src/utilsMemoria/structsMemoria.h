@@ -18,21 +18,20 @@ typedef struct{
 } t_metrics;
 
 typedef struct{
-    int value;
-    int key;
-} t_page_entry;
+    int entry;
+    bool is_final_level; 
+    void* next_level;
+} t_page_entry; 
 
 typedef struct {
     t_list* entries;
-    int level;
-    bool is_final_level;
-    void* next_level;
+    int level; 
 } t_page_table;
 
-// typedef struct{
-//     int page_number;
-//     int frame_assigned; 
-// } t_page;
+typedef struct{
+    int page_number;
+    int frame_assigned; 
+} t_page;
 
 typedef struct{
     int pid; 

@@ -141,7 +141,7 @@ void clean_cache_with_pid(int pid, int page,char* content){
                 u_int32_t to_write = (to_add->frame_number * PAGE_TAM);
                 write_memory(to_write, to_add->content,pid);
             }
-            list_remove_and_destroy_element(cache, i,free);
+            list_remove_and_destroy_element(cache, i, free);
         }
         else
             i++;   
@@ -334,9 +334,10 @@ int search_in_page_table (int pid, t_logical_address *logical_address){
 
     buffer->pid = pid;
     buffer->page_number = logical_address->page_number;
+    buffer->entries = malloc(sizeof(int) * ENTRIES_CANT);
     buffer->entries_cant = ENTRIES_CANT;
 
-    for(int i = 1; i <= ENTRIES_CANT; i++){
+    for(int i = 0; i < ENTRIES_CANT; i++){
 
         buffer->entries[i] = logical_address->level_entries[i];
     }

@@ -724,9 +724,10 @@ void *syscall_interrupt_handler(int socket) {
                 pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
 
-                pcb = update_burst_estimate(pcb);
+                if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
+                    pcb = update_burst_estimate(pcb);
+                
                 pcb->PC = bufferIO->pc;
-                log_debug(loggerKernel, "pc en syscall init proc: %d", pcb->PC);
 
                 pthread_mutex_lock(&mutex_exec_list);
                 list_add(exec_list, pcb);
@@ -743,9 +744,10 @@ void *syscall_interrupt_handler(int socket) {
                 pcb = list_remove_by_pid(exec_list,cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
 
-                pcb = update_burst_estimate(pcb);
+                if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
+                    pcb = update_burst_estimate(pcb);
+
                 pcb->PC = bufferINITPROC->pc;
-                log_debug(loggerKernel, "pc en syscall init proc: %d", pcb->PC);
 
                 pthread_mutex_lock(&mutex_exec_list);
                 list_add(exec_list, pcb);
@@ -762,7 +764,8 @@ void *syscall_interrupt_handler(int socket) {
                 pcb = list_remove_by_pid(exec_list,cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
             
-                pcb = update_burst_estimate(pcb);
+                if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
+                    pcb = update_burst_estimate(pcb);
 
                 pthread_mutex_lock(&mutex_exec_list);
                 list_add(exec_list, pcb);
@@ -781,9 +784,10 @@ void *syscall_interrupt_handler(int socket) {
                 pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
 
-                pcb = update_burst_estimate(pcb);
-                pcb->PC = bufferDUMPMEMORY->pc;
-                log_debug(loggerKernel, "pc en syscall init proc: %d", pcb->PC);
+                if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
+                    pcb = update_burst_estimate(pcb);
+
+                pcb->PID = bufferDUMPMEMORY->PID;
 
                 pthread_mutex_lock(&mutex_exec_list);
                 list_add(exec_list, pcb);
@@ -798,7 +802,8 @@ void *syscall_interrupt_handler(int socket) {
                 pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
                 
-                pcb = update_burst_estimate(pcb);
+                if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
+                    pcb = update_burst_estimate(pcb);
 
                 pthread_mutex_lock(&mutex_exec_list);
                 list_add(exec_list, pcb);
@@ -914,7 +919,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         normalized_io_name = normalize_string(device->io_name);
         normalized_buffer_io_name = normalize_string(buffer->io_name);
         
-        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
+        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){            
             log_debug(loggerKernel, "Encontre la IO %s", normalized_io_name);
             searched_io = device;
             searched_io->free = 0;
@@ -961,6 +966,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
         blocked_io->time = buffer->time_ms;
         blocked_io->pid = pcb_exec->PID;
+
 
         pthread_mutex_lock(&io_blocked_mutex);
         queue_push(searched_io->blocked_process, blocked_io);
@@ -1111,20 +1117,15 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
 //FUNCIONES PARA SUSPENSION DE PROCESOS
 void *suspension_timer(t_PCB *pcb){
     
-    log_debug(loggerKernel, "Entre al hilo iupi");
     usleep(atoi(tiempo_suspension));
-
-    log_debug(loggerKernel, "%d", atoi(tiempo_suspension));
 
     pthread_mutex_lock(&mutex_block_list);
     pcb = list_remove_by_pid(block_list, pcb->PID);
     pthread_mutex_unlock(&mutex_block_list);
 
-    log_debug(loggerKernel, "sigo en el hilo bro");
-
     if(pcb != NULL){
         
-        log_debug(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED salio mal io xd\n", pcb->PID);
+        log_debug(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED\n", pcb->PID);
 
         change_status(pcb, SUSP_BLOCK);
 
@@ -1140,6 +1141,8 @@ void *suspension_timer(t_PCB *pcb){
         package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
         package->buffer_size = size_buffer;
 
+        connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+        
         send_package(package, memory_socket);
 
         pthread_mutex_lock(&mutex_susp_ready_list);
@@ -1170,7 +1173,6 @@ void *suspension_timer(t_PCB *pcb){
         }
         pthread_mutex_unlock(&mutex_new_list);
         }
-        log_debug(loggerKernel, "sigo en el hilo bro");
     return;
 }
 
