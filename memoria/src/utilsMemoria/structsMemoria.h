@@ -51,17 +51,19 @@ typedef struct{
 }t_memory;
 
 typedef struct{
-    int pid; 
     int page; 
-    int pos_swap;
+    int pos_page;
 }t_swap_page;
+
+typedef struct{
+    int pid;
+    t_list* pages;  
+}t_swap_process;
 
 typedef struct{
     FILE* swap_file;
     t_list* page_in_swap;
-    int total_pages;
     int page_size;
-    t_bitarray* bitmap; 
 } t_swap; 
 
 

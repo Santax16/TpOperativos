@@ -690,7 +690,9 @@ t_cpu *free_cpu;
 void *syscall_interrupt_handler(int socket) {
 
     //busque la cpu por el socket
-        t_cpu * cpu = search_cpu_with_socket(cpu_list, socket);
+        // pthread_mutex_lock(&mutex_cpu_list);
+        t_cpu * cpu = search_cpu_with_socket(socket);
+        // pthread_mutex_unlock(&mutex_cpu_list);
         
         if (cpu == NULL) {
             log_error(loggerKernel, "No se encontró la CPU para el SOCKET.");
@@ -698,7 +700,9 @@ void *syscall_interrupt_handler(int socket) {
         }
 
         //buscar el pcb segun el pid
+        // pthread_mutex_lock(&mutex_exec_list);
         t_PCB *pcb = search_pcb_from_pid(exec_list, cpu->PID_in_exec);
+        // pthread_mutex_unlock(&mutex_exec_list);
         
         if (pcb == NULL) {
             log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
@@ -919,10 +923,12 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         normalized_io_name = normalize_string(device->io_name);
         normalized_buffer_io_name = normalize_string(buffer->io_name);
         
-        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){            
+        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0 && device->free == 1){       
+            device = list_remove(devices_list, i);
             log_debug(loggerKernel, "Encontre la IO %s", normalized_io_name);
             searched_io = device;
             searched_io->free = 0;
+            list_add(devices_list, searched_io);
             break;
        }
     }
@@ -933,7 +939,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         t_package *response_package = create_package(MESSAGE, STOP_EXEC);
         t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
         send_package(response_package, cpu_in_use->socket_dispatch);
-        manage_syscall_exit(pcb_exec); //No hace falta poner la cpu como libre ya que se hace en la syscall exit
+        manage_syscall_exit(pcb_exec);
         free(buffer);
         return;
     }
@@ -966,7 +972,6 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
         blocked_io->time = buffer->time_ms;
         blocked_io->pid = pcb_exec->PID;
-
 
         pthread_mutex_lock(&io_blocked_mutex);
         queue_push(searched_io->blocked_process, blocked_io);

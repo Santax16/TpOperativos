@@ -419,18 +419,17 @@ t_cpu * search_and_remove_cpu_with_socket(int socket){
    return NULL;
 }
 
-t_cpu * search_cpu_with_socket(t_list *cpu_avaiables, int socket){
+t_cpu * search_cpu_with_socket(int socket){
 
     // pthread_mutex_lock(&mutex_cpu_list);
     int size = list_size(cpu_list);
     
     for(int i = 0; i< size; i++){
 
-        t_cpu *cpu = (t_cpu*)list_get(cpu_avaiables, i);
+        t_cpu *cpu = list_get(cpu_list, i);
         if(cpu->socket_dispatch == socket){
             return cpu;
         }
-
     }
 //    pthread_mutex_unlock(&mutex_cpu_list);
    return NULL;

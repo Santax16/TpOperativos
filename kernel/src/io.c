@@ -51,7 +51,7 @@ void manage_io_connection(int io_socket, char *io_name){
     io_device->io_name = strdup(io_name);
     io_device->io_socket = io_socket;
     io_device->blocked_process = queue_create();
-    io_device->free = true;
+    io_device->free = 1;
 
     pthread_mutex_lock(&mutex_io);
     list_add(devices_list, io_device);
