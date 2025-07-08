@@ -1,19 +1,5 @@
 #include "utilsCpu.h"
 
-//Definiciones de Acciones de Memoria
-#define READ_MEMORY 1
-#define WRITE_MEMORY 2
-
-//Definiciones de políticas
-#define WRITE_THROUGH 0
-#define WRITE_BACK 1
-#define READ_THROUGH 0
-#define READ_BACK 1
-
-//Definiciones de algoritmos
-#define FIFO 0
-#define LRU 1
-
 extern pthread_mutex_t mutex_interrupted_ok;
 
 extern bool interrupted_ok;

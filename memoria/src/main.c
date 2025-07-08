@@ -54,6 +54,10 @@ Handshake wait_connections_memory(int server_socket) {
     uint32_t resultError = -1;
     Handshake clientHandshake;
 
+    u_int32_t TAM_PAGE = atoi(tam_pagina);
+    u_int32_t CANT_ENTRIES = atoi(entradas_por_tabla);
+    u_int32_t CANT_LEVELS = atoi(cantidad_niveles);
+
     recv(client_socket, &handshake, sizeof(uint32_t), MSG_WAITALL);
 
     if (client_socket < 0) {
@@ -61,9 +65,9 @@ Handshake wait_connections_memory(int server_socket) {
         send(client_socket, &resultError, sizeof(uint32_t), 0);
 
     } else if (handshake == HANDSHAKE_CPU) {
-        send(client_socket, &tam_pagina, sizeof(uint32_t), 0);
-        send(client_socket, &entradas_por_tabla, sizeof(uint32_t), 0);
-        send(client_socket, &cantidad_niveles, sizeof(uint32_t), 0);
+        send(client_socket, &TAM_PAGE, sizeof(uint32_t), 0);
+        send(client_socket, &CANT_ENTRIES, sizeof(uint32_t), 0);
+        send(client_socket, &CANT_LEVELS, sizeof(uint32_t), 0);
     } else if (handshake == HANDSHAKE_KERNEL) {
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
     }

@@ -18,7 +18,7 @@ void free_tlb();
 
 // Funciones Cache
 t_cache_entry *search_cache(int PID, int page);
-void clean_cache_with_pid(int pid, int page,char* content);
+void clean_cache_with_pid(int pid);
 
 // Función para traducir dirección virtual a física
 t_translate_result translate_logical_to_physical_address(t_logical_address* logical_adrr, cpu_context_t* context); 

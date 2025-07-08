@@ -5,11 +5,9 @@
 
 
 t_list *devices_list;
-t_list *cpu_list;
 
 void start_lists(){
-
-   cpu_list = list_create();
+    
    devices_list = list_create();
 }
 
@@ -41,6 +39,10 @@ void *init_listen_io(int server_socket){
         log_debug(loggerKernel, "Se conectó el dispositivo IO: %s", buffer->io_name);
 
         manage_io_connection(kernel_io_socket, buffer->io_name);
+        free(buffer->io_name);
+        free(buffer);
+        free(package->buffer);
+        free(package);
     } 
 
 }

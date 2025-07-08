@@ -4,8 +4,9 @@
 sem_t sem1;
 pthread_mutex_t mutex_write_read_memory;
 
-void* handle_package_cpu(int *cpu_socket){
+void* handle_package_cpu(int *cpu_socket1){
 
+    int cpu_socket = cpu_socket1;
     while(1){
         
         t_package *package = receive_package(cpu_socket);
@@ -72,18 +73,13 @@ void* handle_package_cpu(int *cpu_socket){
                 char* content = buffer_write->content;
                 int pid_write = buffer_write->pid; 
 
-                t_package *package_write = create_package_to_send_instruction(PACKAGE, WRITE_OK);
-                t_buffer_CONTENT_SIZE_TO_CPU* buffer_write_response = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
-                buffer_write_response->content = write_memory_value(address_write, content, pid_write);
-                buffer_write_response->size = address_write;    
-                buffer_write_response->pid = pid_write;
+                write_memory_value(address_write, content, pid_write);
+              
+                int response = 1;
 
-                int size_buffer_write;
-                package_write->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_write_response, &size_buffer_write);
-                package_write->buffer_size = size_buffer_write;
-                send_package_with_instruction(package_write, cpu_socket);
+                send(cpu_socket, &response, sizeof(int), 0);
     
-                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>",pid_write, address_write,string_length(buffer_write_response->content));
+                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>",pid_write, address_write,string_length(content));
                 
                 break;
 
@@ -197,7 +193,7 @@ void* read_full_page(u_int32_t address, int pid, int size){
     return value;
 } 
 
-void* write_memory_value(u_int32_t address, char* value, int pid){
+void write_memory_value(u_int32_t address, char* value, int pid){
     t_process* process = process_id_search(pid);
     if(process == NULL){
         return NULL; 
@@ -206,9 +202,7 @@ void* write_memory_value(u_int32_t address, char* value, int pid){
     memcpy(memory->space_memory + address, value, strlen(value));
     pthread_mutex_unlock(&mutex_write_read_memory);
     process->metrics->cant_write_memory++;
-    log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Valor: <%s>", pid, address, value);
-    
-    return NULL;
+    return;
 }
 
 void write_full_page(u_int32_t address, void* src, size_t page_size, int pid){

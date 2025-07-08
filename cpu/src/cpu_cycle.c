@@ -89,7 +89,6 @@ void execute_instruction(cpu_context_t* context) {
                 
             }
             else{
-                
                 int correct_write = write_memory(translate_result.physical_address, value, context->pid);
 
                 if(correct_write == -1)
@@ -242,7 +241,7 @@ void execute_instruction(cpu_context_t* context) {
          t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
          send_package(package, socket_dispatch);
          //borrarTLB
-        //  clean_cache_with_pid(context->pid);
+         clean_cache_with_pid(context->pid);
          return;
     }
 

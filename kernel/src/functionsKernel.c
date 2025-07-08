@@ -3,6 +3,8 @@
 
 t_config *configKernel;
 
+t_list *cpu_list;
+
 sem_t syscall_handler_semaphore;
 
 void read_configs_kernel(t_config * config){
@@ -51,6 +53,7 @@ void wait_connections_kernel(int server_socket) {
     
         log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d \n", cpu_name,puerto_escucha_interrupt, client_socket);
 
+        pthread_mutex_lock(&mutex_ready_list);
         for(int i = 0; i < list_size(cpu_list); i++){
             t_cpu *cpu45 = list_get(cpu_list, i);
             if(strcmp(cpu45->cpuName, cpu_name) == 0){
@@ -59,6 +62,7 @@ void wait_connections_kernel(int server_socket) {
                 break;
             }    
         }
+        pthread_mutex_unlock(&mutex_ready_list);
 
         // interrupt_socket = client_socket;
         
@@ -77,6 +81,7 @@ void wait_connections_kernel(int server_socket) {
         // pthread_mutex_lock(&mutex_cpu_list);
         list_add(cpu_list, cpu);
         // pthread_mutex_unlock(&mutex_cpu_list);
+
         sem_post(&connections_ready_semaphore);
     
     } else if (handshake == HANDSHAKE_IO) {
@@ -88,7 +93,7 @@ void wait_connections_kernel(int server_socket) {
     }
 
     send(client_socket, &resultOk, sizeof(uint32_t), 0);
-    sem_post(&syscall_handler_semaphore);
+    // sem_post(&syscall_handler_semaphore);
 }
 }
 
@@ -231,6 +236,7 @@ t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){
     package->buffer = serialize_buffer_PID_SIZE_to_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
+    free(buffer->path_file);
     free(buffer);
     return package;
 }
@@ -388,42 +394,35 @@ void send_interrupt(t_PCB * pcb) {
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-bool queue_contains(t_queue* queue, t_PCB* pcb) {
-    int size = list_size(queue->elements);
-    for (int i = 0; i < size; i++) {
-        if (list_get(queue->elements, i) == pcb)
-            return true;
-    }
-    return false;
-}
+// bool queue_contains(t_queue* queue, t_PCB* pcb) {
+//     int size = list_size(queue->elements);
+//     for (int i = 0; i < size; i++) {
+//         if (list_get(queue->elements, i) == pcb)
+//             return true;
+//     }
+//     return false;
+// }
 
-bool _pcb_pointer_equals(void* element, void* pcb_ptr) {
-    return element == pcb_ptr;
-}
+// bool _pcb_pointer_equals(void* element, void* pcb_ptr) {
+//     return element == pcb_ptr;
+// }
 
 t_cpu * search_and_remove_cpu_with_socket(int socket){
 
-    // pthread_mutex_lock(&mutex_cpu_list);
     int size = list_size(cpu_list);
-    
     for(int i = 0; i< size; i++){
-
         t_cpu *cpu = list_get(cpu_list, i);
-
         if(cpu->socket_dispatch == socket){
             list_remove(cpu_list, i);
             return cpu;
         }
     }
-//    pthread_mutex_unlock(&mutex_cpu_list);
    return NULL;
 }
 
 t_cpu * search_cpu_with_socket(int socket){
 
-    // pthread_mutex_lock(&mutex_cpu_list);
     int size = list_size(cpu_list);
-    
     for(int i = 0; i< size; i++){
 
         t_cpu *cpu = list_get(cpu_list, i);
@@ -431,7 +430,6 @@ t_cpu * search_cpu_with_socket(int socket){
             return cpu;
         }
     }
-//    pthread_mutex_unlock(&mutex_cpu_list);
    return NULL;
 }
 
@@ -462,33 +460,26 @@ t_PCB* search_pcb_from_pid(t_list* list, int pid) {
 t_cpu * search_for_frees_cpu(){
     t_cpu* cpu;
     int size = list_size(cpu_list);
-    // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < size; i++) {
         cpu = list_get(cpu_list, i);
         if (cpu->isFree == 1){
             return cpu;
         }
     }
-    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }
 
 t_cpu * search_cpu_for_pid(int PID){
-
-    // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < list_size(cpu_list); i++) {
         t_cpu* cpu = list_get(cpu_list, i);
         if (cpu->PID_in_exec == PID) {
             return cpu;
         }
     }
-    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }
 
 t_cpu * remove_cpu_from_pid(int PID){
-
-    // pthread_mutex_lock(&mutex_cpu_list);
     for (int i = 0; i < list_size(cpu_list); i++) {
         t_cpu* cpu = list_get(cpu_list, i);
         if (cpu->PID_in_exec == PID) {
@@ -497,6 +488,5 @@ t_cpu * remove_cpu_from_pid(int PID){
             return cpu;
         }
     }
-    // pthread_mutex_unlock(&mutex_cpu_list);
     return NULL;
 }

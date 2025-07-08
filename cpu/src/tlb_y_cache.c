@@ -110,7 +110,7 @@ void free_tlb(){
 
 t_cache_entry *search_cache(int PID, int page){
 
-    t_cache_entry* data;
+    t_cache_entry *data = malloc(sizeof(t_cache_entry));
 
     for (int i = list_size(cache) - 1; i >= 0; i--) {
 
@@ -127,13 +127,18 @@ t_cache_entry *search_cache(int PID, int page){
     }
     
     log_info(loggerCPU, "PID: %d - CACHE MISS - Página: %d", PID, page);
+    data->content = NULL;
+    data->modified = 0;
+    data->referenced = 0;
+    data->pid = PID;
+    data->page_number = page;
     data->frame_number = -1;
     return data;
 }
 
-void clean_cache_with_pid(int pid, int page,char* content){
+void clean_cache_with_pid(int pid){
 
-    for(int i = 0; i < list_size(cache); ){
+    for(int i = 0; i < list_size(cache); i++){
 
         t_cache_entry * to_add = list_get(cache, i);
         if(to_add->pid == pid){
@@ -185,6 +190,8 @@ int write_memory(u_int32_t address, char* value, int pid){
 
     t_package* package = create_package(PACKAGE, WRITE_MEMORY);
 
+    log_debug(loggerCPU, "Hola entre a write");
+
     t_buffer_CONTENT_SIZE_TO_CPU * buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
 
     buffer->pid = pid;
@@ -199,13 +206,19 @@ int write_memory(u_int32_t address, char* value, int pid){
 
     free(buffer);
 
-    t_package *package_result = receive_package_CPU(memory_cpu_socket);
+    int response;
     
-    if(package_result->op_code == WRITE_OK)
+    recv(memory_cpu_socket, &response, sizeof(int),MSG_WAITALL);
+    
+    log_debug(loggerCPU, "llego: %d", response);
+
+    if(response == 1)
       return 0;
     else
       return -1;
+      
 }
+
 
 void add_to_cache(int pid, int page, t_cache_entry *entry) {
 
@@ -257,6 +270,13 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
 
     logical_addr->page_number = floor(logical_addr->value/ PAGE_TAM);
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
+    logical_addr->level_entries = malloc(sizeof(int) * ENTRIES_CANT);
+
+    for(int i = 0; i < ENTRIES_CANT; i++){
+
+        logical_addr->level_entries[i] = (int)(logical_addr->page_number/pow(ENTRIES_CANT, PAGE_LEVELS - i - 1)) % ENTRIES_CANT;
+         
+    }
 
     if (atoi(entradas_cache) >= 1){
 
@@ -276,37 +296,37 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
                         log_error(loggerCPU, "La pagina no existe en memoria");
                     }
 
-                    t_package* package = create_package(PACKAGE, REQUEST_FULL_PAGE);
-                    t_buffer_PID_FRAME_TO_MEMORY *buffer = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
+                    // t_package* package = create_package(PACKAGE, REQUEST_FULL_PAGE);
+                    // t_buffer_PID_FRAME_TO_MEMORY *buffer = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
 
-                    buffer->frame_number = entry->frame_number;
-                    buffer->pid = context->pid;
+                    // buffer->frame_number = entry->frame_number;
+                    // buffer->pid = context->pid;
 
-                    int size_buffer;
-                    package->buffer = serialize_buffer_PID_FRAME_TO_MEMORY(buffer, &size_buffer);
-                    package->buffer_size = size_buffer;
+                    // int size_buffer;
+                    // package->buffer = serialize_buffer_PID_FRAME_TO_MEMORY(buffer, &size_buffer);
+                    // package->buffer_size = size_buffer;
 
-                    send_package(package, memory_cpu_socket);
+                    // send_package(package, memory_cpu_socket);
 
-                    uint32_t content_size;
-                    char *content;
+                    // uint32_t content_size;
+                    // char *content;
                     
-                    t_package *package_result = receive_package_CPU(memory_cpu_socket);
+                    // t_package *package_result = receive_package_CPU(memory_cpu_socket);
 
-                    t_buffer_CONTENT_SIZE_TO_CPU *buffer_to_add = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
-                    buffer_to_add = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
+                    // t_buffer_CONTENT_SIZE_TO_CPU *buffer_to_add = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+                    // buffer_to_add = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
 
-                    content = malloc(sizeof(buffer_to_add->size));
-                    memcpy(content,buffer_to_add->content, buffer_to_add->size);
+                    // content = malloc(sizeof(buffer_to_add->size));
+                    // memcpy(content,buffer_to_add->content, buffer_to_add->size);
 
                     add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
                     
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
                     
                     free(entry);
-                    free(content);
-                    free(buffer_to_add);
-                    free(package_result);
+                    // free(content);
+                    // free(buffer_to_add);
+                    // free(package_result);
                     return result;
 
             }
