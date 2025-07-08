@@ -116,9 +116,9 @@ void *handle_package_kernel(){
           usleep(atoi(retardo_memoria));
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_swap = data_swap->PID;
-          t_process *process_swap = process_id_search(pid_swap);
-       
-        
+          suspend_process(pid_swap);
+          
+          log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid);
           break;
   }
   return;
@@ -217,98 +217,6 @@ t_page_table* create_page_table(int level, int *remaining_pages){
   return table;
 }
 
-// t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int* remaining_pages) {
-
-//   t_page_table* table = malloc(sizeof(t_page_table));
-//   table->level = level;
-//   table->entries = list_create();
-//   table->is_final_level = (level == max_levels);
-//   table->next_level = NULL;
-
-//   int* values_avaiables = NULL;
-
-//   //En caso de que no sea el nivel final de la tabla, inicializo los keys (indices) de las entradas a la tabla y busco asignarles una referencia a la proxima
-//   if (!table->is_final_level) { 
-
-//     values_avaiables = malloc(sizeof(int) * entries_per_table);
-
-//       for (int i = 0; i < entries_per_table; i++) {
-//           values_avaiables[i] = i;
-//       }
-
-//     get_different_values(values_avaiables, entries_per_table); //Esta funcion organiza todo para que no aparezcan referencias repetidas
-//     table->next_level;
-//     }
-
-//     for (int i = 0; i < entries_per_table; i++) {
-//         t_page_entry* entry = malloc(sizeof(t_page_entry));
-//         entry->key = i;
-
-//       //Si llego al final y no tengo ninguna pagina mas por ubicar, salgo de la funcion
-//       if (table->is_final_level) {
-//         if (*remaining_pages <= 0) {
-//           free(entry);
-//           break;
-//         }
-//         int frame = search_for_free_frame();
-//           if (frame == -1) {
-//             log_error(loggerMemoria, "No hay marcos disponibles para asignar en memoria");
-//             free(entry);
-//             break;
-//           }
-//         entry->value = frame;
-//         (*remaining_pages)--;
-//         } 
-//       else{
-//         t_page_table* next_table = create_page_table(level + 1, max_levels, entries_per_table, remaining_pages);
-//         list_add((t_list*)table->next_level, next_table);
-//         entry->value = values_avaiables[i];
-//       }
-
-//       //añado la entrada a la tabla
-//       list_add(table->entries, entry);
-//     }
-//     free(values_avaiables);
-//     return table;
-// }
-
-// funcion para inicializar la tabla de paginas
-// t_page_table* create_page_table(int level, int max_levels, int entries_per_table, int *remaing_pages){
-  
-//   t_page_table* table = malloc(sizeof(t_page_table));
-//   table->level = level;
-//   table->entries = list_create();
-//   table->is_final_level = (level == max_levels);
-//   table->next_level = NULL; // Inicializa el siguiente nivel como NULL
-  
-//   for (int i = 0; i < entries_per_table; i++){
-
-//     if(*remaing_pages <= 0 && table->is_final_level) 
-//       break;
-    
-//     t_page_entry* entry = malloc(sizeof(t_page_entry));
-//     entry->key = i;
-//   }
-//     if(table->is_final_level){
-      
-//       int frame = free_frame();
-//       if(frame == -1){
-//         log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
-//         free(entry);
-//         break;
-//       }
-//       entry->value = frame;
-//       (*remaing_pages)--; // Decrementa el contador de paginas restantes
-//     } 
-//     else {
-//       table->is_final_level = false
-//       table->next_level = (void*)create_page_table(level + 1, max_levels, entries_per_table, remaing_pages);
-//     }
-//     list_add(table->entries, entry);
-//   }
-//   return table;
-// }
-
 // finalize process funcion para finalizar el proceso y liberar recursos
 void finalize_process(int pid){
     t_process *process = process_id_search(pid);
@@ -388,3 +296,121 @@ int search_for_free_frame(){
     return -1;
 }
 
+t_swap_process* find_suspended_process(int pid){
+  for(int i = 0; i < list_size(t_swap->page_in_swap); i++){
+    t_swap_process* swap_proc = list_get(t_swap->page_in_swap,i);
+    if(swap_proc->pid == pid)
+    return swap_proc;
+  }
+  return NULL;
+}
+
+void resume_process(int pid){
+  t_swap_process* swap_proc = find_suspended_process(pid);
+  int page_in_swap = list_size(swap_proc->pages);
+  int frames_free = count_free_frames();
+  if(free_frames < page_in_swap){
+    send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
+    return;
+  }
+  
+  t_process* process_resume = process_id_search(pid);
+  FILE* swapfile = fopen(path_swapfile, "rb+");
+  
+  int pages_read = 0; 
+  restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
+
+  process_resume->metrics->cant_upload_memory++;
+
+  fclose(swapfile);
+  list_remove_element(swap_proc);
+  send(socket, "OK", strlen("OK") + 1, 0);
+  log_debug(loggerMemoria, "hola creo que ahi se renovo el proceso %d", pid);
+}
+
+void suspend_process(int pid){
+  t_process *process_suspend = process_id_search(pid);
+  if(!process_suspend){
+    send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
+    return;
+  }
+
+  FILE* swapfile = fopen(path_swapfile, "rb+");
+  
+  int pages_swap = 0;
+  write_page_swap(process_suspend->page_table, pid, swapfile, &pages_swap);
+
+  t_swap_process *swap_proc = malloc(sizeof(t_swap_process));
+  swap_proc->pid = pid;
+  swap_proc->pages = list_create();
+  for (int i = 0; i < pages_swap; i++) {
+    t_swap_page *swap_page = malloc(sizeof(t_swap_page));
+    swap_page->page = i;
+    swap_page->pos_page = i * atoi(tam_pagina);
+    list_add(swap_proc->pages, swap_page);
+  }
+  list_add(swap->page_in_swap, swap_proc);
+
+  // Actualizar el contador de swap
+  process_suspend->metrics->cant_drop_swap++;
+
+  fclose(swapfile);
+}
+
+void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_swap){
+  for (int i = 0; i < list_size(table->entries); i++){
+    t_page_entry* entry = list_get(table->entries, i);
+
+    if(entry->is_final_level){
+      t_page* page = (t_page*)entry->next_level;
+      int frame_number = page->frame_assigned;
+      int frame_address = frame_number * atoi(tam_pagina);
+
+      void* frame_content = malloc(atoi(tam_pagina));
+      pthread_mutex_lock(&mutex_write_read_memory);
+      memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
+      pthread_mutex_unlock(&mutex_write_read_memory);
+
+      fseek(swapfile, (*pages_swap) * atoi(tam_pagina), SEEK_SET);
+      fwrite(frame_content, atoi(tam_pagina), 1, swapfile);
+
+      bitarray_clean_bit(memory->frames, frame_number); 
+      (*pages_swap)++;
+    } else {
+      write_page_swap((t_page_table*)entry->next_level, pid, swapfile, pages_swap);
+    }
+  }
+}
+
+//restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
+
+void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* swapfile, int* pages_read){
+  for (int i = 0; i < list_size(table->entries); i++){
+    t_page_entry* entry = list_get(table->entries, i);
+  
+    if(entry->is_final_level){
+      if(*pages_read >= list_size(swap_proc->pages)) return;
+      // Si ya se leyeron todas las paginas del swap, no hay nada mas que hacer
+      int frames = free_frames();
+      t_page* page = (t_page*)entry->next_level;
+      t_swap_page* swpage = list_get(swap_proc->pages, *pages_read); 
+
+      int frame_number = page->frame_assigned;
+      int frame_address = frame_number * atoi(tam_pagina);
+
+      void* frame_content = malloc(atoi(tam_pagina));
+      fseek(swapfile, swpage->pos_page, SEEK_SET);
+      fread(frame_content,1, atoi(tam_pagina), swapfile);
+
+      pthread_mutex_lock(&mutex_write_read_memory);
+      memcpy(memory->space_memory + frame_address, frame_content, atoi(tam_pagina));
+      pthread_mutex_unlock(&mutex_write_read_memory);
+
+      bitarray_set_bit(memory->frames, frame_number);
+      (*pages_read)++;
+      free(frame_content);
+    } else {
+      restore_pages_swap((t_page_table*)entry->next_level, swap_proc, swapfile, pages_read);
+    }
+  }
+}

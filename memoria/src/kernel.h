@@ -16,5 +16,9 @@ void read_instruction(char* path, int pid);
 void free_page_table(t_page_table* table);
 int count_free_frames();
 int search_for_free_frame();
+void suspend_process(int pid);
+void resume_process(int pid);
+void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_swap);
+
 
 #endif // KERNEL_H
