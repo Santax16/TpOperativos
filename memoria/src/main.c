@@ -133,8 +133,6 @@ int main(){
     
     server_socket = start_server(puerto_escucha, loggerMemoria);   
 
-    // int num_frames = ();
-
     memory_handler(server_socket);
 
     config_destroy(configMemoria);

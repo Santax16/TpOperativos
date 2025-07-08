@@ -78,9 +78,9 @@ void wait_connections_kernel(int server_socket) {
         cpu->isFree = 1;
         cpu->PID_in_exec = -1;
 
-        // pthread_mutex_lock(&mutex_cpu_list);
+        pthread_mutex_lock(&mutex_cpu_list);
         list_add(cpu_list, cpu);
-        // pthread_mutex_unlock(&mutex_cpu_list);
+        pthread_mutex_unlock(&mutex_cpu_list);
 
         sem_post(&connections_ready_semaphore);
     

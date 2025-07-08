@@ -60,6 +60,7 @@ void decode_instruction(cpu_context_t* context, char *instruction){
 void execute_instruction(cpu_context_t* context) {
 
     char* value;
+    int size;
     char* instruction_name = context->current_instruction->name;
 
     log_info(loggerCPU, "## PID: %d - Ejecutando: %s \n", context->pid, instruction_name);
@@ -79,12 +80,12 @@ void execute_instruction(cpu_context_t* context) {
 
             address->value = logical_address;
 
-            t_translate_result translate_result = translate_logical_to_physical_address(address, context);
+            t_translate_result translate_result = translate_logical_to_physical_address(address, context, value);
             if(translate_result.hit_cache == 1){
                
                 translate_result.cache_entry->modified = 1;
                 translate_result.cache_entry->content = strdup(value);
-                add_to_cache(translate_result.cache_entry->pid, translate_result.cache_entry->page_number,translate_result.cache_entry);
+                add_to_cache(translate_result.cache_entry);
                 
             }
             else{
@@ -111,18 +112,24 @@ void execute_instruction(cpu_context_t* context) {
 
         address->value = logical_address;
 
-        t_translate_result translate_result = translate_logical_to_physical_address(address, context);
+        t_translate_result translate_result = translate_logical_to_physical_address(address, context, value);
 
          if(translate_result.hit_cache == 1){
-               
-                to_read = strndup(translate_result.cache_entry->content,atoi(value));
-                add_to_cache(translate_result.cache_entry->pid, translate_result.cache_entry->page_number,translate_result.cache_entry);
+
+             if (translate_result.cache_entry->content != NULL && atoi(value) > 0) {   
+                to_read = strndup(translate_result.cache_entry->content, atoi(value));
+                add_to_cache(translate_result.cache_entry);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
-            
+             }
+
+             else{
+                log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos\n");
+             }
+
         } 
          else{
-            log_debug(loggerCPU, "%d", context->pid);
-               read_memory(address, atoi(value), context->pid);
+                log_debug(loggerCPU, "%d", context->pid);
+                read_memory(translate_result.physical_address, atoi(value), context->pid); 
              }
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             send_package(package,socket_dispatch);

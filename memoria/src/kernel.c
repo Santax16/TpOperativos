@@ -76,7 +76,7 @@ void *handle_package_kernel(){
           
           if(process_to_dump == NULL){
 
-            log_error(loggerMemoria, "El proceso no existe o no esta en ejecucion");
+            log_error(loggerMemoria, "El proceso no existe o no esta en ejecucion\n");
             break;
           }
 
@@ -98,7 +98,7 @@ void *handle_package_kernel(){
           FILE *dump_file = fopen(name_file, "wb");
 
           if(dump_file == 0){
-            log_error(loggerMemoria, "Error al abrir el archivo");
+            log_error(loggerMemoria, "Error al abrir el archivo\n");
             return;
           }
 
@@ -106,7 +106,7 @@ void *handle_package_kernel(){
           
           write_pages_in_dump(process_to_dump->page_table, dump_file);
 
-          log_info(loggerMemoria, "## PID: <%d> - Memory Dump solicitado", process_to_dump->pid);
+          log_info(loggerMemoria, "## PID: <%d> - Memory Dump solicitado\n", process_to_dump->pid);
 
           fclose(dump_file);
           close(kernel_socket);

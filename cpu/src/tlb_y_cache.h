@@ -6,22 +6,22 @@
 // Funciones TLB
 int search_tlb(int PID, int page);
 void add_to_tlb(int pid, int page, int frame);
-void add_to_cache(int pid, int page, t_cache_entry *entry);
+void add_to_cache(t_cache_entry *entry);
 void add_tlb_FIFO(int pid, int page, int frame);
 void add_tlb_LRU(int pid, int page, int frame);
 
-void replace_with_clock(t_cache_entry* to_add, int pid);
+void replace_with_clock(t_cache_entry* to_add);
 
 bool compareTimestamp(void* a, void* b);
 
-void free_tlb();
+// void free_tlb();
 
 // Funciones Cache
 t_cache_entry *search_cache(int PID, int page);
 void clean_cache_with_pid(int pid);
 
 // Función para traducir dirección virtual a física
-t_translate_result translate_logical_to_physical_address(t_logical_address* logical_adrr, cpu_context_t* context); 
+t_translate_result translate_logical_to_physical_address(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 
 
 // Funciones de traducción de direcciones
 int search_in_page_table (int pid, t_logical_address *logical_address);

@@ -11,12 +11,12 @@ void* handle_package_cpu(int *cpu_socket){
         t_package *package = receive_package(cpu_socket);
 
         if (package == NULL) {
-            log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo");
+            log_error(loggerMemoria, "Error al recibir el paquete de CPU, cierro hilo\n");
             break;
         }
         
         if (package->buffer == NULL) {
-            log_error(loggerMemoria, "El paquete recibido de CPU no contiene datos, cierro hilo");
+            log_error(loggerMemoria, "El paquete recibido de CPU no contiene datos, cierro hilo\n");
             break;
         }
         
@@ -70,7 +70,7 @@ void* handle_package_cpu(int *cpu_socket){
 
                 send(cpu_socket, &response, sizeof(int), 0);
     
-                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>",pid_write, address_write,string_length(content));
+                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>\n",pid_write, address_write,string_length(content));
                 
                 break;
 
@@ -81,15 +81,15 @@ void* handle_package_cpu(int *cpu_socket){
                 int tam_read = buffer_read->size;
                 int pid_read = buffer_read->pid; 
 
-                log_debug(loggerMemoria, "%d", pid_read);
+                
           
                 t_package *package_read = create_package_to_send_instruction(PACKAGE, READ_OK);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_content = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
                 buffer_content->content = get_memory_value(address_read, pid_read, tam_read);
-                buffer_content->size = address_read;
-                buffer_content->pid = pid_read;
+                buffer_content->size = 0;
+                buffer_content->pid = 0;
 
-                log_debug(loggerMemoria, "%s", buffer_content->content);
+                
 
                 int size_buffer_read;
                 package_read->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_content, &size_buffer_read);
@@ -97,7 +97,7 @@ void* handle_package_cpu(int *cpu_socket){
                 send_package_with_instruction(package_read, cpu_socket);
                 break;
             default:
-                log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
+                log_error(loggerMemoria, "Operación no reconocida: %d\n", package->op_code);
                 free(package->buffer);
                 free(package);
                 break;
@@ -137,6 +137,8 @@ int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
 
         t_page_entry *entry = list_get(current_table->entries, to_get);
 
+        process->metrics->cant_access_page_table++;
+
         if (entry->is_final_level == 1) {
             t_page *page = (t_page *)entry->next_level;
             if (page->page_number == buffer->page_number)
@@ -156,25 +158,61 @@ char* get_instruction(int pid, int pc){
         return NULL; 
      }
      
-    log_info(loggerMemoria, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s>", pid, pc, process->instructions[pc]);
+    log_info(loggerMemoria, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s>\n", pid, pc, process->instructions[pc]);
     process->metrics->cant_request_instruction++;
     return process->instructions[pc];
 }
 
-char* get_memory_value(u_int32_t address, int pid, int size){
+// void* get_memory_value(u_int32_t address, int pid, int size){
+//     t_process* process = process_id_search(pid);
+//     if(process == NULL){
+//         return NULL; 
+//     }
+
+//     void* value = malloc(size);
+//     pthread_mutex_lock(&mutex_write_read_memory);
+//     memcpy(value, memory->space_memory + address, size);
+//     pthread_mutex_unlock(&mutex_write_read_memory);
+//     process->metrics->cant_read_memory++;
+//     log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>\n", pid, address, size);
+//     log_info(loggerMemoria, "leyo1111:%s", value);
+//     return value;
+// } 
+
+char* get_memory_value(u_int32_t address, int pid, int size) {
     t_process* process = process_id_search(pid);
-    if(process == NULL){
+    if (process == NULL) {
         return NULL; 
     }
 
-    char* value = malloc(size);
+    char* value = malloc(size + 1); // +1 por si es string, para el '\0'
+    if (value == NULL) {
+        return NULL;
+    }
+
+    if (memory->space_memory == NULL) {
+        log_error(loggerMemoria, "Memoria principal no inicializada");
+        return NULL;
+    }
+
+    if (address + size > memory->cant_frames * atoi(tam_pagina)) {
+        log_error(loggerMemoria, "Dirección de lectura inválida: %u + %d excede memoria", address, size);
+        return NULL;
+    }
+
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, size);
     pthread_mutex_unlock(&mutex_write_read_memory);
+
+    value[size] = '\0'; // Asegura terminación si es string, no afecta binario
+
     process->metrics->cant_read_memory++;
-    log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>", pid, address, size);
+    log_info(loggerMemoria, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%d>\n", pid, address, size);
+
+
+
     return value;
-} 
+}
 
 void* read_full_page(u_int32_t address, int pid, int size){
     t_process* process = process_id_search(pid);

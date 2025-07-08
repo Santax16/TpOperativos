@@ -7,38 +7,28 @@
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 
-int search_tlb(int PID, int page){
 
-    t_tlb_entry* data = malloc(sizeof(t_tlb_entry));
-    data->page_number = 100;
+int search_tlb(int PID, int page){
 
     log_debug(loggerCPU, "tam tlb%d", list_size(tlb));
 
     for (int i = 0; i < list_size(tlb); i++) {
 
-        data = list_get(tlb,i);
-
-        log_debug(loggerCPU, "piddata %d", data->pid);
-        log_debug(loggerCPU, "pagedata %d", data->page_number);
-        log_debug(loggerCPU, "parampid %d", PID);
-        log_debug(loggerCPU, "paramdata %d", page);
+        t_tlb_entry* data = list_get(tlb, i);
 
         if (data->pid == PID && data->page_number == page){
             
-            data = list_remove(tlb,i);
+            data = list_remove(tlb, i);
             data->timestamp = time(NULL);
-            data->page_number = page;
-            data->pid = PID;
             list_add(tlb, data);
 
             log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d\n", data->pid, data->page_number);
-            free(data);
+           
             return i;
         }
     }
 
     log_info(loggerCPU, "PID: %d - TLB MISS - Página: %d\n", PID, page);
-    free(data);
     return -1;
 }
 
@@ -53,7 +43,7 @@ void add_tlb_FIFO(int pid, int page, int frame){
       list_remove(tlb, 0);
     
     list_add(tlb, entry_to_add);
-    free(entry_to_add);
+    // free(entry_to_add);
 }
 
 void add_tlb_LRU(int pid, int page, int frame) {
@@ -70,7 +60,7 @@ void add_tlb_LRU(int pid, int page, int frame) {
     
     entry_to_add->timestamp = time(NULL);
     list_add(tlb, entry_to_add);
-    free(entry_to_add);
+    // free(entry_to_add);
 }
 
 bool compareTimestamp(void* a, void* b) {
@@ -106,15 +96,15 @@ void add_to_tlb(int pid, int page, int frame) {
         entry_to_add->timestamp = time(NULL);
         log_debug(loggerCPU, "Estoy guardando una pagina en TLB con page %d", entry_to_add ->page_number);
         list_add(tlb,entry_to_add);
-        free(entry_to_add);
+        // free(entry_to_add);
     }
 }
 
-void free_tlb(){
-    list_destroy_and_destroy_elements(tlb, free);
-    tlb = NULL;
-    return;
-}
+// void free_tlb(){
+//     list_destroy_and_destroy_elements(tlb, free);
+//     tlb = NULL;
+//     return;
+// }
   
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -126,11 +116,11 @@ t_cache_entry *search_cache(int PID, int page){
 
     t_cache_entry *data = malloc(sizeof(t_cache_entry));
 
-    for (int i = list_size(cache) - 1; i >= 0; i--) {
+    for (int i = 0;  i < list_size(cache); i++){
 
         data = list_get(cache,i);
 
-        if (data->page_number == page) {
+        if (data->page_number == page && data->pid == PID){
 
             data->referenced = true;
             log_info(loggerCPU, "PID: %d - CACHE HIT - Página: %d \n", PID, data->page_number);
@@ -142,10 +132,6 @@ t_cache_entry *search_cache(int PID, int page){
     
     log_info(loggerCPU, "PID: %d - CACHE MISS - Página: %d\n", PID, page);
     data->content = NULL;
-    data->modified = 0;
-    data->referenced = 0;
-    data->pid = PID;
-    data->page_number = page;
     data->frame_number = -1;
     return data;
 }
@@ -178,6 +164,7 @@ void *read_memory(u_int32_t address, int tam, int PID){
     
     t_buffer_ADDRESS_SIZE_TO_MEMORY * buffer = malloc(sizeof(t_buffer_ADDRESS_SIZE_TO_MEMORY));
 
+    buffer->pid = PID;
     buffer->address = address;
     buffer->size = tam;
 
@@ -191,11 +178,11 @@ void *read_memory(u_int32_t address, int tam, int PID){
 
     t_package *package_result = receive_package_CPU(memory_cpu_socket);
 
-    t_buffer_CONTENT_SIZE_TO_CPU * buffer_response = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+    t_buffer_CONTENT_SIZE_TO_CPU *buffer_response = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
 
     buffer_response = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
 
-    log_debug(loggerCPU, " PID: %d - Acción: LEER - Dirección Física: %u - Valor: %s\n", PID, address, buffer_response->content);
+    log_info(loggerCPU, " PID: %d - Acción: LEER - Dirección Física: %u - Valor: %s\n", PID, address, buffer_response->content);
 
     return NULL;
 }
@@ -208,7 +195,10 @@ int write_memory(u_int32_t address, char* value, int pid){
 
     buffer->pid = pid;
     buffer->size = address;
-    buffer->content = strdup(value);
+    buffer->content = value;
+
+    if(buffer->content == NULL)
+     return 0;
 
     int size_buffer;
     package->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer, &size_buffer);
@@ -230,24 +220,24 @@ int write_memory(u_int32_t address, char* value, int pid){
 }
 
 
-void add_to_cache(int pid, int page, t_cache_entry *entry) {
+void add_to_cache(t_cache_entry *entry) {
 
     t_cache_entry* to_add = malloc(sizeof(t_cache_entry));
-    to_add = entry;
-    to_add->pid = pid;
-    to_add->page_number = page;
+    to_add->pid = entry->pid;
+    to_add->page_number = entry->page_number;
+    to_add->content = strdup(entry->content);
 
     if (list_size(cache) < atoi(entradas_cache)){
 
         list_add(cache, to_add);
-        log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", pid, page);
+        log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
     } else {
-        replace_with_clock(to_add, pid);
+        replace_with_clock(to_add);
     }
     return;
 }
 
-void replace_with_clock(t_cache_entry* to_add, int pid) {
+void replace_with_clock(t_cache_entry* to_add){
 
     while (1) {
         
@@ -256,11 +246,15 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
             
             if (candidate->modified == 1) {
                 u_int32_t physical_addres = (candidate->frame_number * PAGE_TAM + 0);
-                write_memory(physical_addres, candidate->content, pid);
-                log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d\n", candidate->pid, candidate->page_number);
+                int result = write_memory(physical_addres, candidate->content, to_add->pid);
+                if(result != 0){
+                    log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
+                }
+                
+                log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d\n", to_add->pid, to_add->page_number);
             }
-            list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
+            list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
             clock_to_cache = (clock_to_cache + 1) % atoi(entradas_cache);
             return;
         }
@@ -270,7 +264,7 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
     return;
 }
 
- t_translate_result translate_logical_to_physical_address(t_logical_address* logical_addr, cpu_context_t* context) {
+ t_translate_result translate_logical_to_physical_address(t_logical_address* logical_addr, cpu_context_t* context, char*to_write) {
 
     t_translate_result result;
     result.hit_cache = false;
@@ -334,24 +328,24 @@ void replace_with_clock(t_cache_entry* to_add, int pid) {
                     
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
                     
-                    free(entry);
+                    // free(entry);
                     // free(content);
                     // free(buffer_to_add);
                     // free(package_result);
                     return result;
 
             }
-        
-            add_to_cache(context->pid, logical_addr->page_number,entry);
+            entry->content = strdup(to_write);
+            add_to_cache(entry);
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            free(entry);
+            // free(entry);
             return result;
         }
         
         usleep(atoi(retardo_cache) * 1000);
         result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
         result.cache_entry = entry;
-        free(entry);
+        // free(entry);
         result.hit_cache = true;
         return result;
     }
