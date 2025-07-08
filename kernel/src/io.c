@@ -58,7 +58,24 @@ void manage_io_connection(int io_socket, char *io_name){
     pthread_mutex_lock(&mutex_io);
     list_add(devices_list, io_device);
     pthread_mutex_unlock(&mutex_io);
+
+    // pthread_t io_thread;
+    // pthread_create(&pthread_io_thread, NULL, wait_end_of_io, io_device);
+    // pthread_detach(io_thread);
 }
+
+// void *wait_end_of_io( t_io_devices* io_device){
+
+//     while(1){
+//         t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
+
+//         if(package == NULL)
+//         {
+//             log_error(loggerKernel, "IO %s se deconecto\n", io_device->io_socket);
+//             end_proccess_io_disc(io_device);
+//         }
+//     }
+// }
 
 // void *wait_end_of_io(void* arg){
     

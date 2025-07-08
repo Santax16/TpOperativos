@@ -140,10 +140,9 @@ typedef struct {
     int* entries;
 } t_buffer_PID_PAGE_ENTRIES;
 
-typedef struct {
-    int pid;
-    int frame_number;
-} t_buffer_PID_FRAME_TO_MEMORY;
+// typedef struct {
+//     int frame_number;
+// } t_buffer_PID_FRAME_TO_MEMORY;
 
 typedef struct {
 	int pid;
@@ -195,8 +194,8 @@ t_buffer_PID_to_kernel_io *deserialize_buffer_PID_to_kernel_io(void* buffer);
 void* serialize_buffer_PID_PAGE_ENTRIES(t_buffer_PID_PAGE_ENTRIES* buffer, int* bytes);
 t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer);
 
-void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes);
-t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer);
+// void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes);
+// t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer);
 
 void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes);
 t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffer);

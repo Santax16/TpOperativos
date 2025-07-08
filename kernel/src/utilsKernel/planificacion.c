@@ -8,7 +8,7 @@
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 
-int global_pid = 1;
+int global_pid = 0;
 
 t_list * io_devices;
 
@@ -260,7 +260,7 @@ void* long_term_planning(void *arg) {
 
     while(1){
             
-        if(global_pid == 1){
+        if(global_pid == 0){
                 
             t_long_term_args *args = (t_long_term_args *) arg;
 

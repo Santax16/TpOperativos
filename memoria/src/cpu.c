@@ -4,9 +4,8 @@
 sem_t sem1;
 pthread_mutex_t mutex_write_read_memory;
 
-void* handle_package_cpu(int *cpu_socket1){
+void* handle_package_cpu(int *cpu_socket){
 
-    int cpu_socket = cpu_socket1;
     while(1){
         
         t_package *package = receive_package(cpu_socket);
@@ -53,17 +52,9 @@ void* handle_package_cpu(int *cpu_socket1){
                 usleep(atoi(retardo_memoria));
                 t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
 
-                int frame_response = frame_request_to_logical_address(buffer_request); 
+                int frame_response = frame_request_to_logical_address(buffer_request);
 
-                t_package *package_frame = create_package_to_send_instruction(PACKAGE, REQUEST_FRAME);
-                t_buffer_PID_FRAME_TO_MEMORY *buffer_frame = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
-                buffer_frame->pid = buffer_request->pid;
-                buffer_frame->frame_number = frame_response;
-                
-                int size_buffer; 
-                package_frame->buffer = serialize_buffer_PID_FRAME_TO_MEMORY(buffer_frame, &buffer_size);
-                package_frame->buffer_size = size_buffer;
-                send_package_with_instruction(package_frame, cpu_socket);
+                send(cpu_socket,&frame_response, sizeof(int),0);
                 break;
                 
             case WRITE_MEMORY:
@@ -89,6 +80,8 @@ void* handle_package_cpu(int *cpu_socket1){
                 u_int32_t address_read = buffer_read->address;
                 int tam_read = buffer_read->size;
                 int pid_read = buffer_read->pid; 
+
+                log_debug(loggerMemoria, "%d", pid_read);
           
                 t_package *package_read = create_package_to_send_instruction(PACKAGE, READ_OK);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_content = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
@@ -96,10 +89,12 @@ void* handle_package_cpu(int *cpu_socket1){
                 buffer_content->size = address_read;
                 buffer_content->pid = pid_read;
 
+                log_debug(loggerMemoria, "%s", buffer_content->content);
+
                 int size_buffer_read;
                 package_read->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_content, &size_buffer_read);
                 package_read->buffer_size = size_buffer_read;
-                send_package_with_instruction(package_frame, cpu_socket);
+                send_package_with_instruction(package_read, cpu_socket);
                 break;
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d", package->op_code);
@@ -135,9 +130,10 @@ int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
 
     t_process *process = process_id_search(buffer->pid);
     t_page_table *current_table = process->page_table;
+    int to_get;
 
     for (int i = 0; i < buffer->entries_cant; i++) {
-        int to_get = buffer->entries[i];
+        to_get = buffer->entries[i];
 
         t_page_entry *entry = list_get(current_table->entries, to_get);
 
@@ -165,13 +161,13 @@ char* get_instruction(int pid, int pc){
     return process->instructions[pc];
 }
 
-void* get_memory_value(u_int32_t address, int pid, int size){
+char* get_memory_value(u_int32_t address, int pid, int size){
     t_process* process = process_id_search(pid);
     if(process == NULL){
         return NULL; 
     }
 
-    void* value = malloc(size);
+    char* value = malloc(size);
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, size);
     pthread_mutex_unlock(&mutex_write_read_memory);

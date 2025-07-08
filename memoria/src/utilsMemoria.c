@@ -65,7 +65,7 @@ t_process* process_id_search(int pid) {
         }
     }
     
-    log_error(loggerMemoria, "El proceso con el PID %d no se encontro en memoria \n", pid);
+    // log_error(loggerMemoria, "El proceso con el PID %d no se encontro en memoria \n", pid);
     return NULL;
 }
 

@@ -420,34 +420,28 @@ t_buffer_PID_PAGE_ENTRIES* deserialize_buffer_PID_PAGE_ENTRIES(void* buffer) {
 // BUFFER PARA EL PAQUETE QUE ENVIA CPU A MEMORIA PIDIENDOLE LA PAGINA
 //---------------------------------------------------------------------------------------------------------------------
 
-void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes) {
+// void *serialize_buffer_PID_FRAME_TO_MEMORY(t_buffer_PID_FRAME_TO_MEMORY *buffer, int *bytes) {
 
-	*bytes = sizeof(int) * 2;
-	void *serialized_buffer = malloc(*bytes);
-	int offset = 0;
+// 	*bytes = sizeof(int) ;
+// 	void *serialized_buffer = malloc(*bytes);
+// 	int offset = 0;
 
-	memcpy(serialized_buffer + offset, &(buffer->pid), sizeof(int));
-	offset += sizeof(int);
+//     memcpy(serialized_buffer + offset, &(buffer->frame_number), sizeof(int));
+// 	offset += sizeof(int);
 
-    memcpy(serialized_buffer + offset, &(buffer->frame_number), sizeof(int));
-	offset += sizeof(int);
+// 	return serialized_buffer;
+// }
 
-	return serialized_buffer;
-}
-
-t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer) {
+// t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffer) {
     
-    t_buffer_PID_FRAME_TO_MEMORY* deserialized_buffer = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
-    int offset = 0;
+//     t_buffer_PID_FRAME_TO_MEMORY* deserialized_buffer = malloc(sizeof(t_buffer_PID_FRAME_TO_MEMORY));
+//     int offset = 0;
 
-    memcpy(&(deserialized_buffer->pid), buffer + offset, sizeof(int));
-    offset += sizeof(int);
+//     memcpy(&(deserialized_buffer->frame_number), buffer + offset, sizeof(int));
+//     offset += sizeof(int);
 
-    memcpy(&(deserialized_buffer->frame_number), buffer + offset, sizeof(int));
-    offset += sizeof(int);
-
-    return deserialized_buffer;
-}
+//     return deserialized_buffer;
+// }
 
 //------------------------------------------------------------------------------------------------------------------------
 // BUFFER PARA EL PAQUETE QUE ENVIA MEMORIA A CPU CON EL CONTENIDO DEL MARCO Y SU TAMAÑO
@@ -455,7 +449,7 @@ t_buffer_PID_FRAME_TO_MEMORY *deserialize_buffer_PID_FRAME_TO_MEMORY(void* buffe
 
 void *serialize_buffer_CONTENT_SIZE_TO_CPU(t_buffer_CONTENT_SIZE_TO_CPU *buffer, int *bytes) {
 
-    int size_name = strlen(buffer->content) + 1;
+    int size_name = strlen(buffer->content)+1;
 	*bytes = size_name + sizeof(u_int32_t)+sizeof(int);
     
 	void *serialized_buffer = malloc(*bytes);

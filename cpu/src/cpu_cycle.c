@@ -80,7 +80,6 @@ void execute_instruction(cpu_context_t* context) {
             address->value = logical_address;
 
             t_translate_result translate_result = translate_logical_to_physical_address(address, context);
-
             if(translate_result.hit_cache == 1){
                
                 translate_result.cache_entry->modified = 1;
@@ -94,7 +93,7 @@ void execute_instruction(cpu_context_t* context) {
                 if(correct_write == -1)
                   log_error(loggerCPU, "PID: %d - Error al escribir en memoria", context->pid);
                 else 
-                  log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", context->pid, translate_result.physical_address, value);
+                  log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, value);
 
             }
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
@@ -122,6 +121,7 @@ void execute_instruction(cpu_context_t* context) {
             
         } 
          else{
+            log_debug(loggerCPU, "%d", context->pid);
                read_memory(address, atoi(value), context->pid);
              }
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);

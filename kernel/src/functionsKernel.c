@@ -350,6 +350,11 @@ t_package *receive_package_with_interrupt_reason(int socket)
     package->buffer = malloc(package->buffer_size);
     recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
   }
+
+  if(package->message_type == PACKAGE && package->buffer_size <= 0)
+  {
+    return NULL;
+  }
   
   return package;
 }
@@ -490,3 +495,10 @@ t_cpu * remove_cpu_from_pid(int PID){
     }
     return NULL;
 }
+
+//FUNCION PARA MATAR EL PROCESO CUANDO SE DECONECTA LA IO
+/*
+void end_proccess_io_disc(io_device){
+    
+}
+*/
