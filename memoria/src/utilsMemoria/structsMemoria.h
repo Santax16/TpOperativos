@@ -63,8 +63,6 @@ typedef struct{
 typedef struct{
     FILE* swap_file;
     t_list* page_in_swap;
-    t_bitarray* frames_swap;
-    int page_size;
 } t_swap; 
 
 

@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
                     continue;
                 }
 
-                if (buffer->pid <= 0) {
+                if (buffer->pid < 0) {
                     log_error(loggerIO, "PID inválido: %d", buffer->pid);
                     free(buffer);
                     delete_package(package);

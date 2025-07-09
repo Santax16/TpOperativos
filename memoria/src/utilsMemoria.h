@@ -6,6 +6,7 @@
 #include <utils/utilsClient.h>
 
 void init_memory_list();
+void init_swap_list();
 void start_semaphores_memory();
 void wait_request_kernel(t_package *package);
 void read_configs_memory(t_config * config);

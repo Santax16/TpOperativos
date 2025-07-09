@@ -46,7 +46,8 @@ void decode_instruction(cpu_context_t* context, char *instruction){
         strcmp(context->current_instruction->name, "EXIT") != 0 &&
         strcmp(context->current_instruction->name, "GOTO") != 0 &&
         strcmp(context->current_instruction->name, "WRITE") != 0 &&
-        strcmp(context->current_instruction->name, "READ") != 0) {
+        strcmp(context->current_instruction->name, "READ") != 0 &&
+        strcmp(context->current_instruction->name, "DUMP_MEMORY") != 0) {
         
         log_error(loggerCPU, " La Instruccion no es correcta: %s", context->current_instruction->name);
         context->state = INTERRUPTED;

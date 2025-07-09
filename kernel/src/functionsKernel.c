@@ -253,7 +253,7 @@ void change_status(t_PCB* pcb, t_status_process status){
         pcb->chronometer_burst = temporal_create();
     }
 
-    //Terminamos  el cronometro del estado anterior
+    //Terminamos el cronometro del estado anterior
     int time_in_status = temporal_gettime(pcb->chronometer);
     pcb->MT[pcb->status] += time_in_status;
     

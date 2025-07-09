@@ -1007,6 +1007,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
     // este hilo actua en el unico caso de que el tiempo de IO sea mayor y haya que mandarlo a SUSP BLOCK
     int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer, pcb_exec);
+    // pthread_detach(&pthread_io_blocked);
     pthread_detach(&pthread_io_blocked);
 
     t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
@@ -1024,7 +1025,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             pthread_mutex_lock(&mutex_io);
             if (searched_io->disconnected || searched_io->blocked_process == NULL) {
             pthread_mutex_unlock(&mutex_io);
-            break; // Salí del ciclo, la IO ya fue desconectada y liberada
+            break;
             }   
             pthread_mutex_unlock(&mutex_io);
 
@@ -1065,7 +1066,9 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             //Ahora toca esperar que la IO responda 
             // t_package *response = receive_package_with_interrupt_reason(searched_io->io_socket);
 
+            log_debug(loggerKernel, "VOY A ENTRAR AL RECEIVE EH");
             t_package *response = receive_package_with_interrupt_reason(searched_io->io_socket);
+            log_debug(loggerKernel, "ENTRE AL RECEIVE EH");
             if (response == NULL) {
                 log_error(loggerKernel, "IO %s desconectada durante recepción, proceso %d a EXIT", searched_io->io_name, pcb->PID);
                end_process_io_disc(searched_io);
@@ -1115,8 +1118,8 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     list_add(block_list, pcb_exec);
     pthread_mutex_unlock(&mutex_block_list);
 
-    pthread_create(&pthread_dump_memory, NULL, suspension_timer, pcb_exec);
-    pthread_detach(&pthread_dump_memory);
+    int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer, pcb_exec);
+    pthread_detach(&pthread_io_blocked);
 
     char response[5];
     recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
@@ -1204,6 +1207,7 @@ void *suspension_timer(t_PCB *pcb){
         send_package(package, memory_socket);
 
         pthread_mutex_lock(&mutex_susp_ready_list);
+        sem_post()
         if(list_size(susp_ready_list) != 0){
 
             while(list_size(susp_ready_list) != 0){

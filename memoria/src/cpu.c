@@ -141,6 +141,8 @@ int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
     for (int i = 0; i < buffer->entries_cant; i++) {
         to_get = buffer->entries[i];
 
+        log_debug(loggerMemoria, "to_get: %d, list_size: %d", to_get, list_size(current_table->entries));
+
         if (to_get >= list_size(current_table->entries)) {
             return -1;
         }
@@ -242,7 +244,7 @@ void write_memory_value(u_int32_t address, char* value, int pid){
         return NULL; 
     }
     pthread_mutex_lock(&mutex_write_read_memory);
-    memcpy(memory->space_memory + address, value, strlen(value));
+    memcpy(memory->space_memory + address, value, strlen(value) + 1);
     pthread_mutex_unlock(&mutex_write_read_memory);
     process->metrics->cant_write_memory++;
     return;
