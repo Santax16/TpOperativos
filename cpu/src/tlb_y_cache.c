@@ -158,7 +158,7 @@ int calculate_level_entry(int page_number, int level) {
     return (page_number / divisor) % ENTRIES_CANT;
 }
 
-void *read_memory(u_int32_t address, int tam, int PID){
+char *read_memory(u_int32_t address, int tam, int PID){
 
     t_package* package = create_package(PACKAGE, READ_MEMORY);
     
@@ -184,7 +184,7 @@ void *read_memory(u_int32_t address, int tam, int PID){
 
     log_info(loggerCPU, " PID: %d - Acción: LEER - Dirección Física: %u - Valor: %s\n", PID, address, buffer_response->content);
 
-    return NULL;
+    return buffer_response->content;
 }
 
 int write_memory(u_int32_t address, char* value, int pid){
@@ -265,7 +265,7 @@ void replace_with_clock(t_cache_entry* to_add){
     return;
 }
 
-t_translate_result translate_logical_to_physical_address_to_read(t_logical_address* logical_addr, cpu_context_t* context, char*to_write) {
+t_translate_result translate_logical_to_physical_address_to_read(t_logical_address* logical_addr, cpu_context_t* context, int size) {
 
     t_translate_result result;
     result.hit_cache = false;
@@ -336,20 +336,17 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     return result;
 
             }
-            entry->content = strdup(to_write);
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
-            add_to_cache(entry);
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            
-            // free(entry);
+            entry->content = read_memory(result.physical_address, size, entry->pid);
+            add_to_cache(entry);
             return result;
         }
         
         usleep(atoi(retardo_cache) * 1000);
         result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
         result.cache_entry = entry;
-        // free(entry);
         result.hit_cache = true;
         return result;
     }

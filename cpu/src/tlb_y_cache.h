@@ -22,6 +22,7 @@ void clean_cache_with_pid(int pid);
 
 // Función para traducir dirección virtual a física
 t_translate_result translate_logical_to_physical_address_to_write(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 
+t_translate_result translate_logical_to_physical_address_to_read(t_logical_address* logical_adrr, cpu_context_t* context, int size);
 
 // Funciones de traducción de direcciones
 int search_in_page_table (int pid, t_logical_address *logical_address);
@@ -29,7 +30,7 @@ int calculate_page_number(int logical_address);
 int calculate_level_entry(int page_number, int level);
 int calculate_offset(int logical_address);
 
-void* read_memory(u_int32_t address, int tam,int PID);
+char* read_memory(u_int32_t address, int tam,int PID);
 int write_memory(u_int32_t address, char* value, int pid);
 
 #endif // TLB_Y_CACHE_H
