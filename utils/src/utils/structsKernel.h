@@ -42,6 +42,13 @@ typedef struct {
     bool free;
     bool disconnected;
 } t_io_devices;
+
+typedef struct{
+    int time_ms;
+    int PID;
+    t_io_devices * device;
+}t_io_thread_args;
+
 typedef struct {
     int pid;
     int time;

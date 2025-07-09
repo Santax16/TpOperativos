@@ -35,4 +35,9 @@ typedef struct {
     double previous_actual_burst; // (R(n))
 }t_PCB;
 
+typedef struct{
+    t_PCB* pcb;
+    int socket;
+}t_susp_timer_thread_args;
+
 #endif /* PCB_H */
