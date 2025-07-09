@@ -29,19 +29,18 @@ t_package *receive_package_with_interrupt_reason_safe(int socket)
     t_package* package = malloc(sizeof(t_package));
     int ret;
 
-    // Recibir message_type
     ret = recv(socket, &(package->message_type), sizeof(t_message_type), MSG_WAITALL);
     if (ret <= 0) { free(package); return NULL; }
 
-    // Recibir op_code
+    
     ret = recv(socket, &(package->op_code), sizeof(t_op_code), MSG_WAITALL);
     if (ret <= 0) { free(package); return NULL; }
 
-    // Recibir buffer_size
+   
     ret = recv(socket, &(package->buffer_size), sizeof(int), MSG_WAITALL);
     if (ret <= 0) { free(package); return NULL; }
 
-    // Recibir buffer si corresponde
+    
     if(package->buffer_size > 0){
         package->buffer = malloc(package->buffer_size);
         ret = recv(socket, (package->buffer), package->buffer_size, MSG_WAITALL);
@@ -54,7 +53,7 @@ t_package *receive_package_with_interrupt_reason_safe(int socket)
         package->buffer = NULL;
     }
 
-    // Validación extra (opcional)
+   
     if(package->message_type == PACKAGE && package->buffer_size <= 0)
     {
         if(package->buffer) free(package->buffer);
