@@ -497,8 +497,47 @@ t_cpu * remove_cpu_from_pid(int PID){
 }
 
 //FUNCION PARA MATAR EL PROCESO CUANDO SE DECONECTA LA IO
-/*
-void end_proccess_io_disc(io_device){
+void end_process_io_disc(t_io_devices *io_device){
     
+    log_debug(loggerKernel, "SE DESCONECTO UNA IOOO");
+
+    pthread_mutex_lock(&io_blocked_mutex);
+    while (!queue_is_empty(io_device->blocked_process)) {
+        t_io_blocked *blocked = queue_pop(io_device->blocked_process);
+        int pid = blocked->pid;
+        free(blocked);
+        
+        pthread_mutex_lock(&mutex_block_list);
+        t_PCB* pcb = list_remove_by_pid(block_list, pid);
+        pthread_mutex_unlock(&mutex_block_list);
+
+        if (pcb == NULL) {
+            pthread_mutex_lock(&mutex_susp_block_list);
+            pcb = list_remove_by_pid(susp_block_list, pid);
+            pthread_mutex_unlock(&mutex_susp_block_list);
+        }
+
+        if (pcb != NULL) {
+            log_debug(loggerKernel, "## (%d) - Proceso %s pasa a EXIT por desconexión", pid, io_device->io_name);
+            manage_syscall_exit(pcb);
+        } else {
+            log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
+        }
+    }
+    pthread_mutex_unlock(&io_blocked_mutex);
+
+    pthread_mutex_lock(&mutex_io);
+    for(int i = 0; i < list_size(devices_list); i++) {
+        t_io_devices* dev = list_get(devices_list, i);
+        if (dev->io_socket == io_device->io_socket) {
+            list_remove(devices_list, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_io);
+
+    free(io_device->io_name);
+    queue_destroy(io_device->blocked_process);
+    free(io_device);
 }
-*/
+

@@ -29,6 +29,7 @@ extern pthread_t listen_io_thread;
 extern pthread_t memory_thread;
 extern pthread_t io_thread;
 extern pthread_t pthread_io_blocked;
+extern pthread_t pthread_io_thread;
 
 //Handshakes
 extern int kernel_dispatch_socket;

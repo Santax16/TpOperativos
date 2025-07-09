@@ -945,11 +945,10 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     for (int i = 0; i < list_size(devices_list); i++){
         
         t_io_devices *device = list_get(devices_list, i);
-
         normalized_io_name = normalize_string(device->io_name);
         normalized_buffer_io_name = normalize_string(buffer->io_name);
         
-        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0 && device->free == 1){       
+        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){       
             device = list_remove(devices_list, i);
             log_debug(loggerKernel, "Encontre la IO %s", normalized_io_name);
             searched_io = device;
@@ -1080,6 +1079,136 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     free(buffer);
     return;
 }
+
+// void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec){
+
+//     char *normalized_io_name;
+//     char *normalized_buffer_io_name;
+//     t_io_devices *searched_io = NULL;
+//     bool device_exists = false;
+
+//     pthread_mutex_lock(&mutex_io);
+
+//     // Primero verificamos si existe algún dispositivo con ese nombre
+//     for (int i = 0; i < list_size(devices_list); i++){
+//         t_io_devices *device = list_get(devices_list, i);
+//         normalized_io_name = normalize_string(device->io_name);
+//         normalized_buffer_io_name = normalize_string(buffer->io_name);
+        
+//         if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
+//             device_exists = true;
+//             // Buscamos el primer dispositivo libre con ese nombre
+//             if(device->free == 1){
+//                 searched_io = device;
+//                 break;
+//             }
+//         }
+//     }
+//     pthread_mutex_unlock(&mutex_io);
+
+//     // Si no existe ningún dispositivo con ese nombre, el proceso va a EXIT
+//     if (!device_exists) {
+//         log_error(loggerKernel, "No se encontro el dispositivo %s \n", buffer->io_name); 
+//         t_package *response_package = create_package(MESSAGE, STOP_EXEC);
+
+//         pthread_mutex_lock(&mutex_cpu_list);
+//         t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
+//         pthread_mutex_unlock(&mutex_cpu_list);
+
+//         send_package(response_package, cpu_in_use->socket_dispatch);
+//         manage_syscall_exit(pcb_exec);
+//         free(buffer);
+//         return;
+//     }
+
+//     // Si existe el dispositivo pero no hay instancias libres, agregamos a la cola de espera
+//     if (searched_io == NULL) {
+//         // Buscamos cualquier dispositivo con ese nombre para agregarlo a su cola
+//         pthread_mutex_lock(&mutex_io);
+//         for (int i = 0; i < list_size(devices_list); i++){
+//             t_io_devices *device = list_get(devices_list, i);
+//             normalized_io_name = normalize_string(device->io_name);
+//             normalized_buffer_io_name = normalize_string(buffer->io_name);
+            
+//             if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
+//                 searched_io = device;
+//                 break;
+//             }
+//         }
+//         pthread_mutex_unlock(&mutex_io);
+//     }
+
+//     // Sacamos el proceso de EXEC y liberamos la CPU
+//     pthread_mutex_lock(&mutex_exec_list);
+//     pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
+//     pthread_mutex_unlock(&mutex_exec_list);
+
+//     t_package *response_package = create_package(MESSAGE, STOP_EXEC);
+
+//     pthread_mutex_lock(&mutex_cpu_list);
+//     t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
+//     pthread_mutex_unlock(&mutex_cpu_list);
+
+//     send_package(response_package, cpu_in_use->socket_dispatch);
+
+//     pthread_mutex_lock(&mutex_cpu_list);
+//     t_cpu * cpu_free_now = remove_cpu_from_pid(pcb_exec->PID);
+//     pthread_mutex_unlock(&mutex_cpu_list);
+
+//     cpu_free_now->isFree = 1;
+//     cpu_free_now->PID_in_exec = NULL;
+
+//     pthread_mutex_lock(&mutex_cpu_list);
+//     list_add(cpu_list, cpu_free_now);
+//     pthread_mutex_unlock(&mutex_cpu_list);
+
+//     sem_post(&sem_cpu_free);
+    
+//     change_status(pcb_exec, BLOCKED);
+
+//     pthread_mutex_lock(&mutex_block_list);
+//     list_add(block_list, pcb_exec);
+//     pthread_mutex_unlock(&mutex_block_list);
+
+//     // Iniciamos el timer de suspensión
+//     int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer , pcb_exec);
+//     pthread_detach(&pthread_io_blocked);
+
+//     // Creamos la estructura de IO bloqueada
+//     t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
+//     blocked_io->time = buffer->time_ms;
+//     blocked_io->pid = pcb_exec->PID;
+
+//     pthread_mutex_lock(&io_blocked_mutex);
+//     queue_push(searched_io->blocked_process, blocked_io);
+//     pthread_mutex_unlock(&io_blocked_mutex);
+
+//     // Si el dispositivo está libre, lo enviamos inmediatamente
+//     if (searched_io->free == 1) {
+//         searched_io->free = 0;
+        
+//         t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
+//         t_buffer_IO_NAME_TIME_MS_SYSCALL_IO * buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+
+//         buffer_to_send->pid = pcb_exec->PID;
+//         buffer_to_send->pc = pcb_exec->PC;
+//         buffer_to_send->time_ms = buffer->time_ms;
+//         buffer_to_send->io_name = buffer->io_name;
+
+//         int size_buffer;
+//         package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
+//         package_to_send_io->buffer_size = size_buffer;
+        
+//         send_package(package_to_send_io, searched_io->io_socket);
+
+//         log_info(loggerKernel, "## (%d) Enviado a dispositivo IO %s", pcb_exec->PID, buffer->io_name);
+//     } else {
+//         log_info(loggerKernel, "## (%d) Agregado a cola de espera del dispositivo IO %s", pcb_exec->PID, buffer->io_name);
+//     }
+
+//     free(buffer);
+//     return;
+// }
 
 
 //SYSCALL_DUMP_MEMORY

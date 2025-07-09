@@ -57,7 +57,7 @@ typedef struct {
 
 typedef struct {
     bool hit_cache;
-    int physical_address;
+    u_int32_t physical_address;
     t_cache_entry* cache_entry;
 } t_translate_result;
 
