@@ -932,35 +932,35 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
     return;
 }
 
-//SYSCALL_IO
-void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec){
-
-    char *normalized_io_name;
-    char *normalized_buffer_io_name;
-
+void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec) {
+  
+    char *normalized_io_name, *normalized_buffer_io_name;
     t_io_devices *searched_io = NULL;
 
     pthread_mutex_lock(&mutex_io);
-
-    for (int i = 0; i < list_size(devices_list); i++){
-        
+    for (int i = 0; i < list_size(devices_list); i++) {
         t_io_devices *device = list_get(devices_list, i);
         normalized_io_name = normalize_string(device->io_name);
         normalized_buffer_io_name = normalize_string(buffer->io_name);
-        
-        if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){       
-            device = list_remove(devices_list, i);
-            log_debug(loggerKernel, "Encontre la IO %s", normalized_io_name);
+        if (strcmp(normalized_io_name, normalized_buffer_io_name) == 0) {
+
+            if( device->free == 1){
             searched_io = device;
-            searched_io->free = 0;
-            list_add(devices_list, searched_io);
             break;
-       }
+            }
+
+            if (searched_io == NULL) 
+                searched_io = device; 
+          
+        }
     }
+
     pthread_mutex_unlock(&mutex_io);
 
     if (searched_io == NULL) {
-        log_error (loggerKernel, "No se encontro el dispositivo %s \n", buffer->io_name); 
+
+        log_error(loggerKernel, "No se encontró el dispositivo %s", buffer->io_name);
+
         t_package *response_package = create_package(MESSAGE, STOP_EXEC);
 
         pthread_mutex_lock(&mutex_cpu_list);
@@ -973,243 +973,120 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         return;
     }
 
-    else{
+    // lo paso a blocked y sigo la logica de ejecucion
+    pthread_mutex_lock(&mutex_exec_list);
+    pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
+    pthread_mutex_unlock(&mutex_exec_list);
 
-        pthread_mutex_lock(&mutex_exec_list);
-        pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
-        pthread_mutex_unlock(&mutex_exec_list);
+    t_package *response_package = create_package(MESSAGE, STOP_EXEC);
 
-        t_package *response_package = create_package(MESSAGE, STOP_EXEC);
+    pthread_mutex_lock(&mutex_cpu_list);
+    t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
+    pthread_mutex_unlock(&mutex_cpu_list);
 
-        pthread_mutex_lock(&mutex_cpu_list);
-        t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
-        pthread_mutex_unlock(&mutex_cpu_list);
+    send_package(response_package, cpu_in_use->socket_dispatch);
 
-        send_package(response_package, cpu_in_use->socket_dispatch);
+    pthread_mutex_lock(&mutex_cpu_list);
+    t_cpu *cpu_free = remove_cpu_from_pid(pcb_exec->PID);
+    pthread_mutex_unlock(&mutex_cpu_list);
 
-        pthread_mutex_lock(&mutex_cpu_list);
-        t_cpu * cpu_free_now = remove_cpu_from_pid(pcb_exec->PID);
-        pthread_mutex_unlock(&mutex_cpu_list);
+    cpu_free->isFree = 1;
+    cpu_free->PID_in_exec = NULL;
 
-        cpu_free_now->isFree = 1;
-        cpu_free_now->PID_in_exec = NULL;
+    pthread_mutex_lock(&mutex_cpu_list);
+    list_add(cpu_list, cpu_free);
+    pthread_mutex_unlock(&mutex_cpu_list);
 
-        pthread_mutex_lock(&mutex_cpu_list);
-        list_add(cpu_list, cpu_free_now);
-        pthread_mutex_unlock(&mutex_cpu_list);
+    sem_post(&sem_cpu_free);
 
-        sem_post(&sem_cpu_free);
-        
-        change_status(pcb_exec, BLOCKED);
+    change_status(pcb_exec, BLOCKED);
+    
+    pthread_mutex_lock(&mutex_block_list);
+    list_add(block_list, pcb_exec);
+    pthread_mutex_unlock(&mutex_block_list);
 
-        pthread_mutex_lock(&mutex_block_list);
-        list_add(block_list, pcb_exec);
-        pthread_mutex_unlock(&mutex_block_list);
+    // este hilo actua en el unico caso de que el tiempo de IO sea mayor y haya que mandarlo a SUSP BLOCK
+    int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer, pcb_exec);
+    pthread_detach(&pthread_io_blocked);
 
-        int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer , pcb_exec);
-        pthread_detach(&pthread_io_blocked);
+    t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
+    blocked_io->time = buffer->time_ms;
+    blocked_io->pid = pcb_exec->PID;
+    
+    pthread_mutex_lock(&io_blocked_mutex);
+    queue_push(searched_io->blocked_process, blocked_io);
+    pthread_mutex_unlock(&io_blocked_mutex);
 
-        t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
-        blocked_io->time = buffer->time_ms;
-        blocked_io->pid = pcb_exec->PID;
+    if (searched_io->free == 1) {
+        searched_io->free = 0;
+        while (1) {
 
-        pthread_mutex_lock(&io_blocked_mutex);
-        queue_push(searched_io->blocked_process, blocked_io);
-        pthread_mutex_unlock(&io_blocked_mutex);
+            pthread_mutex_lock(&mutex_io);
+            if (searched_io->disconnected || searched_io->blocked_process == NULL) {
+            pthread_mutex_unlock(&mutex_io);
+            break; // Salí del ciclo, la IO ya fue desconectada y liberada
+            }   
+            pthread_mutex_unlock(&mutex_io);
 
-        t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
-        t_buffer_IO_NAME_TIME_MS_SYSCALL_IO * buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+            pthread_mutex_lock(&io_blocked_mutex);
+            if (queue_is_empty(searched_io->blocked_process) == 1) {
+                searched_io->free = 1;
+                pthread_mutex_unlock(&io_blocked_mutex);
+                break;
+            }
 
-        buffer_to_send->pid = pcb_exec->PID;
-        buffer_to_send->pc = pcb_exec->PC;
-        buffer_to_send->time_ms = buffer->time_ms;
-        buffer_to_send->io_name = buffer->io_name;
+            t_io_blocked *next = queue_pop(searched_io->blocked_process);
+            pthread_mutex_unlock(&io_blocked_mutex);
 
-        int size_buffer;
-        package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
-        package_to_send_io->buffer_size = size_buffer;
-        
-        send_package(package_to_send_io, searched_io->io_socket);
+            pthread_mutex_lock(&mutex_block_list);
+            t_PCB *pcb = list_remove_by_pid(block_list, next->pid);
+            pthread_mutex_unlock(&mutex_block_list);
 
-        if(queue_size(searched_io->blocked_process) > 1){
+            t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
+            t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+            buffer_to_send->pid = pcb->PID;
+            buffer_to_send->pc = pcb->PC;
+            buffer_to_send->time_ms = next->time;
+            buffer_to_send->io_name = strdup(searched_io->io_name);
+            
+            int size_buffer;
+            package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
+            package_to_send_io->buffer_size = size_buffer;
 
-            sem_wait(&sem_io_free);
+            // send_package(package_to_send_io, searched_io->io_socket);
+            
+            int ret = send_package_safe(package_to_send_io, searched_io->io_socket);
+            if (ret == -1) {
+                log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", searched_io->io_name, pcb->PID);
+                end_process_io_disc(searched_io);
+                break; // Salir del ciclo
+            }
 
-        }
-        
-        usleep(buffer->time_ms);
-        
-        pthread_mutex_lock(&mutex_block_list);
-        t_PCB *pcb_exec_2 = list_remove_by_pid(block_list, pcb_exec->PID);
-        pthread_mutex_unlock(&mutex_block_list);
+            //Ahora toca esperar que la IO responda 
+            // t_package *response = receive_package_with_interrupt_reason(searched_io->io_socket);
 
-        if(pcb_exec_2 != NULL){
+            t_package *response = receive_package_with_interrupt_reason(searched_io->io_socket);
+            if (response == NULL) {
+                log_error(loggerKernel, "IO %s desconectada durante recepción, proceso %d a EXIT", searched_io->io_name, pcb->PID);
+               end_process_io_disc(searched_io);
+                break;
+            }
 
-            t_package* response_package = receive_package_with_interrupt_reason(searched_io->io_socket);
+            if (response->op_code == IO_COMPLETED) {
+                change_status(pcb, READY);
 
-            if(response_package->op_code == IO_COMPLETED){
-                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb_exec->PID);
-                change_status(pcb_exec, READY);
-                    
                 pthread_mutex_lock(&mutex_ready_list);
-                list_add(ready_list, pcb_exec);
+                list_add(ready_list, pcb);
                 pthread_mutex_unlock(&mutex_ready_list);
 
                 sem_post(&sem_ready_list);
             }
+            free(next);
         }
-        else{
-
-            t_package* response_package = receive_package_with_interrupt_reason(searched_io->io_socket);
-
-            if(response_package->op_code == IO_COMPLETED){
-                
-                pthread_mutex_lock(&mutex_susp_block_list);
-                pcb_exec_2 = list_remove_by_pid(susp_block_list, pcb_exec->PID);
-                pthread_mutex_unlock(&mutex_susp_block_list);
-                
-                pthread_mutex_lock(&mutex_susp_ready_list);
-                list_add(susp_ready_list, pcb_exec);
-                pthread_mutex_unlock(&mutex_susp_ready_list);
-        }
-        }
-    searched_io->free = 1;
-    sem_post(&sem_io_free);
     }
     free(buffer);
     return;
 }
-
-// void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec){
-
-//     char *normalized_io_name;
-//     char *normalized_buffer_io_name;
-//     t_io_devices *searched_io = NULL;
-//     bool device_exists = false;
-
-//     pthread_mutex_lock(&mutex_io);
-
-//     // Primero verificamos si existe algún dispositivo con ese nombre
-//     for (int i = 0; i < list_size(devices_list); i++){
-//         t_io_devices *device = list_get(devices_list, i);
-//         normalized_io_name = normalize_string(device->io_name);
-//         normalized_buffer_io_name = normalize_string(buffer->io_name);
-        
-//         if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
-//             device_exists = true;
-//             // Buscamos el primer dispositivo libre con ese nombre
-//             if(device->free == 1){
-//                 searched_io = device;
-//                 break;
-//             }
-//         }
-//     }
-//     pthread_mutex_unlock(&mutex_io);
-
-//     // Si no existe ningún dispositivo con ese nombre, el proceso va a EXIT
-//     if (!device_exists) {
-//         log_error(loggerKernel, "No se encontro el dispositivo %s \n", buffer->io_name); 
-//         t_package *response_package = create_package(MESSAGE, STOP_EXEC);
-
-//         pthread_mutex_lock(&mutex_cpu_list);
-//         t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
-//         pthread_mutex_unlock(&mutex_cpu_list);
-
-//         send_package(response_package, cpu_in_use->socket_dispatch);
-//         manage_syscall_exit(pcb_exec);
-//         free(buffer);
-//         return;
-//     }
-
-//     // Si existe el dispositivo pero no hay instancias libres, agregamos a la cola de espera
-//     if (searched_io == NULL) {
-//         // Buscamos cualquier dispositivo con ese nombre para agregarlo a su cola
-//         pthread_mutex_lock(&mutex_io);
-//         for (int i = 0; i < list_size(devices_list); i++){
-//             t_io_devices *device = list_get(devices_list, i);
-//             normalized_io_name = normalize_string(device->io_name);
-//             normalized_buffer_io_name = normalize_string(buffer->io_name);
-            
-//             if(strcmp(normalized_io_name, normalized_buffer_io_name) == 0){
-//                 searched_io = device;
-//                 break;
-//             }
-//         }
-//         pthread_mutex_unlock(&mutex_io);
-//     }
-
-//     // Sacamos el proceso de EXEC y liberamos la CPU
-//     pthread_mutex_lock(&mutex_exec_list);
-//     pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
-//     pthread_mutex_unlock(&mutex_exec_list);
-
-//     t_package *response_package = create_package(MESSAGE, STOP_EXEC);
-
-//     pthread_mutex_lock(&mutex_cpu_list);
-//     t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
-//     pthread_mutex_unlock(&mutex_cpu_list);
-
-//     send_package(response_package, cpu_in_use->socket_dispatch);
-
-//     pthread_mutex_lock(&mutex_cpu_list);
-//     t_cpu * cpu_free_now = remove_cpu_from_pid(pcb_exec->PID);
-//     pthread_mutex_unlock(&mutex_cpu_list);
-
-//     cpu_free_now->isFree = 1;
-//     cpu_free_now->PID_in_exec = NULL;
-
-//     pthread_mutex_lock(&mutex_cpu_list);
-//     list_add(cpu_list, cpu_free_now);
-//     pthread_mutex_unlock(&mutex_cpu_list);
-
-//     sem_post(&sem_cpu_free);
-    
-//     change_status(pcb_exec, BLOCKED);
-
-//     pthread_mutex_lock(&mutex_block_list);
-//     list_add(block_list, pcb_exec);
-//     pthread_mutex_unlock(&mutex_block_list);
-
-//     // Iniciamos el timer de suspensión
-//     int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer , pcb_exec);
-//     pthread_detach(&pthread_io_blocked);
-
-//     // Creamos la estructura de IO bloqueada
-//     t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
-//     blocked_io->time = buffer->time_ms;
-//     blocked_io->pid = pcb_exec->PID;
-
-//     pthread_mutex_lock(&io_blocked_mutex);
-//     queue_push(searched_io->blocked_process, blocked_io);
-//     pthread_mutex_unlock(&io_blocked_mutex);
-
-//     // Si el dispositivo está libre, lo enviamos inmediatamente
-//     if (searched_io->free == 1) {
-//         searched_io->free = 0;
-        
-//         t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
-//         t_buffer_IO_NAME_TIME_MS_SYSCALL_IO * buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
-
-//         buffer_to_send->pid = pcb_exec->PID;
-//         buffer_to_send->pc = pcb_exec->PC;
-//         buffer_to_send->time_ms = buffer->time_ms;
-//         buffer_to_send->io_name = buffer->io_name;
-
-//         int size_buffer;
-//         package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
-//         package_to_send_io->buffer_size = size_buffer;
-        
-//         send_package(package_to_send_io, searched_io->io_socket);
-
-//         log_info(loggerKernel, "## (%d) Enviado a dispositivo IO %s", pcb_exec->PID, buffer->io_name);
-//     } else {
-//         log_info(loggerKernel, "## (%d) Agregado a cola de espera del dispositivo IO %s", pcb_exec->PID, buffer->io_name);
-//     }
-
-//     free(buffer);
-//     return;
-// }
-
 
 //SYSCALL_DUMP_MEMORY
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCPU, t_PCB *pcb_exec){
@@ -1296,7 +1173,9 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
 //FUNCIONES PARA SUSPENSION DE PROCESOS
 void *suspension_timer(t_PCB *pcb){
     
-    usleep(atoi(tiempo_suspension));
+    log_debug(loggerKernel, "ESPERANDO EL TIEMPO DE SUSPENSION");
+    usleep(atoi(tiempo_suspension) * 1000);
+    log_debug(loggerKernel, "TERMINE EL TIEMPO DE SUSPENSION");
 
     pthread_mutex_lock(&mutex_block_list);
     pcb = list_remove_by_pid(block_list, pcb->PID);
@@ -1396,4 +1275,21 @@ char* normalize_string(const char* to_normalize) {
     }
     normalized[strlen(to_normalize)] = '\0';
     return normalized;
+}
+
+int send_package_safe(t_package *package, int client_socket)
+{
+    void *to_send = serialize_package(package);
+    if(client_socket < 0){
+        return -1;
+    }
+    log_debug(loggerKernel, "socke %d", client_socket);
+    int bytes_sent = send(client_socket, to_send, package->buffer_size + sizeof(t_message_type) + sizeof(t_op_code) + sizeof(int), 0);
+    free(to_send);
+    delete_package(package);
+    
+    if (bytes_sent == -1) {
+        return -1;
+    }
+    return 0;
 }

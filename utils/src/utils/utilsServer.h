@@ -25,5 +25,7 @@
 
 int start_server(char *port, t_log *logger);
 t_package *receive_package(int socket);
+t_package *receive_package_with_interrupt_reason_safe(int socket);
+
 
 #endif /* UTILS_H_ */

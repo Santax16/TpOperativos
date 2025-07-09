@@ -502,11 +502,25 @@ void end_process_io_disc(t_io_devices *io_device){
     log_debug(loggerKernel, "SE DESCONECTO UNA IOOO");
 
     pthread_mutex_lock(&io_blocked_mutex);
-    while (!queue_is_empty(io_device->blocked_process)) {
+    if (io_device->blocked_process == NULL) {
+    pthread_mutex_unlock(&io_blocked_mutex);
+    log_error(loggerKernel, "ya fui destrudioo");
+    return; // Ya fue destruida por otro hilo
+}
+ pthread_mutex_unlock(&io_blocked_mutex);
+
+    pthread_mutex_lock(&io_blocked_mutex);
+    while (queue_is_empty(io_device->blocked_process) == 0){
         t_io_blocked *blocked = queue_pop(io_device->blocked_process);
         int pid = blocked->pid;
         free(blocked);
         
+        log_error(loggerKernel, "ya fui destrudi22222oo");
+
+        pthread_mutex_lock(&mutex_io);
+        io_device->disconnected = true; // <--- AGREGAR ESTO
+        pthread_mutex_unlock(&mutex_io);
+
         pthread_mutex_lock(&mutex_block_list);
         t_PCB* pcb = list_remove_by_pid(block_list, pid);
         pthread_mutex_unlock(&mutex_block_list);
@@ -538,6 +552,7 @@ void end_process_io_disc(t_io_devices *io_device){
 
     free(io_device->io_name);
     queue_destroy(io_device->blocked_process);
+    io_device->blocked_process = NULL; // <--- AGREGAR ESTO
     free(io_device);
 }
 

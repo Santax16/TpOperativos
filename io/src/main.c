@@ -62,7 +62,7 @@ int main(int argc, char *argv[]) {
 
                 log_info(loggerIO, "## PID: %d - Inicio de IO - Tiempo: %d", buffer->pid, buffer->time_ms);
 
-                usleep(buffer->time_ms);
+                usleep(buffer->time_ms * 1000);
                  
                 log_info(loggerIO, "## PID: %d - Fin de IO", buffer->pid);
         

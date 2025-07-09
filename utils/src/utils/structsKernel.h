@@ -40,6 +40,7 @@ typedef struct {
     int io_socket;
     t_queue *blocked_process;
     bool free;
+    bool disconnected;
 } t_io_devices;
 typedef struct {
     int pid;
