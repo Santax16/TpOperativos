@@ -51,13 +51,13 @@ void *handle_package_kernel(){
         case INIT_PROCESS:   
           usleep(atoi(retardo_memoria));
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-          int pidKernel = data_init->PID; 
-          char *path_file = data_init->path_file; 
-          read_init_package_kernel(data_init,kernel_socket);
+          // int pidKernel = data_init->PID; 
+          // char *path_file = data_init->path_file; 
+          read_init_package_kernel(data_init, kernel_socket);
           close(kernel_socket);
           free(package);
           free(data_init);
-          return;
+       
           break;
 
         case FINALIZE_PROCESS:
@@ -66,7 +66,7 @@ void *handle_package_kernel(){
           int pid_final = data_final->PID;
           finalize_process(pid_final);
           close(kernel_socket);
-          return;
+          
           break;
         
         case DUMP_MEMORY:
@@ -99,7 +99,7 @@ void *handle_package_kernel(){
 
           if(dump_file == 0){
             log_error(loggerMemoria, "Error al abrir el archivo\n");
-            return;
+            break;
           }
 
           ftruncate(dump_file, process_size);
@@ -110,6 +110,7 @@ void *handle_package_kernel(){
 
           fclose(dump_file);
           close(kernel_socket);
+
           break;
 
         case SUSPEND_PROCESS:
@@ -121,7 +122,7 @@ void *handle_package_kernel(){
           // log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid);
           // break;
   }
-  return;
+  return NULL;
 }
 
 char* jump_line(char* line) {

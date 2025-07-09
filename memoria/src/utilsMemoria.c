@@ -5,8 +5,6 @@
 sem_t sem_memory_ready;
 pthread_mutex_t mutex_client_socket;
 t_memory *memory;
-extern char* tam_memoria;
-extern char* tam_pagina; 
 
 void start_semaphores_memory(){
 

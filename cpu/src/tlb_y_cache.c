@@ -627,8 +627,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
 
                     // content = malloc(sizeof(buffer_to_add->size));
                     // memcpy(content,buffer_to_add->content, buffer_to_add->size);
-
-                    add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
                     
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
                     result.cache_entry = entry;

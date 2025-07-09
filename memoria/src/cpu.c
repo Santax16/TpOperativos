@@ -132,28 +132,32 @@ void* handle_package_cpu(int *cpu_socket){
 // }
 
 int frame_request_to_logical_address(t_buffer_PID_PAGE_ENTRIES *buffer) {
-
     t_process *process = process_id_search(buffer->pid);
+    if (!process) return -1;
+
     t_page_table *current_table = process->page_table;
     int to_get;
 
     for (int i = 0; i < buffer->entries_cant; i++) {
         to_get = buffer->entries[i];
 
+        if (to_get >= list_size(current_table->entries)) {
+            return -1;
+        }
+
         t_page_entry *entry = list_get(current_table->entries, to_get);
 
         process->metrics->cant_access_page_table++;
 
-        if (entry->is_final_level == 1) {
+        if (entry->is_final_level) {
             t_page *page = (t_page *)entry->next_level;
-            if (page->page_number == buffer->page_number)
-                return page->frame_assigned;
-            else 
-                return -1;
+            return page->frame_assigned;
         } else {
-            current_table = (t_page_table *)entry->next_level; //avanzo al siguiente nivel
+            current_table = (t_page_table *)entry->next_level;
         }
     }
+
+    return -1; 
 }
     
 char* get_instruction(int pid, int pc){
