@@ -478,9 +478,7 @@ t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffe
     memcpy(&(deserialized_buffer->size), buffer + offset, sizeof(u_int32_t));
     offset += sizeof(u_int32_t);
 
-    deserialized_buffer->content = malloc(deserialized_buffer->size + 1);
-    memcpy(deserialized_buffer->content, buffer + offset, deserialized_buffer->size);
-    deserialized_buffer->content[deserialized_buffer->size] = '\0';
+    deserialized_buffer->content = strdup(buffer + offset);
 
     return deserialized_buffer;
 }

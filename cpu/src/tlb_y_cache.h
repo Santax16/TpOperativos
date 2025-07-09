@@ -21,7 +21,7 @@ t_cache_entry *search_cache(int PID, int page);
 void clean_cache_with_pid(int pid);
 
 // Función para traducir dirección virtual a física
-t_translate_result translate_logical_to_physical_address(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 
+t_translate_result translate_logical_to_physical_address_to_write(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 
 
 // Funciones de traducción de direcciones
 int search_in_page_table (int pid, t_logical_address *logical_address);
