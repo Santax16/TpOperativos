@@ -61,6 +61,8 @@ void* handle_package_cpu(int *cpu_socket){
                 usleep(atoi(retardo_memoria)*1000);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
                 u_int32_t address_write = buffer_write->size;
+                log_debug(loggerMemoria, "Dirección de escritura1: %d", address_write);
+                log_debug(loggerMemoria, "Dirección de escritura2: %d", buffer_write->size);
                 char* content = buffer_write->content;
                 int pid_write = buffer_write->pid; 
 
@@ -70,7 +72,7 @@ void* handle_package_cpu(int *cpu_socket){
 
                 send(cpu_socket, &response, sizeof(int), 0);
     
-                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>\n",pid_write, address_write,string_length(content));
+                log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>\n",pid_write, address_write, string_length(content));
                 
                 break;
 
@@ -81,7 +83,10 @@ void* handle_package_cpu(int *cpu_socket){
                 int tam_read = buffer_read->size;
                 int pid_read = buffer_read->pid; 
 
-                
+                log_debug(loggerMemoria, "Dirección de lectura1: %d", address_read);
+                log_debug(loggerMemoria, "Dirección de lectura2: %d", buffer_read->address);
+
+                log_debug(loggerMemoria, "tam a leer: %d", tam_read);
           
                 t_package *package_read = create_package_to_send_instruction(PACKAGE, READ_OK);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_content = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));

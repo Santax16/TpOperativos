@@ -243,12 +243,11 @@ void execute_instruction(cpu_context_t* context) {
 
     else if (strcmp(instruction_name, "EXIT") == 0) {
 
-         log_debug(loggerCPU, "Ejecutando EXIT, finalizando el proceso");
-         t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
-         send_package(package, socket_dispatch);
-         //borrarTLB
-         clean_cache_with_pid(context->pid);
-         return;
+        t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
+        send_package(package, socket_dispatch);
+        //borrarTLB
+        clean_cache_with_pid(context->pid);
+        return;
     }
 
     free_instruction(context->current_instruction);

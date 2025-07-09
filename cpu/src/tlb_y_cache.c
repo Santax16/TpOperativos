@@ -168,6 +168,8 @@ char *read_memory(u_int32_t address, int tam, int PID){
     buffer->address = address;
     buffer->size = tam;
 
+    log_debug(loggerCPU, "MANDO A LEER EN: %u, PID: %d, Tamaño: %d", address, PID, tam);
+
     int size_buffer;
     package->buffer = serialize_buffer_ADDRESS_SIZE_TO_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;
