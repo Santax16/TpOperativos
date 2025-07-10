@@ -99,15 +99,24 @@ void *handle_package_kernel(){
 
           fclose(dump_file);
           log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
-    break;
+        break;
     
         case SUSPEND_PROCESS:
-          // usleep(atoi(retardo_memoria));
-          // t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
-          // int pid_swap = data_swap->PID;
-          // suspend_process(pid_swap);
+          usleep(atoi(retardo_swap));
+          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+          int pid_swap = data_swap->PID;
+          suspend_process(pid_swap);
           
-          // log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
+          log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
+          break;
+        
+        case RESUME_PROCESS:
+          usleep(atoi(retardo_swap));
+          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+          int pid_resume = data_resume->PID;
+          resume_process(pid_resume);
+          
+          log_debug(loggerMemoria, "hola creo que ahi se reanudó el proceso %d", pid_resume);
           break;
   }
   return NULL;
@@ -339,13 +348,16 @@ int search_for_free_frame(){
 // }
 
 void suspend_process(int pid){
+
+  log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso");
+
   t_process *process_suspend = process_id_search(pid);
   if(!process_suspend){
     send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
-
-  FILE* swapfile = fopen(path_swapfile, "rb+");
+  
+  FILE* swapfile = fopen(path_swapfile, "wb");
   
   int pages_swap = 0;
   write_page_swap(process_suspend->page_table, pid, swapfile, &pages_swap);
@@ -379,7 +391,7 @@ void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_sw
       pthread_mutex_lock(&mutex_write_read_memory);
       memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
       pthread_mutex_unlock(&mutex_write_read_memory);
-
+      log_debug(loggerMemoria, "tam_pagina: %s", tam_pagina);
       fseek(swapfile, (*pages_swap) * atoi(tam_pagina), SEEK_SET);
       fwrite(frame_content, 1, atoi(tam_pagina), swapfile);
 

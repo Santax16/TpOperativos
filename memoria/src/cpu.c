@@ -22,7 +22,7 @@ void* handle_package_cpu(int *cpu_socket){
         
         switch(package->op_code){
             case REQUEST_INSTRUCTION:
-                usleep(atoi(retardo_memoria)*1000);
+                usleep(atoi(retardo_memoria));
                 t_buffer_PID_PC_to_CPU *data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
                 int pid = data->PID;
                 int pc = data->PC;
@@ -58,7 +58,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
                 
             case WRITE_MEMORY:
-                usleep(atoi(retardo_memoria)*1000);
+                usleep(atoi(retardo_memoria));
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
                 u_int32_t address_write = buffer_write->size;
                 log_debug(loggerMemoria, "Dirección de escritura1: %d", address_write);
@@ -77,7 +77,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
 
             case READ_MEMORY:
-                usleep(atoi(retardo_memoria)* 1000);
+                usleep(atoi(retardo_memoria));
                 t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(package->buffer);
                 u_int32_t address_read = buffer_read->address;
                 int tam_read = buffer_read->size;

@@ -506,7 +506,6 @@ void* ltp_new_ready_PMCP(){
 void *stp_ready_exec_FIFO(){
     t_cpu *free_cpu; 
     while(1) {
-
         sem_wait(&sem_ready_list);
 
         pthread_mutex_lock(&mutex_ready_list);
@@ -1258,8 +1257,18 @@ void *suspension_timer(t_susp_timer_thread_args *arg){
             
             change_status(pcb, SUSP_READY);
 
+            t_package * package_to_resume = create_package(PACKAGE, RESUME_PROCESS);
+            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+            buffer->PID = pcb->PID;
+
+            int size_buffer;
+            package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+            package->buffer_size = size_buffer;
+
+            send_package(package, memory_socket);
+
             log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");
-        
+
             pthread_mutex_lock(&mutex_susp_ready_list);
             if(list_size(susp_ready_list) != 0){
             while(list_size(susp_ready_list) != 0){
