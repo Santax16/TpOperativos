@@ -83,11 +83,9 @@ void execute_instruction(cpu_context_t* context) {
 
             t_translate_result translate_result = translate_logical_to_physical_address_to_write(address, context, value);
             if(translate_result.hit_cache == 1){
-               
-                translate_result.cache_entry->modified = 1;
-                translate_result.cache_entry->content = strdup(value);
-                add_to_cache(translate_result.cache_entry);
-                
+                t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+                send_package(package,socket_dispatch);
+            return;
             }
             else{
                 int correct_write = write_memory(translate_result.physical_address, value, context->pid);
@@ -97,10 +95,10 @@ void execute_instruction(cpu_context_t* context) {
                 else 
                   log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, value);
 
-            }
-            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-            send_package(package,socket_dispatch);
+                t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+                send_package(package,socket_dispatch);
             return;
+            }
     }
 
 
@@ -115,10 +113,13 @@ void execute_instruction(cpu_context_t* context) {
 
         t_translate_result translate_result = translate_logical_to_physical_address_to_read(address, context, value);
 
+        int offset = logical_address % PAGE_TAM;
+        
          if(translate_result.hit_cache == 1){
 
              if (translate_result.cache_entry->content != NULL && value > 0) {   
-                to_read = strdup(translate_result.cache_entry->content);
+                // to_read = strndup(translate_result.cache_entry->content);
+                to_read = strndup(translate_result.cache_entry->content + offset, value);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
              }
 
@@ -361,6 +362,7 @@ void run_cpu_cycle(cpu_context_t* context) {
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
         send_package(return_pid_pc_package, socket_interrupt);
+        clean_cache_with_pid(context->pid);
         return;
     }
 

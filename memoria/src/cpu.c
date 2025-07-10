@@ -101,6 +101,10 @@ void* handle_package_cpu(int *cpu_socket){
                 package_read->buffer_size = size_buffer_read;
                 send_package_with_instruction(package_read, cpu_socket);
                 break;
+            case REQUEST_FULL_PAGE:
+
+            break; 
+
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d\n", package->op_code);
                 free(package->buffer);
@@ -235,6 +239,7 @@ void* read_full_page(u_int32_t address, int pid, int size){
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, atoi(tam_pagina));
     pthread_mutex_unlock(&mutex_write_read_memory);
+    process->metrics->cant_read_memory++;
     return value;
 } 
 
@@ -261,4 +266,5 @@ void write_full_page(u_int32_t address, void* src, size_t page_size, int pid){
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(memory->space_memory + address,src, atoi(tam_pagina));
     pthread_mutex_unlock(&mutex_write_read_memory);
+    process->metrics->cant_write_memory++;
 }

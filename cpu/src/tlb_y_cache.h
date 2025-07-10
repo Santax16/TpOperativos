@@ -6,7 +6,7 @@
 // Funciones TLB
 int search_tlb(int PID, int page);
 void add_to_tlb(int pid, int page, int frame);
-void add_to_cache(t_cache_entry *entry);
+void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited);
 void add_tlb_FIFO(int pid, int page, int frame);
 void add_tlb_LRU(int pid, int page, int frame);
 
