@@ -232,9 +232,14 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
     }
 
     t_cache_entry* to_add = malloc(sizeof(t_cache_entry));
+    
+    to_add->content = malloc(PAGE_TAM);
     to_add->pid = entry->pid;
-    to_add->page_number = entry->page_number;
-    to_add->content = strdup(entry->content);
+    to_add->page_number = entry->page_number; 
+    
+    char* memory_page = read_memory(entry->frame_number * PAGE_TAM, PAGE_TAM, entry->pid);
+    memcpy(to_add->content, memory_page, PAGE_TAM);
+    memcpy(to_add->content + whereToWrite, entry->content, strlen(entry->content));
     to_add->referenced = 1;
     to_add->modified = wasWrited;
 
