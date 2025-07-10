@@ -20,6 +20,8 @@ void suspend_process(int pid);
 void resume_process(int pid);
 void write_pages_in_dump(t_page_table* table, FILE* file, int pages_to_write, int * writed_pages);
 void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_swap);
+t_swap_process* find_suspended_process(int pid);
+void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* swapfile, int* pages_read);
 
 
 #endif // KERNEL_H

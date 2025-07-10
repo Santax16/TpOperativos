@@ -19,7 +19,8 @@ void init_memory_list(){
     memory = malloc(sizeof(t_memory));
     memory->process = list_create();    
     memory->cant_process = 0;         
-    memory->space_memory = malloc(atoi(tam_memoria));  
+    // memory->space_memory = malloc(atoi(tam_memoria));  
+    memory->space_memory = calloc(1, atoi(tam_memoria));
     memory->cant_frames = atoi(tam_memoria) / atoi(tam_pagina);
     memory->frames = bitarray_create_with_mode(calloc(memory->cant_frames/8, sizeof(char)), memory->cant_frames/8, LSB_FIRST);
     return;
@@ -28,7 +29,7 @@ void init_memory_list(){
 void init_swap_list(){
     swap = malloc(sizeof(t_swap));
     swap->swap_file = strdup(path_swapfile);
-    swap->page_in_swap = list_create;
+    swap->page_in_swap = list_create();
 }
 
 // creo de forma recursiva para que vaya generando la entradas y los niveles

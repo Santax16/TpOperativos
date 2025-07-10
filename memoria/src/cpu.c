@@ -243,8 +243,9 @@ void write_memory_value(u_int32_t address, char* value, int pid){
     if(process == NULL){
         return NULL; 
     }
+    size_t len = strlen(value);
     pthread_mutex_lock(&mutex_write_read_memory);
-    memcpy(memory->space_memory + address, value, strlen(value) + 1);
+    memcpy(memory->space_memory + address, value, strlen(value));
     pthread_mutex_unlock(&mutex_write_read_memory);
     process->metrics->cant_write_memory++;
     return;

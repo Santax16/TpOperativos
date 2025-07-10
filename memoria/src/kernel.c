@@ -106,7 +106,6 @@ void *handle_package_kernel(){
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_swap = data_swap->PID;
           suspend_process(pid_swap);
-          
           log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
           break;
         
@@ -115,7 +114,6 @@ void *handle_package_kernel(){
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_resume = data_resume->PID;
           resume_process(pid_resume);
-          
           log_debug(loggerMemoria, "hola creo que ahi se reanudó el proceso %d", pid_resume);
           break;
   }
@@ -315,49 +313,63 @@ int search_for_free_frame(){
     return -1;
 }
 
-// t_swap_process* find_suspended_process(int pid){
-//   for(int i = 0; i < list_size(t_swap->page_in_swap); i++){
-//     t_swap_process* swap_proc = list_get(t_swap->page_in_swap,i);
-//     if(swap_proc->pid == pid)
-//     return swap_proc;
-//   }
-//   return NULL;
-// }
+t_swap_process* find_suspended_process(int pid){
+  for(int i = 0; i < list_size(swap->page_in_swap); i++){
+    t_swap_process* swap_proc = list_get(swap->page_in_swap,i);
+    if(swap_proc->pid == pid)
+      return swap_proc;
+  }
+  return NULL;
+}
 
-// void resume_process(int pid){
-//   t_swap_process* swap_proc = find_suspended_process(pid);
-//   int page_in_swap = list_size(swap_proc->pages);
-//   int frames_free = count_free_frames();
-//   if(free_frames < page_in_swap){
-//     send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
-//     return;
-//   }
+void resume_process(int pid){
+  t_swap_process* swap_proc = find_suspended_process(pid);
   
-//   t_process* process_resume = process_id_search(pid);
-//   FILE* swapfile = fopen(path_swapfile, "rb+");
+  int pages_in_swap = list_size(swap_proc->pages);
+  int frames_free = count_free_frames();
+  if(frames_free < pages_in_swap){
+    // send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
+    //logger quizas es mejor
+    return;
+  }
   
-//   int pages_read = 0; 
-//   restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
+  t_process* process_resume = process_id_search(pid);
+  
+  FILE* swapfile = fopen(path_swapfile, "rb");
+ 
+  int pages_read = 0; 
+  restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
 
-//   process_resume->metrics->cant_upload_memory++;
+  process_resume->metrics->cant_upload_memory++;
 
-//   fclose(swapfile);
-//   list_remove_element(swap_proc);
-//   send(socket, "OK", strlen("OK") + 1, 0);
-//   log_debug(loggerMemoria, "hola creo que ahi se renovo el proceso %d", pid);
-// }
+  fclose(swapfile);
+ 
+  for(int i = 0; i < list_size(swap->page_in_swap); i++){
+    t_swap_process* process = list_get(swap->page_in_swap, i);
+    if(process->pid == pid){
+      list_remove(swap->page_in_swap, i);
+      
+      for(int j = 0; j < list_size(process->pages); j++){
+        t_swap_page* page = list_get(process->pages, j);
+        free(page);
+      }
+      list_destroy(process->pages);
+      free(process);
+      break;
+    }
+  }
+  
+  send(kernel_socket, "OK", strlen("OK") + 1, 0);
+}
 
 void suspend_process(int pid){
-
-  log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso");
-
   t_process *process_suspend = process_id_search(pid);
   if(!process_suspend){
     send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
   
-  FILE* swapfile = fopen(path_swapfile, "wb");
+  FILE* swapfile = fopen(path_swapfile, "ab+"); //wb ab+?
   
   int pages_swap = 0;
   write_page_swap(process_suspend->page_table, pid, swapfile, &pages_swap);
@@ -371,6 +383,7 @@ void suspend_process(int pid){
     swap_page->pos_page = i * atoi(tam_pagina);
     list_add(swap_proc->pages, swap_page);
   }
+  
   list_add(swap->page_in_swap, swap_proc);
 
   process_suspend->metrics->cant_drop_swap++;
@@ -391,11 +404,12 @@ void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_sw
       pthread_mutex_lock(&mutex_write_read_memory);
       memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
       pthread_mutex_unlock(&mutex_write_read_memory);
-      log_debug(loggerMemoria, "tam_pagina: %s", tam_pagina);
+      
       fseek(swapfile, (*pages_swap) * atoi(tam_pagina), SEEK_SET);
       fwrite(frame_content, 1, atoi(tam_pagina), swapfile);
 
       bitarray_clean_bit(memory->frames, frame_number); 
+      free(frame_content);
       (*pages_swap)++;
     } else {
       write_page_swap((t_page_table*)entry->next_level, pid, swapfile, pages_swap);
@@ -403,35 +417,34 @@ void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_sw
   }
 }
 
-// //restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
-
-// void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* swapfile, int* pages_read){
-//   for (int i = 0; i < list_size(table->entries); i++){
-//     t_page_entry* entry = list_get(table->entries, i);
+void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* swapfile, int* pages_read){
+  for (int i = 0; i < list_size(table->entries); i++){
+    t_page_entry* entry = list_get(table->entries, i);
   
-//     if(entry->is_final_level){
-//       if(*pages_read >= list_size(swap_proc->pages)) return;
-//       // Si ya se leyeron todas las paginas del swap, no hay nada mas que hacer
-//       int frames = free_frames();
-//       t_page* page = (t_page*)entry->next_level;
-//       t_swap_page* swpage = list_get(swap_proc->pages, *pages_read); 
+    if(entry->is_final_level){
+      if(*pages_read >= list_size(swap_proc->pages)) return;
+      // Si ya se leyeron todas las paginas del swap, no hay nada mas que hacer
+      
+      t_page* page = (t_page*)entry->next_level;
+      t_swap_page* swpage = list_get(swap_proc->pages, *pages_read); 
 
-//       int frame_number = page->frame_assigned;
-//       int frame_address = frame_number * atoi(tam_pagina);
+      int frame_number = page->frame_assigned;
+      int frame_address = frame_number * atoi(tam_pagina);
 
-//       void* frame_content = malloc(atoi(tam_pagina));
-//       fseek(swapfile, swpage->pos_page, SEEK_SET);
-//       fread(frame_content,1, atoi(tam_pagina), swapfile);
+      void* frame_content = malloc(atoi(tam_pagina));
+      fseek(swapfile, swpage->pos_page, SEEK_SET);
+      fread(frame_content, 1, atoi(tam_pagina), swapfile);
 
-//       pthread_mutex_lock(&mutex_write_read_memory);
-//       memcpy(memory->space_memory + frame_address, frame_content, atoi(tam_pagina));
-//       pthread_mutex_unlock(&mutex_write_read_memory);
+      pthread_mutex_lock(&mutex_write_read_memory);
+      memcpy(memory->space_memory + frame_address, frame_content, atoi(tam_pagina));
+      pthread_mutex_unlock(&mutex_write_read_memory);
 
-//       bitarray_set_bit(memory->frames, frame_number);
-//       (*pages_read)++;
-//       free(frame_content);
-//     } else {
-//       restore_pages_swap((t_page_table*)entry->next_level, swap_proc, swapfile, pages_read);
-//     }
-//   }
-// }
+      bitarray_set_bit(memory->frames, frame_number);
+      (*pages_read)++;
+      free(frame_content);
+      
+    } else {
+      restore_pages_swap((t_page_table*)entry->next_level, swap_proc, swapfile, pages_read);
+    }
+  }
+}
