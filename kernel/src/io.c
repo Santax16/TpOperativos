@@ -48,7 +48,7 @@ void *wait_end_of_io(t_io_devices* io_device){
 
         if(package == NULL)
         {
-            // log_error(loggerKernel, "IO %s con socket %d se deconecto\n", io_device->io_name, io_device->io_socket);
+            log_debug(loggerKernel, "IO %s con socket %d se deconecto\n", io_device->io_name, io_device->io_socket);
             end_process_io_disc(io_device);
             return NULL;
         }

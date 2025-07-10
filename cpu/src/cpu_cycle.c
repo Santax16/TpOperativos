@@ -107,7 +107,6 @@ void execute_instruction(cpu_context_t* context) {
     else if (strcmp(instruction_name, "READ") == 0) {
         int logical_address = atoi(context->current_instruction->parameters[0]);
         value = atoi(strdup(context->current_instruction->parameters[1]));
-        log_debug(loggerCPU, "EL VALUE ES %d", value);
         char * to_read;
 
         t_logical_address * address = malloc(sizeof(t_logical_address));

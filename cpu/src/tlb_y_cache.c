@@ -10,8 +10,6 @@
 
 int search_tlb(int PID, int page){
 
-    log_debug(loggerCPU, "tam tlb%d", list_size(tlb));
-
     for (int i = 0; i < list_size(tlb); i++) {
 
         t_tlb_entry* data = list_get(tlb, i);
@@ -272,8 +270,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     t_translate_result result;
     result.hit_cache = false;
     result.cache_entry = NULL;
-    
-     log_debug(loggerCPU, "HOLA SOY EL VALUE %d", size);
 
     t_cache_entry *entry = malloc(sizeof(t_cache_entry));
 
@@ -281,7 +277,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
     logical_addr->level_entries = malloc(sizeof(int) * ENTRIES_CANT);
 
-    log_debug(loggerCPU, "La pagina que acabo de craftear es %d", logical_addr->page_number);
+    
 
     for(int i = 0; i < ENTRIES_CANT; i++){
 
@@ -295,7 +291,9 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
         
         if(entry->frame_number == -1){
 
-            entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
+            if(atoi(entradas_TLB) >=1){
+             entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
+            }
 
             if(entry->frame_number == -1){
                     
@@ -304,6 +302,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
 
                     if(entry->frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
+                        return;
                     }
 
                     // t_package* package = create_package(PACKAGE, REQUEST_FULL_PAGE);
@@ -328,29 +327,22 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
 
                     // content = malloc(sizeof(buffer_to_add->size));
                     // memcpy(content,buffer_to_add->content, buffer_to_add->size);
-
+                    if(atoi(entradas_TLB) >=1){
                     add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
-                    
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-                    // free(entry);
-                    // free(content);
-                    // free(buffer_to_add);
-                    // free(package_result);
                     return result;
+                    }
 
             }
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            log_debug(loggerCPU, "direc df traducida recien %d", result.physical_address);
-            log_debug(loggerCPU, "ANTES DE ENTRARRRRRR: %u, PID: %d, Tamaño: %d", result.physical_address, entry->pid, size);
             entry->content = read_memory(result.physical_address, size, entry->pid);
             add_to_cache(entry);
             return result;
         }
         usleep(atoi(retardo_cache) * 1000);
         result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-        log_debug(loggerCPU,"LA DIRE FISICA ES %d", result.physical_address);
         result.cache_entry = entry;
         result.hit_cache = true;
         return result;
@@ -464,8 +456,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
     logical_addr->level_entries = malloc(sizeof(int) * ENTRIES_CANT);
 
-    log_debug(loggerCPU, "La pagina que acabo de craftear es %d", logical_addr->page_number);
-
     for(int i = 0; i < ENTRIES_CANT; i++){
 
         logical_addr->level_entries[i] = (int)(logical_addr->page_number/pow(ENTRIES_CANT, PAGE_LEVELS - i - 1)) % ENTRIES_CANT;
@@ -477,9 +467,10 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
         entry = search_cache(context->pid, logical_addr->page_number);
         
         if(entry->frame_number == -1){
-
+            
+            if(atoi(entradas_TLB) >=1){
             entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
-
+            }
             if(entry->frame_number == -1){
                     
                     log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
@@ -512,16 +503,12 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     // content = malloc(sizeof(buffer_to_add->size));
                     // memcpy(content,buffer_to_add->content, buffer_to_add->size);
 
-                    add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
-                    
-                    result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
-                    result.cache_entry = entry;
-                    // free(entry);
-                    // free(content);
-                    // free(buffer_to_add);
-                    // free(package_result);
-                    return result;
-
+                    if(atoi(entradas_TLB) >=1){
+                      add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
+                       result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
+                       result.cache_entry = entry;
+                       return result;
+                    }
             }
             entry->content = to_write;
             entry->pid = context->pid;
@@ -667,7 +654,5 @@ int search_in_page_table (int pid, t_logical_address *logical_address){
 
     recv(memory_cpu_socket, &result, sizeof(int),MSG_WAITALL);
 
-    log_debug(loggerCPU, "PID: %d - Marco recibido: %d\n", pid, result);
-    
     return result;
 }
