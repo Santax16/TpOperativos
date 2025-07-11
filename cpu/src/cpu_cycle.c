@@ -234,7 +234,7 @@ void execute_instruction(cpu_context_t* context) {
          t_package *package = create_package(PACKAGE, SYSCALL_DUMP_MEMORY);
          t_buffer_PID_to_MEMORY_DUMP_MEMORY * buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_DUMP_MEMORY));
          buffer->PID = pid;
-        //  buffer->pc = context->pc;
+         buffer->PC = context->pc + 1;
          
          int size_buffer;
          package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);

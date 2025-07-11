@@ -108,7 +108,7 @@ typedef struct{
 
 typedef struct{
 	int PID;
-	//int pc;
+	int PC;
 } t_buffer_PID_to_MEMORY_DUMP_MEMORY;
 
 typedef struct{

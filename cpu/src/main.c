@@ -91,15 +91,13 @@ int main(int argc, char *argv[]) {
 
         if (package == NULL) {
           log_error(loggerCPU, "Error al recibir el paquete de Kernel. \n");
-          //ACA DEBERIA PASAR ALGO COMO QUE SE MUERA LA CPU O QUE ESPERE QUE LE LLEGUE ALGO CORRECTO NO SE.
         }
 
         t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
         log_debug(loggerCPU, "Recibido PID: %d con PC: %d \n", buffer_to_use->PID, buffer_to_use->PC);
 
-        //ACA QUIZAS PODRIAMOS HACER QUE CPU LE MANDE UN EXEC_OK O ALGO DICEINDOLE QUE LE LLEGO BIEN
-        //ESO ES LO QUE HACE NICO Y ME PARECE BUENA IDEA
+
 
         switch (package->op_code) 
         {

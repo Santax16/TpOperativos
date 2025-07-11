@@ -37,12 +37,14 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
 void *handle_package_kernel(){
   
       t_package *package = receive_package(kernel_socket);
+      
+      log_debug(loggerMemoria, "recibo de kernel \n");
     
       if(package == NULL){
         log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
         // log_destroy(loggerMemoria);
         close(kernel_socket);
-        return;
+        return NULL;
       }
 
       switch(package->op_code){
@@ -51,9 +53,9 @@ void *handle_package_kernel(){
           usleep(atoi(retardo_memoria));
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
           read_init_package_kernel(data_init, kernel_socket);
-          close(kernel_socket);
           free(package);
           free(data_init);
+          close(kernel_socket);
        
           break;
 
@@ -100,6 +102,7 @@ void *handle_package_kernel(){
 
           fclose(dump_file);
           log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
+          close(kernel_socket);
         break;
     
         case SUSPEND_PROCESS:
@@ -108,14 +111,17 @@ void *handle_package_kernel(){
           int pid_swap = data_swap->PID;
           suspend_process(pid_swap);
           log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
+          close(kernel_socket);
           break;
         
         case RESUME_PROCESS:
           usleep(atoi(retardo_swap));
+          log_debug(loggerMemoria, "hola entre a resume");
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_resume = data_resume->PID;
           resume_process(pid_resume);
           log_debug(loggerMemoria, "hola creo que ahi se reanudó el proceso %d", pid_resume);
+          close(kernel_socket);
           break;
   }
   return NULL;

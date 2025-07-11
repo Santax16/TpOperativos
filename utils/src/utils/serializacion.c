@@ -173,16 +173,16 @@ t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *deserialize_buffer_SIZE_PATH_to_KERNEL_I
 
 void *serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, int *bytes) {
 
-	// *bytes = sizeof(int) * 2;
-    *bytes = sizeof(int);
+	*bytes = sizeof(int) * 2;
+    // *bytes = sizeof(int);
 	void *serialized_buffer = malloc(*bytes);
 	int offset = 0;
 
 	memcpy(serialized_buffer + offset, &(buffer->PID), sizeof(int));
 	offset += sizeof(int);
 
-    // memcpy(serialized_buffer + offset, &(buffer->pc), sizeof(int));
-	// offset += sizeof(int);
+    memcpy(serialized_buffer + offset, &(buffer->PC), sizeof(int));
+	offset += sizeof(int);
 
 	return serialized_buffer;
 }
@@ -195,8 +195,8 @@ t_buffer_PID_to_MEMORY_DUMP_MEMORY *deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY
     memcpy(&(deserialized_buffer->PID), buffer + offset, sizeof(int));
     offset += sizeof(int);
 
-    // memcpy(&(deserialized_buffer->pc), buffer + offset, sizeof(int));
-    // offset += sizeof(int);
+    memcpy(&(deserialized_buffer->PC), buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     return deserialized_buffer;
 }
