@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["./scriptstest/MEMORIA_BASE", "256"], 
+      "args": ["./scriptstest/MEMORIA_IO", "90"], 
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

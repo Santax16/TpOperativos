@@ -258,7 +258,7 @@ void execute_instruction(cpu_context_t* context) {
 
         t_package *package = create_package(MESSAGE, SYSCALL_EXIT);
         send_package(package, socket_dispatch);
-        //borrarTLB
+        clean_tlb(context->pid);
         clean_cache_with_pid(context->pid);
         return;
     }
@@ -366,6 +366,7 @@ void run_cpu_cycle(cpu_context_t* context) {
 
     if(context->state == INTERRUPTED)
     {
+        clean_tlb(context->pid);
         clean_cache_with_pid(context->pid);
         log_debug(loggerCPU, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
         t_package * return_pid_pc_package = create_package(PACKAGE, INTERRUPT_SRT);

@@ -9,14 +9,14 @@ void add_to_tlb(int pid, int page, int frame);
 void add_to_cache(t_cache_entry *entry, int whereToWrite, bool wasWrited);
 void add_tlb_FIFO(int pid, int page, int frame);
 void add_tlb_LRU(int pid, int page, int frame);
-
-void replace_with_clock(t_cache_entry* to_add);
+void clean_tlb(int pid);
 
 bool compareTimestamp(void* a, void* b);
 
 // Funciones Cache
 t_cache_entry *search_cache(int PID, int page);
 void clean_cache_with_pid(int pid);
+void replace_with_clock(t_cache_entry* to_add);
 
 // Función para traducir dirección virtual a física
 t_translate_result translate_logical_to_physical_address_to_write(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 

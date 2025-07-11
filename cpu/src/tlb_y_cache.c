@@ -16,16 +16,11 @@ int search_tlb(int PID, int page){
 
         if (data->pid == PID && data->page_number == page){
             
-            data = list_remove(tlb, i);
             data->timestamp = time(NULL);
-            list_add(tlb, data);
-
             log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d\n", data->pid, data->page_number);
-           
-            return i;
+            return data->frame_number;
         }
     }
-
     log_info(loggerCPU, "PID: %d - TLB MISS - Página: %d\n", PID, page);
     return -1;
 }
@@ -41,7 +36,6 @@ void add_tlb_FIFO(int pid, int page, int frame){
       list_remove(tlb, 0);
     
     list_add(tlb, entry_to_add);
-    // free(entry_to_add);
 }
 
 void add_tlb_LRU(int pid, int page, int frame) {
@@ -54,11 +48,9 @@ void add_tlb_LRU(int pid, int page, int frame) {
     if(list_size(tlb) > 0) {
         list_sort(tlb, compareTimestamp); 
         list_remove(tlb, 0);
-    }
-    
+    } 
     entry_to_add->timestamp = time(NULL);
     list_add(tlb, entry_to_add);
-    // free(entry_to_add);
 }
 
 bool compareTimestamp(void* a, void* b) {
@@ -94,15 +86,18 @@ void add_to_tlb(int pid, int page, int frame) {
         entry_to_add->timestamp = time(NULL);
         log_debug(loggerCPU, "Estoy guardando una pagina en TLB con page %d", entry_to_add ->page_number);
         list_add(tlb,entry_to_add);
-        // free(entry_to_add);
     }
 }
 
-// void free_tlb(){
-//     list_destroy_and_destroy_elements(tlb, free);
-//     tlb = NULL;
-//     return;
-// }
+void clean_tlb(int pid){
+    for(int i = 0; i < list_size(tlb); i++){
+        t_tlb_entry * to_clean = list_get(tlb, i);
+        if(to_clean->pid == pid){
+        list_remove_and_destroy_element(tlb, i, free);
+        }
+    }
+}
+
   
 //---------------------------------------------------------------------------------------------------------------------------------------------------
 //---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -140,16 +135,15 @@ t_cache_entry *search_cache(int PID, int page){
 
 void clean_cache_with_pid(int pid){
 
-    log_debug(loggerCPU, "Limpio la cache y mando lo ultimo para actualizar la memoria");
     for(int i = 0; i < list_size(cache); i++){
 
         t_cache_entry * to_add = list_get(cache, i);
 
         if(to_add->pid == pid){
-            // if(to_add->modified == 1){
+            if(to_add->modified == 1){
                 u_int32_t to_write = (to_add->frame_number * PAGE_TAM);
                 write_full_page_memory(to_write, to_add->content, pid);
-        // }
+        }
             list_remove_and_destroy_element(cache, i, free);
         }
         else
@@ -333,6 +327,8 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     result.cache_entry = NULL;
 
     t_cache_entry *entry;
+    t_tlb_entry *tlb_entry = malloc(sizeof(t_tlb_entry));
+    int frame_number = 0;
 
     logical_addr->page_number = floor(logical_addr->value/PAGE_TAM);
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
@@ -384,34 +380,33 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     }
     else{
         if(atoi(entradas_TLB) >=1){
-        entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
 
-            if(entry->frame_number == -1){
+        tlb_entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
+
+            if(tlb_entry->frame_number == -1){
                     
                     log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
-                    entry->frame_number = search_in_page_table(context->pid, logical_addr);
+                    tlb_entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
-                    if(entry->frame_number == -1){
+                    if(tlb_entry->frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
 
-                    add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
-                    result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
+                    add_to_tlb(context->pid, logical_addr->page_number, tlb_entry->frame_number);
+                    result.physical_address = tlb_entry->frame_number * PAGE_TAM + logical_addr->offset;
                     return result;
             }
-            entry->pid = context->pid;
-            entry->page_number = logical_addr->page_number;
-            result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
+            result.physical_address = tlb_entry->frame_number * PAGE_TAM + logical_addr->offset;
             return result;
         }
         else{
           log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
-                    entry->frame_number = search_in_page_table(context->pid, logical_addr);
+                    frame_number = search_in_page_table(context->pid, logical_addr);
 
-                    if(entry->frame_number == -1){
+                    if(frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
-                    result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
+                    result.physical_address = frame_number * PAGE_TAM + logical_addr->offset;
                     return result;
         }
     }
@@ -424,6 +419,8 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     result.cache_entry = NULL;
 
     t_cache_entry *entry;
+    t_tlb_entry *tlb_entry = malloc(sizeof(t_tlb_entry));
+    int frame_number = 0;
 
     logical_addr->page_number = floor(logical_addr->value/PAGE_TAM);
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
@@ -473,34 +470,33 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     }
     else{
         if(atoi(entradas_TLB) >=1){
-            entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
 
-            if(entry->frame_number == -1){
+            tlb_entry->frame_number = search_tlb(context->pid, logical_addr->page_number);
+
+            if(tlb_entry->frame_number == -1){
                     
                     log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
-                    entry->frame_number = search_in_page_table(context->pid, logical_addr);
+                    tlb_entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
-                    if(entry->frame_number == -1){
+                    if(tlb_entry->frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
-                    add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
-                    result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
-                    result.cache_entry = entry;
+                    add_to_tlb(context->pid, logical_addr->page_number, tlb_entry->frame_number);
+                    result.physical_address = tlb_entry->frame_number * PAGE_TAM + logical_addr->offset; 
                     return result;
             }
-            entry->pid = context->pid;
-            entry->page_number = logical_addr->page_number;
-            result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
+            result.physical_address = tlb_entry->frame_number * PAGE_TAM + logical_addr->offset;
             return result;
         }
         else{
             log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
-                    entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
-                    if(entry->frame_number == -1){
+                    frame_number = search_in_page_table(context->pid, logical_addr);
+
+                    if(frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
-                    result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
+                    result.physical_address = frame_number * PAGE_TAM + logical_addr->offset; 
                     return result;
        
             }
