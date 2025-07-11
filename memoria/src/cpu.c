@@ -104,11 +104,12 @@ void* handle_package_cpu(int *cpu_socket){
                 usleep(atoi(retardo_memoria));
                 t_buffer_ADDRESS_PID_TO_MEMORY *buffer_full_page = deserialize_buffer_ADDRESS_PID_TO_MEMORY(package->buffer);
                 u_int32_t address_full_page_read = buffer_full_page->address;
-                int pid_full_page_read = buffer_full_page->pid; 
-                
-                log_debug(loggerMemoria, "HOOLAA ENVIO PAGINA COMPLETA");
+                int pid_full_page_read = buffer_full_page->pid;
 
                 char* content_full_page = read_full_page(address_full_page_read, pid_full_page_read);
+
+                log_debug(loggerMemoria, "HOOLAA ENVIO PAGINA COMPLETA EL CONTENIDO QUE TIENE ES: %s", content_full_page);
+        
                 t_package *package_full_page = create_package_to_send_instruction(PACKAGE, REQUEST_FULL_PAGE);
                 t_buffer_PAGE_CONTENT *buffer_page_content = malloc(sizeof(t_buffer_PAGE_CONTENT));
                 buffer_page_content->page = content_full_page;
@@ -248,6 +249,8 @@ void write_memory_value(u_int32_t address, char* value, int pid){
     }
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(memory->space_memory + address, value, strlen(value));
+    char* to_print = strndup(memory->space_memory + address, strlen(value));
+    log_debug (loggerMemoria, "Agrege a SPACE MEMORY %s", to_print);
     pthread_mutex_unlock(&mutex_write_read_memory);
     process->metrics->cant_write_memory++;
     return;
@@ -260,7 +263,8 @@ void write_full_page(u_int32_t address, char* content,int pid){
         return NULL; 
     }
     pthread_mutex_lock(&mutex_write_read_memory);
-    memcpy(memory->space_memory + address,content, atoi(tam_pagina));
+    memset(memory->space_memory + address, 0, atoi(tam_pagina)); 
+    memcpy(memory->space_memory + address,content, strlen(content));
     pthread_mutex_unlock(&mutex_write_read_memory);
     process->metrics->cant_write_memory++;
 }

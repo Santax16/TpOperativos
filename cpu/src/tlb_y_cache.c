@@ -122,17 +122,20 @@ t_cache_entry *search_cache(int PID, int page){
 
             data->referenced = true;
             log_info(loggerCPU, "PID: %d - CACHE HIT - Página: %d \n", PID, data->page_number);
-            data->frame_number = i;
             return data;
         }
     }
     
     log_info(loggerCPU, "PID: %d - CACHE MISS - Página: %d\n", PID, page);
-    data->content = NULL;
-    data->frame_number = -1;
-    data->page_number = -1;
-    data->pid = -1;
-    return data;
+
+    t_cache_entry *new_entry = malloc(sizeof(t_cache_entry));
+    new_entry->pid = PID;
+    new_entry->page_number = page;
+    new_entry->frame_number = -1;
+    new_entry->referenced = false;
+    new_entry->modified = false;
+    new_entry->content = NULL;
+    return new_entry;
 }
 
 void clean_cache_with_pid(int pid){
@@ -275,8 +278,12 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
     to_add->content = malloc(PAGE_TAM);
     to_add->pid = entry->pid;
     to_add->page_number = entry->page_number; 
-    
+    to_add->frame_number = entry->frame_number;
+    log_debug(loggerCPU, "estoy adentro asdkjdas Añadi el marco %d", entry->frame_number);
+    log_debug(loggerCPU, "MIRA FLACO, MI ENTRY CONTENT ES ESTE %s", entry->content);
+    memset(to_add->content, 0, PAGE_TAM);
     memcpy(to_add->content, entry->content, PAGE_TAM);
+    log_debug(loggerCPU, "MIRA FLACO, MI ENTRY CONTENT ES ESTE v2 %s", to_add->content);
     to_add->referenced = 1;
     to_add->modified = wasWrited;
 
@@ -299,13 +306,14 @@ void replace_with_clock(t_cache_entry* to_add){
         if (candidate->referenced == 0) {
             
             if (candidate->modified == 1) {
-                u_int32_t physical_addres = (candidate->frame_number * PAGE_TAM );
-                int result = write_full_page_memory(physical_addres, candidate->content, candidate->pid);
+                u_int32_t physical_address = candidate->frame_number * PAGE_TAM;
+                int result = write_full_page_memory(physical_address, candidate->content, candidate->pid);
                 if(result != 0){
                     log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
                 }
                 
                 log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d\n", to_add->pid, to_add->page_number);
+                log_debug(loggerCPU, "ACTUALIZE PAGINA MANDO %s", candidate->content);
             }
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
@@ -324,7 +332,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
     result.hit_cache = false;
     result.cache_entry = NULL;
 
-    t_cache_entry *entry = malloc(sizeof(t_cache_entry));
+    t_cache_entry *entry;
 
     logical_addr->page_number = floor(logical_addr->value/PAGE_TAM);
     logical_addr->offset = (logical_addr->value % PAGE_TAM);
@@ -357,7 +365,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     if(atoi(entradas_TLB) >=1){
                         add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
                         result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-                        result.cache_entry = entry;
                         return result;
                     }
 
@@ -365,15 +372,14 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            entry->content = request_full_page(result.physical_address, context->pid);
+            entry->content = request_full_page((result.physical_address -logical_addr->offset), context->pid);
             add_to_cache(entry,0,false);
-            result.cache_entry = entry;
             return result;
         }
         usleep(atoi(retardo_cache) * 1000);
-        result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
         result.cache_entry = entry;
         result.hit_cache = true;
+        result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
         return result;
     }
     else{
@@ -395,9 +401,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
             }
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
-            entry->content = read_memory(result.physical_address, size, entry->pid);
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            result.cache_entry = entry;
             return result;
         }
         else{
@@ -407,13 +411,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     if(entry->frame_number == -1){
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
-
-
-                    add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
-                    
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-                    result.cache_entry = entry;
-                    free(entry);
                     return result;
         }
     }
@@ -457,21 +455,18 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     if(atoi(entradas_TLB) >=1){
                        add_to_tlb(context->pid, logical_addr->page_number, entry->frame_number);
                        result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
-                       result.cache_entry = entry;
                        return result;
                     }
             }
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
-            entry->content = request_full_page(result.physical_address, context->pid);
-            entry->modified = 1;
-            add_to_cache(entry,logical_addr->offset, true);
-            result.cache_entry = entry;
+            entry->content = request_full_page((result.physical_address -logical_addr->offset), context->pid);
+            log_debug(loggerCPU, "Voy a agregar el marco %d a la pagina", entry->frame_number);
+            add_to_cache(entry,logical_addr->offset,0);
             return result;
         }
         usleep(atoi(retardo_cache) * 1000);
-        result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
         result.cache_entry = entry;
         result.hit_cache = true;
         return result;
@@ -493,14 +488,12 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                     result.cache_entry = entry;
                     return result;
             }
-            entry->content = to_write;
             entry->pid = context->pid;
             entry->page_number = logical_addr->page_number;
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
             return result;
         }
         else{
-           
             log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
                     entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
@@ -508,7 +501,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
                         log_error(loggerCPU, "La pagina no existe en memoria\n");
                     }
                     result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset; 
-                    result.cache_entry = entry;
                     return result;
        
             }

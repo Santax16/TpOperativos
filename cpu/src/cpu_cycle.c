@@ -81,10 +81,18 @@ void execute_instruction(cpu_context_t* context) {
 
             address->value = logical_address;
 
+            int offset = logical_address % PAGE_TAM;
+    
             t_translate_result translate_result = translate_logical_to_physical_address_to_write(address, context, value);
+
             if(translate_result.hit_cache == 1){
+
+                memcpy(translate_result.cache_entry->content + offset, value, strlen(value));
+                add_to_cache(translate_result.cache_entry, 0, 1);
+                log_debug(loggerCPU, "ESCRIBI EN EL CONTENT %s", translate_result.cache_entry->content);
                 t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
                 send_package(package,socket_dispatch);
+                free(address);
                 return;
             }
             else{
@@ -97,6 +105,7 @@ void execute_instruction(cpu_context_t* context) {
 
                 t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
                 send_package(package,socket_dispatch);
+                free(address);
             return;
             }
     }
@@ -121,16 +130,21 @@ void execute_instruction(cpu_context_t* context) {
              if (translate_result.cache_entry->content != NULL && value > 0) {   
                 to_read = strndup(translate_result.cache_entry->content + offset, size);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
+                free(address);
+                return;
              }
-
              else{
                 log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos\n");
+                free(address);
+                return;
              }
 
         }
             to_read = read_memory(translate_result.physical_address, size, context->pid);
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             send_package(package,socket_dispatch);
+            free(address);
+            return;
          }
        
     
