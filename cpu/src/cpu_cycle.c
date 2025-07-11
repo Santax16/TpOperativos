@@ -83,10 +83,9 @@ void execute_instruction(cpu_context_t* context) {
 
             t_translate_result translate_result = translate_logical_to_physical_address_to_write(address, context, value);
             if(translate_result.hit_cache == 1){
-                
                 t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
                 send_package(package,socket_dispatch);
-            return;
+                return;
             }
             else{
                 int correct_write = write_memory(translate_result.physical_address, value, context->pid);
@@ -353,18 +352,18 @@ void run_cpu_cycle(cpu_context_t* context) {
 
     if(context->state == INTERRUPTED)
     {
+        clean_cache_with_pid(context->pid);
         log_debug(loggerCPU, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
         t_package * return_pid_pc_package = create_package(PACKAGE, INTERRUPT_SRT);
         t_buffer_PID_PC_to_CPU * buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
 
         buffer->PID = context->pid;
         buffer->PC = context->pc;
-
         int size_buffer;
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
         send_package(return_pid_pc_package, socket_interrupt);
-        clean_cache_with_pid(context->pid);
+
         return;
     }
 

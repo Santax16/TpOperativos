@@ -105,6 +105,8 @@ void* handle_package_cpu(int *cpu_socket){
                 t_buffer_ADDRESS_PID_TO_MEMORY *buffer_full_page = deserialize_buffer_ADDRESS_PID_TO_MEMORY(package->buffer);
                 u_int32_t address_full_page_read = buffer_full_page->address;
                 int pid_full_page_read = buffer_full_page->pid; 
+                
+                log_debug(loggerMemoria, "HOOLAA ENVIO PAGINA COMPLETA");
 
                 char* content_full_page = read_full_page(address_full_page_read, pid_full_page_read);
                 t_package *package_full_page = create_package_to_send_instruction(PACKAGE, REQUEST_FULL_PAGE);
@@ -124,12 +126,16 @@ void* handle_package_cpu(int *cpu_socket){
                 char* content_to_replace = buffer_full_write->content;
                 int pid_full_write = buffer_full_write->pid;
 
+                log_debug(loggerMemoria, "Dirección de escritura completa1");
+
                 write_full_page(address_full_write, content_to_replace, pid_full_write);
 
                 int response_write = 1; 
 
                 send(cpu_socket, &response_write, sizeof(int), 0);
                 break;
+
+                
             default:
                 log_error(loggerMemoria, "Operación no reconocida: %d\n", package->op_code);
                 free(package->buffer);
@@ -226,7 +232,7 @@ char* read_full_page(u_int32_t address, int pid){
         return NULL; 
     }
 
-    char* value = malloc(atoi(tam_pagina + 1));
+    char* value = malloc(atoi(tam_pagina) + 1);
     pthread_mutex_lock(&mutex_write_read_memory);
     memcpy(value, memory->space_memory + address, atoi(tam_pagina));
     pthread_mutex_unlock(&mutex_write_read_memory);

@@ -369,6 +369,8 @@ void suspend_process(int pid){
   
   FILE* swapfile = fopen(path_swapfile, "ab+"); //wb ab+?
   
+  
+
   int pages_swap = 0;
   write_page_swap(process_suspend->page_table, pid, swapfile, &pages_swap);
 
