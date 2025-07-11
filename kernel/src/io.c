@@ -44,7 +44,7 @@ void *init_listen_io(int server_socket){
 void *wait_end_of_io(t_io_devices* io_device){
 
     while(1){
-        t_package *package = receive_package_with_interrupt_reason_safe(io_device->io_socket);
+        t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
 
         if(package == NULL)
         {

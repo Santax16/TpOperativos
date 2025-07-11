@@ -399,19 +399,6 @@ void send_interrupt(t_PCB * pcb) {
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-// bool queue_contains(t_queue* queue, t_PCB* pcb) {
-//     int size = list_size(queue->elements);
-//     for (int i = 0; i < size; i++) {
-//         if (list_get(queue->elements, i) == pcb)
-//             return true;
-//     }
-//     return false;
-// }
-
-// bool _pcb_pointer_equals(void* element, void* pcb_ptr) {
-//     return element == pcb_ptr;
-// }
-
 t_cpu * search_and_remove_cpu_with_socket(int socket){
 
     int size = list_size(cpu_list);
@@ -532,8 +519,69 @@ void end_process_io_disc(t_io_devices *io_device){
         }
 
         if (pcb != NULL) {
-            log_debug(loggerKernel, "## (%d) - Proceso %s pasa a EXIT por desconexión", pid, io_device->io_name);
-            manage_syscall_exit(pcb);
+        
+    log_debug(loggerKernel, "## (%d) - Proceso %s pasa a EXIT por desconexión", pid, io_device->io_name);
+             
+    pthread_mutex_lock(&mutex_exec_list);
+    pcb = list_remove_by_pid(exec_list, pcb->PID);
+    pthread_mutex_unlock(&mutex_exec_list);
+    
+    pthread_mutex_lock(&mutex_exit_queue);
+    queue_push(exit_queue, pcb);
+    pthread_mutex_unlock(&mutex_exit_queue);
+
+    change_status(pcb, EXIT);
+
+    log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb->PID);
+    
+    t_cpu *cpu = malloc(sizeof(t_cpu));
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    cpu = remove_cpu_from_pid(pcb->PID);
+    pthread_mutex_unlock(&mutex_cpu_list);
+
+    if(cpu == NULL)
+     log_error(loggerKernel, "No se encontro CPU");
+
+    cpu->isFree = 1;
+    cpu->PID_in_exec = NULL;
+    cpu->socket_dispatch = cpu->socket_dispatch;
+    cpu->socket_interrupt = cpu->socket_interrupt;
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    list_add(cpu_list, cpu);
+    pthread_mutex_unlock(&mutex_cpu_list);
+
+    sem_post(&sem_cpu_free);
+
+    t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
+
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+    buffer->PID = pcb->PID;
+
+    int size_buffer;
+    package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+    package->buffer_size = size_buffer;
+
+    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+    send_package(package, memory_socket);
+
+    int response;
+    recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
+
+    if (response == 1) {
+        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", pcb->PID);
+    } 
+    else {
+        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb->PID);
+    }
+
+    log_metrics(pcb);
+    free(cpu);
+    free(pcb);
+
+    return;
         } else {
             log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
         }
@@ -552,7 +600,9 @@ void end_process_io_disc(t_io_devices *io_device){
 
     free(io_device->io_name);
     queue_destroy(io_device->blocked_process);
-    io_device->blocked_process = NULL; //
+    io_device->blocked_process = NULL; 
     free(io_device);
 }
+
+
 

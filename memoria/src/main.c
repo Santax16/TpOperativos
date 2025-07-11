@@ -106,12 +106,9 @@ void memory_handler(int socket) {
                 free(client);
                 printf("---------------------------------------------------------------Conexiones Hechas--------------------------------------------------------------------------------\n\n");
                 break;
-
             case HANDSHAKE_KERNEL:
                 log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d \n", *client);
-                kernel_socket = *client;
-                free(client);
-                pthread_create(&handle_package_kernel_thread, NULL, (void*)handle_package_kernel, NULL);
+                pthread_create(&handle_package_kernel_thread, NULL, (void*)handle_package_kernel, client);
                 pthread_detach(handle_package_kernel_thread);
                 break;
 

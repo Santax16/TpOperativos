@@ -1313,6 +1313,8 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg){
 
             connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
+            log_debug(loggerKernel, "EL OP_CODE QUE MANDO PARA REANUDAR ES: %d", package_to_resume->op_code);
+
             send_package(package_to_resume, memory_socket);
 
             log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");

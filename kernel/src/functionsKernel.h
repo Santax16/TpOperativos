@@ -5,7 +5,6 @@
 #include <utils/utilsClient.h>
 #include <utils/utilsServer.h>
 
-
 void read_configs_kernel(t_config * config);
 int start_io_server(void *args);
 int start_dispatch_server(void *args);
@@ -15,8 +14,6 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny);
 t_package * init_package_to_send_CPU(int pid, int pc);
 t_cpu * search_for_frees_cpu();
 
-
-//void connect_kernel_memory(void *args);
 t_package * init_package_to_send_MEMORY(int pid, int size, char* path_file);
 
 void change_status(t_PCB* pcb, t_status_process status);
@@ -28,7 +25,6 @@ bool compare_burst_estimate(void *burst1, void *burst2);
 t_PCB *update_burst_estimate(t_PCB *pcb);
 double calculate_remaining_time(t_PCB *pcb);
 
-
 t_package *receive_package_with_interrupt_reason(int socket);
 void send_interrupt(t_PCB *pcb);
 
@@ -37,8 +33,6 @@ t_cpu * search_and_remove_cpu_with_socket(int socket);
 t_cpu * search_cpu_for_pid(int PID);
 t_cpu * remove_cpu_from_pid(int PID);
 
-// bool queue_contains(t_queue* queue, t_PCB* pcb);
-// bool _pcb_pointer_equals(void* element, void* pcb_ptr);
 t_PCB* list_remove_by_pid(t_list* list, int pid);
 t_PCB* search_pcb_from_pid(t_list* list, int pid);
 
