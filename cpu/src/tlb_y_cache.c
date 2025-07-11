@@ -263,7 +263,6 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
             memcpy(to_actualize->content + whereToWrite, entry->content, strlen(entry->content));
             to_actualize->referenced = 1;
             to_actualize->modified = wasWrited;
-            log_debug(loggerCPU, "MODIFIQUE ACA JAJAJA SOY RE TROLL");
             return;
         }
     }

@@ -95,6 +95,9 @@ void *handle_package_kernel(){
 
           write_pages_in_dump(process_to_dump->page_table, dump_file, total_pages, &writed_pages);
 
+          int response = 1;
+          send(kernel_socket, &response, sizeof(int), 0);
+
           fclose(dump_file);
           log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
         break;

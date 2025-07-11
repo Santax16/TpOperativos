@@ -45,7 +45,8 @@ char* normalize_string(const char* to_normalize);
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB* pcb);
 void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *buffer, t_PCB* pcb);
 
-void *suspension_timer(t_susp_timer_thread_args *arg);
+void *suspension_timer_IO(t_susp_timer_thread_args *arg);
+void *suspension_timer_dump_memory(t_PCB *pcb_exec);
 void *IO_completed_thread(t_io_thread_args * arg);
 
 void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu); 
