@@ -6,15 +6,13 @@
 // Funciones TLB
 int search_tlb(int PID, int page);
 void add_to_tlb(int pid, int page, int frame);
-void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited);
+void add_to_cache(t_cache_entry *entry, int whereToWrite, bool wasWrited);
 void add_tlb_FIFO(int pid, int page, int frame);
 void add_tlb_LRU(int pid, int page, int frame);
 
 void replace_with_clock(t_cache_entry* to_add);
 
 bool compareTimestamp(void* a, void* b);
-
-// void free_tlb();
 
 // Funciones Cache
 t_cache_entry *search_cache(int PID, int page);
@@ -31,6 +29,8 @@ int calculate_level_entry(int page_number, int level);
 int calculate_offset(int logical_address);
 
 char* read_memory(u_int32_t address, int tam,int PID);
+char * request_full_page(u_int32_t * physical_address, int PID);
 int write_memory(u_int32_t address, char* value, int pid);
+int write_full_page_memory(u_int32_t address, char* value, int pid);
 
 #endif // TLB_Y_CACHE_H

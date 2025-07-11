@@ -83,6 +83,7 @@ void execute_instruction(cpu_context_t* context) {
 
             t_translate_result translate_result = translate_logical_to_physical_address_to_write(address, context, value);
             if(translate_result.hit_cache == 1){
+                
                 t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
                 send_package(package,socket_dispatch);
             return;
@@ -104,22 +105,22 @@ void execute_instruction(cpu_context_t* context) {
 
     else if (strcmp(instruction_name, "READ") == 0) {
         int logical_address = atoi(context->current_instruction->parameters[0]);
-        value = atoi(strdup(context->current_instruction->parameters[1]));
+        value = strdup(context->current_instruction->parameters[1]);
+        int size = atoi(value);
         char * to_read;
 
         t_logical_address * address = malloc(sizeof(t_logical_address));
 
         address->value = logical_address;
 
-        t_translate_result translate_result = translate_logical_to_physical_address_to_read(address, context, value);
+        t_translate_result translate_result = translate_logical_to_physical_address_to_read(address, context, size);
 
         int offset = logical_address % PAGE_TAM;
         
          if(translate_result.hit_cache == 1){
 
              if (translate_result.cache_entry->content != NULL && value > 0) {   
-                // to_read = strndup(translate_result.cache_entry->content);
-                to_read = strndup(translate_result.cache_entry->content + offset, value);
+                to_read = strndup(translate_result.cache_entry->content + offset, size);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
              }
 
@@ -128,6 +129,7 @@ void execute_instruction(cpu_context_t* context) {
              }
 
         }
+            to_read = read_memory(translate_result.physical_address, size, context->pid);
             t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             send_package(package,socket_dispatch);
          }

@@ -55,7 +55,7 @@ typedef enum {
 	RESPONSE_INSTRUCTION,
 	END_OF_INSTRUCTIONS,
 	REQUEST_FRAME,
-	WRITE_TOTAL_PAGE,
+	WRITE_FULL_PAGE,
 	REQUEST_FULL_PAGE,
 	WRITE_OK,
 	WRITE_NOT_OK,
@@ -157,6 +157,15 @@ typedef struct{
 	int size;
 }t_buffer_ADDRESS_SIZE_TO_MEMORY;
 
+typedef struct{
+	int pid;
+	u_int32_t address;
+}t_buffer_ADDRESS_PID_TO_MEMORY;
+
+typedef struct{
+	char *page;
+}t_buffer_PAGE_CONTENT;
+
 
 //SERIALIZACION Y DESERIALIZACION DE PAQUETES
 void *serialize_package(t_package *package);
@@ -203,5 +212,12 @@ t_buffer_CONTENT_SIZE_TO_CPU *deserialize_buffer_CONTENT_SIZE_TO_CPU(void* buffe
 
 void *serialize_buffer_ADDRESS_SIZE_TO_MEMORY(t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer, int *bytes);
 t_buffer_ADDRESS_SIZE_TO_MEMORY  *deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(void* buffer);
+
+void *serialize_ADDRESS_PID_TO_MEMORY (t_buffer_ADDRESS_PID_TO_MEMORY * buffer, int *bytes);
+t_buffer_ADDRESS_PID_TO_MEMORY  *deserialize_buffer_ADDRESS_PID_TO_MEMORY(void* buffer);
+
+void *serialize_buffer_PAGE_CONTENT (t_buffer_PAGE_CONTENT * buffer, int *bytes);
+t_buffer_PAGE_CONTENT * deserialize_buffer_PAGE_CONTENT (void * buffer);
+
 
 #endif /* SERIALIZACION_H */

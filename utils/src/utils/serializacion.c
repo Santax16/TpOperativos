@@ -520,4 +520,57 @@ t_buffer_ADDRESS_SIZE_TO_MEMORY  *deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(void
     return deserialized_buffer;
 }
 
+void *serialize_ADDRESS_PID_TO_MEMORY (t_buffer_ADDRESS_PID_TO_MEMORY * buffer, int *bytes){
+
+    *bytes = sizeof(u_int32_t) + sizeof(int);
+
+    void *serialized_buffer = malloc(*bytes);
+	int offset = 0;
+
+    memcpy(serialized_buffer + offset, &(buffer->pid), sizeof(int));
+	offset += sizeof(int);
+
+    memcpy(serialized_buffer + offset, &(buffer->address), sizeof(u_int32_t));
+	offset += sizeof(u_int32_t);
+
+	return serialized_buffer;
+}
+
+t_buffer_ADDRESS_PID_TO_MEMORY  *deserialize_buffer_ADDRESS_PID_TO_MEMORY(void* buffer){
+    
+    t_buffer_ADDRESS_PID_TO_MEMORY * deserialized_buffer = malloc(sizeof(t_buffer_ADDRESS_PID_TO_MEMORY));
+    int offset = 0;
+
+    memcpy(&(deserialized_buffer->pid), buffer + offset, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(&(deserialized_buffer->address), buffer + offset, sizeof(u_int32_t));
+    offset += sizeof(u_int32_t);
+
+    return deserialized_buffer;
+}
+
+void *serialize_buffer_PAGE_CONTENT (t_buffer_PAGE_CONTENT * buffer, int *bytes){
+
+    int size_page = strlen(buffer->page)+1;
+	*bytes = size_page;
+
+    void *serialized_buffer = malloc(*bytes);
+    int offset = 0;
+
+    memcpy(serialized_buffer + offset, buffer->page, size_page);
+	offset += size_page;
+
+    return serialized_buffer;
+}
+
+t_buffer_PAGE_CONTENT * deserialize_buffer_PAGE_CONTENT (void * buffer){
+
+    t_buffer_PAGE_CONTENT* deserialized_buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+    int offset = 0;
+
+    deserialized_buffer->page = strdup(buffer + offset);
+
+    return deserialized_buffer;
+}
 

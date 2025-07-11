@@ -50,8 +50,6 @@ void *handle_package_kernel(){
         case INIT_PROCESS:   
           usleep(atoi(retardo_memoria));
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-          // int pidKernel = data_init->PID; 
-          // char *path_file = data_init->path_file; 
           read_init_package_kernel(data_init, kernel_socket);
           close(kernel_socket);
           free(package);
