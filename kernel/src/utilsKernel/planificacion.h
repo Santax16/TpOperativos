@@ -38,7 +38,7 @@ void* stp_ready_exec_FIFO();
 void* stp_ready_exec_SJF();
 void* stp_ready_exec_SRT();
 
-void *syscall_interrupt_handler(int socket);
+void *syscall_interrupt_handler(int *socket);
 void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_PCB* pcb);
 void manage_syscall_exit(t_PCB* pcb);
 char* normalize_string(const char* to_normalize);

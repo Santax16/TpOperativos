@@ -412,7 +412,7 @@ t_cpu * search_and_remove_cpu_with_socket(int socket){
    return NULL;
 }
 
-t_cpu * search_cpu_with_socket(int socket){
+t_cpu * search_cpu_with_socket(int *socket){
 
     int size = list_size(cpu_list);
     for(int i = 0; i< size; i++){

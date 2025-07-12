@@ -28,7 +28,7 @@ double calculate_remaining_time(t_PCB *pcb);
 t_package *receive_package_with_interrupt_reason(int socket);
 void send_interrupt(t_PCB *pcb);
 
-t_cpu * search_cpu_with_socket(int socket);
+t_cpu * search_cpu_with_socket(int *socket);
 t_cpu * search_and_remove_cpu_with_socket(int socket);
 t_cpu * search_cpu_for_pid(int PID);
 t_cpu * remove_cpu_from_pid(int PID);
