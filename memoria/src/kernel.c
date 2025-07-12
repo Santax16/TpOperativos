@@ -50,7 +50,7 @@ void *handle_package_kernel(void *arg){
       switch(package->op_code){
         
         case INIT_PROCESS:   
-          usleep(atoi(retardo_memoria));
+          usleep(atoi(retardo_memoria)*1000);
           t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
           read_init_package_kernel(data_init, socket);
           free(package);
@@ -60,7 +60,7 @@ void *handle_package_kernel(void *arg){
           break;
 
         case FINALIZE_PROCESS:
-          usleep(atoi(retardo_memoria));
+          usleep(atoi(retardo_memoria)*1000);
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_final = data_final->PID;
           finalize_process(pid_final);
@@ -73,7 +73,7 @@ void *handle_package_kernel(void *arg){
           break;
         
         case DUMP_MEMORY:
-          usleep(atoi(retardo_memoria));
+          usleep(atoi(retardo_memoria)*1000);
           t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
           t_process *process_to_dump = process_id_search(data_dump->PID);
 
@@ -110,7 +110,7 @@ void *handle_package_kernel(void *arg){
         break;
     
         case SUSPEND_PROCESS:
-          usleep(atoi(retardo_swap));
+          usleep(atoi(retardo_swap)*1000);
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_swap = data_swap->PID;
           suspend_process(pid_swap);
@@ -119,7 +119,7 @@ void *handle_package_kernel(void *arg){
           break;
           
         case RESUME_PROCESS:
-          usleep(atoi(retardo_swap));
+          usleep(atoi(retardo_swap)*1000);
           log_debug(loggerMemoria, "hola entre a resume");
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_resume = data_resume->PID;

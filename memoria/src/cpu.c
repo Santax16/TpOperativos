@@ -22,7 +22,7 @@ void* handle_package_cpu(int *cpu_socket){
         
         switch(package->op_code){
             case REQUEST_INSTRUCTION:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_PID_PC_to_CPU *data = deserialize_buffer_PID_PC_to_CPU(package->buffer);
                 int pid = data->PID;
                 int pc = data->PC;
@@ -49,7 +49,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
 
             case REQUEST_FRAME:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria) * 1000);
                 t_buffer_PID_PAGE_ENTRIES *buffer_request = deserialize_buffer_PID_PAGE_ENTRIES(package->buffer);
 
                 int frame_response = frame_request_to_logical_address(buffer_request);
@@ -58,7 +58,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
                 
             case WRITE_MEMORY:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);  
                 u_int32_t address_write = buffer_write->size;
                 log_debug(loggerMemoria, "Dirección de escritura1: %d", address_write);
@@ -77,7 +77,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
 
             case READ_MEMORY:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_ADDRESS_SIZE_TO_MEMORY *buffer_read = deserialize_buffer_ADDRESS_SIZE_TO_MEMORY(package->buffer);
                 u_int32_t address_read = buffer_read->address;
                 int tam_read = buffer_read->size;
@@ -101,7 +101,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break;
 
             case REQUEST_FULL_PAGE:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_ADDRESS_PID_TO_MEMORY *buffer_full_page = deserialize_buffer_ADDRESS_PID_TO_MEMORY(package->buffer);
                 u_int32_t address_full_page_read = buffer_full_page->address;
                 int pid_full_page_read = buffer_full_page->pid;
@@ -121,7 +121,7 @@ void* handle_package_cpu(int *cpu_socket){
                 break; 
 
             case WRITE_FULL_PAGE:
-                usleep(atoi(retardo_memoria));
+                usleep(atoi(retardo_memoria)*1000);
                 t_buffer_CONTENT_SIZE_TO_CPU *buffer_full_write = deserialize_buffer_CONTENT_SIZE_TO_CPU(package->buffer);
                 u_int32_t address_full_write = buffer_full_write->size;
                 char* content_to_replace = buffer_full_write->content;
