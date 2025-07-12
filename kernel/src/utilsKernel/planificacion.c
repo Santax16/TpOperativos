@@ -201,8 +201,8 @@ void* create_process(int process_size, int num_pid, char *pseudocode_file){
 
 void* create_init_process(int process_size, int num_pid, char *pseudocode_file){
     
-    log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);
-    printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
+log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);    
+//log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);    printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
@@ -899,7 +899,7 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     recv(socket, &response, sizeof(response), MSG_WAITALL);
 
     if (response == 1) {
-        log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", pcb_exec->PID);
+        log_info(loggerKernel, "## (%d) - Finaliza el proceso\n", pcb_exec->PID);
     } 
     else {
         log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
@@ -1050,7 +1050,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             t_PCB *pcb = list_remove_by_pid(block_list, next->pid);
             pthread_mutex_unlock(&mutex_block_list);
 
-            change_status(pcb, BLOCKED);
+            // change_status(pcb, BLOCKED);
 
             pthread_mutex_lock(&mutex_block_list);
             list_add(block_list, pcb);
@@ -1244,6 +1244,8 @@ void *IO_completed_thread(t_io_thread_args * arg){
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
+            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY \n", pcb->PID);
+
             sem_post(&sem_ready_list);
 
         }
@@ -1345,6 +1347,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg){
                 sem_post(&sem_ready_list);
 
                 log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
+                log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY\n", pcb->PID);
                 }
         }
 

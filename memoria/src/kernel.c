@@ -64,6 +64,10 @@ void *handle_package_kernel(void *arg){
           t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
           int pid_final = data_final->PID;
           finalize_process(pid_final);
+
+          int response_final = 1;
+          send(socket, &response_final, sizeof(int), 0);
+
           close(socket);
           
           break;
