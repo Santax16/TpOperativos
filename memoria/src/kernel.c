@@ -356,6 +356,8 @@ void resume_process(int pid){
   process_resume->metrics->cant_upload_memory++;
 
   fclose(swapfile);
+
+  remove(path_swapfile);
  
   for(int i = 0; i < list_size(swap->page_in_swap); i++){
     t_swap_process* process = list_get(swap->page_in_swap, i);
