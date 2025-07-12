@@ -199,7 +199,7 @@ t_package* init_package_to_send_CPU(int pid, int pc){
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
+int connectTwoModules(char *ip, ID module, char *port, char *destiny) {
     log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
     int connection = create_connection(ip, port);
 
@@ -221,7 +221,7 @@ void connectTwoModules(char *ip, ID module, char *port, char *destiny) {
         log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
     }
 
-    memory_socket = connection;
+    return connection;
 }
 
 t_package* init_package_to_send_MEMORY(int pid, int size, char* path_file){

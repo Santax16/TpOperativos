@@ -10,7 +10,7 @@ int start_io_server(void *args);
 int start_dispatch_server(void *args);
 int start_interrupt_server(void *args);
 void wait_connections_kernel(int server_socket);
-void connectTwoModules(char *ip, ID module, char *port, char *destiny);
+int connectTwoModules(char *ip, ID module, char *port, char *destiny);
 t_package * init_package_to_send_CPU(int pid, int pc);
 t_cpu * search_for_frees_cpu();
 

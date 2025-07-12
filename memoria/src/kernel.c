@@ -113,7 +113,7 @@ void *handle_package_kernel(void *arg){
           log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
           close(socket);
           break;
-        
+          
         case RESUME_PROCESS:
           usleep(atoi(retardo_swap));
           log_debug(loggerMemoria, "hola entre a resume");
@@ -121,11 +121,14 @@ void *handle_package_kernel(void *arg){
           int pid_resume = data_resume->PID;
           resume_process(pid_resume);
           log_debug(loggerMemoria, "hola creo que ahi se reanudó el proceso %d", pid_resume);
+          int response_t = 1;
+          send(socket, &response_t, sizeof(int), 0);
           close(socket);
           break;
   }
   return NULL;
 }
+
 
 char* jump_line(char* line) {
     char* pos = strchr(line, '\n');
@@ -330,13 +333,12 @@ t_swap_process* find_suspended_process(int pid){
 }
 
 void resume_process(int pid){
+
   t_swap_process* swap_proc = find_suspended_process(pid);
-  
+
   int pages_in_swap = list_size(swap_proc->pages);
   int frames_free = count_free_frames();
   if(frames_free < pages_in_swap){
-    // send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
-    //logger quizas es mejor
     return;
   }
   
@@ -365,8 +367,6 @@ void resume_process(int pid){
       break;
     }
   }
-  
-  send(kernel_socket, "OK", strlen("OK") + 1, 0);
 }
 
 void suspend_process(int pid){

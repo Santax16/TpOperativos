@@ -352,14 +352,14 @@ void* ltp_new_ready_FIFO(){
         pthread_mutex_lock(&mutex_new_list);
         t_PCB *pcb = list_remove(new_list, 0);
         pthread_mutex_unlock(&mutex_new_list);
-
-        connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+        
+        int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        send_package(package, memory_socket);
+        send_package(package, socket);
 
         char response[5];
-        recv(memory_socket, &response, sizeof(response), 0);
+        recv(socket, &response, sizeof(response), 0);
 
         if (strcmp(response, "OK") == 0) {
             
@@ -382,6 +382,7 @@ void* ltp_new_ready_FIFO(){
             log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
             continue;
         }
+        close(socket);
     }
     return NULL;
 }
@@ -398,13 +399,13 @@ void* ltp_new_ready_PMCP(){
         t_PCB *pcb = list_remove(new_list, 0);
         pthread_mutex_unlock(&mutex_new_list);
 
-        connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+        int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
         t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        send_package(package, memory_socket);
+        send_package(package, socket);
 
         char response[5];
-        recv(memory_socket, &response, sizeof(response), 0);
+        recv(socket, &response, sizeof(response), 0);
 
         if (strcmp(response, "OK") == 0) {
             
@@ -427,6 +428,7 @@ void* ltp_new_ready_PMCP(){
             log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
             continue;
         }
+        close(socket);
     }
     return NULL;
 }
@@ -889,12 +891,12 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
-    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+    int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
-    send_package(package, memory_socket);
+    send_package(package, socket);
 
     int response;
-    recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
+    recv(socket, &response, sizeof(response), MSG_WAITALL);
 
     if (response == 1) {
         log_info(loggerKernel, "## (%d) Finalización confirmada por Memoria\n", pcb_exec->PID);
@@ -906,6 +908,7 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     log_metrics(pcb_exec);
     free(cpu);
     free(pcb_exec);
+    close(socket);
 
     return;
 }
@@ -1099,9 +1102,9 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;
 
-    connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+    int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
-    send_package(package, memory_socket);
+    send_package(package, socket);
 
     //DESDE ACA
     pthread_mutex_lock(&mutex_exec_list);
@@ -1141,7 +1144,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     log_debug(loggerKernel, "esperando el recv");
 
     int response = 0;
-    recv(memory_socket, &response, sizeof(response), MSG_WAITALL);
+    recv(socket, &response, sizeof(response), MSG_WAITALL);
 
     log_debug(loggerKernel, "me llego el el recv");
 
@@ -1199,6 +1202,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
         send_package(response_package, cpu_in_use->socket_dispatch);
         manage_syscall_exit(pcb_exec); //No hace falta poner la cpu como libre ya que se hace en la syscall exit
     }
+    close(socket);
 }
 
 //-------------------------------------------------------------------------------
@@ -1282,10 +1286,10 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg){
         package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
         package->buffer_size = size_buffer;
 
-        connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+        int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
         
         log_debug(loggerKernel, "LE MANDO A MEMORIA PARA QUE SUSPENDA");
-        send_package(package, memory_socket);
+        send_package(package, socket_kernel);
 
         t_package *response = receive_package_with_interrupt_reason(socket);
         log_debug(loggerKernel, "RECIBO DE IO Q TERMINO OP CODE: %d ", response->op_code);
@@ -1303,21 +1307,27 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg){
             
             change_status(pcb, SUSP_READY);
 
+            close(socket_kernel);
+            socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
             t_package * package_to_resume = create_package(PACKAGE, RESUME_PROCESS);
-            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
-            buffer->PID = pcb->PID;
+            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer_to_resume = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+            buffer_to_resume->PID = pcb->PID;
 
-            int size_buffer;
-            package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
-            package->buffer_size = size_buffer;
+            int size_buffer_to_resume;
+            package_to_resume->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer_to_resume, &size_buffer_to_resume);
+            package_to_resume->buffer_size = size_buffer_to_resume;
 
-            connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+            send_package(package_to_resume, socket_kernel);
 
-            log_debug(loggerKernel, "EL OP_CODE QUE MANDO PARA REANUDAR ES: %d", package_to_resume->op_code);
+            int response = 0;
+            recv(socket_kernel, &response, sizeof(int), MSG_WAITALL);
 
-            send_package(package_to_resume, memory_socket);
+            close(socket_kernel);
+
+            if(response == 1){
 
             log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");
+            close(socket_kernel);
 
             pthread_mutex_lock(&mutex_susp_ready_list);
             if(list_size(susp_ready_list) != 0){
@@ -1346,8 +1356,8 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg){
         }
         pthread_mutex_unlock(&mutex_new_list);
         }
-        
     }
+}
     return;
 }
 
@@ -1387,9 +1397,10 @@ void *suspension_timer_dump_memory(t_PCB *pcb){
         package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
         package->buffer_size = size_buffer;
 
-        connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+        int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
         
-        send_package(package, memory_socket);
+        send_package(package, socket);
+        close(socket);
     }
 }     
 
