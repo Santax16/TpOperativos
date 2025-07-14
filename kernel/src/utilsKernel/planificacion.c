@@ -547,8 +547,6 @@ void *stp_ready_exec_FIFO()
             continue;
         }
 
-        log_debug(loggerKernel, "llegue aca \n");
-
         t_PCB *pcb = list_remove(ready_list, 0);
         pthread_mutex_unlock(&mutex_ready_list);
 
@@ -754,18 +752,11 @@ void *syscall_interrupt_handler(void *arg)
     t_cpu *cpu = search_cpu_with_socket(socket);
     pthread_mutex_unlock(&mutex_cpu_list);
 
-    if (cpu != NULL)
-    {
-        log_debug(loggerKernel, "el socket de la cpu es: %d", cpu->socket_dispatch);
-    }
-
     if (cpu == NULL)
     {
         log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
         return NULL;
     }
-
-    log_debug(loggerKernel, "el pid que se esta ejecutando en la cpu es: %d", cpu->PID_in_exec);
 
     // buscar el pcb segun el pid
     pthread_mutex_lock(&mutex_exec_list);
@@ -1081,8 +1072,6 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     pthread_mutex_lock(&io_blocked_mutex);
     queue_push(searched_io->blocked_process, blocked_io);
 
-    log_debug(loggerKernel, "el tamano de la lista es %d:", queue_size(searched_io->blocked_process));
-
     if (searched_io->free == 1 && !queue_is_empty(searched_io->blocked_process))
     {
 
@@ -1372,8 +1361,6 @@ void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu)
     t_package *package = init_package_to_send_CPU(pcb->PID, pcb->PC);
     // send_package(package, cpu_to_use->socket_dispatch);
     send_package(package, cpu->socket_dispatch);
-
-    log_debug(loggerKernel, "el socket de la cpu es: %d", cpu->socket_dispatch);
 
     int *socket_ptr = malloc(sizeof(int));
     *socket_ptr = cpu->socket_dispatch;

@@ -86,10 +86,10 @@ void *wait_end_of_io(t_io_devices *io_device)
             t_PCB *pcb = list_remove_by_pid(susp_block_list, buffer->PID);
             pthread_mutex_unlock(&mutex_susp_block_list);
 
-            log_debug(loggerKernel, "## (%d) IO_COMPLETED recibido, proceso desuspendido", buffer->PID);
-
             if (pcb != NULL)
             {
+
+                log_debug(loggerKernel, "## (%d) IO_COMPLETED recibido, proceso desuspendido", buffer->PID);
 
                 int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
@@ -162,11 +162,8 @@ void *wait_end_of_io(t_io_devices *io_device)
             }
 
             pthread_mutex_lock(&io_blocked_mutex);
-            log_debug(loggerKernel, "EL TAMAÑO DE LA LISTA AJAJJAJA ES %d", queue_size(io_device->blocked_process));
             if (queue_size(io_device->blocked_process) > 0)
             {
-
-                log_debug(loggerKernel, "Hola preciosos");
                 t_io_blocked *blocked_process = queue_pop(io_device->blocked_process);
                 pthread_mutex_unlock(&io_blocked_mutex);
 
