@@ -169,6 +169,7 @@ t_PCB *createPCB(int pid)
     newPCB->PC = 0;
     newPCB->status = STOP;
     newPCB->pseudocode_file = NULL;
+    newPCB->suspension_count = 0;
 
     // Inicializar las metricas de estado y tiempos
     for (int i = 0; i < ESTADO_CANTIDAD; i++)
@@ -207,8 +208,6 @@ void *create_process(int process_size, int num_pid, char *pseudocode_file)
 
 void *create_init_process(int process_size, int num_pid, char *pseudocode_file)
 {
-
-    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
     // log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);    printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->size = process_size;
@@ -220,6 +219,7 @@ void *create_init_process(int process_size, int num_pid, char *pseudocode_file)
     list_add(new_list, newPCB);
     pthread_mutex_unlock(&mutex_new_list);
     sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
     global_pid++;
 }
 
@@ -887,6 +887,8 @@ void *syscall_interrupt_handler(void *arg)
 void manage_syscall_exit(t_PCB *pcb_exec)
 {
 
+    log_debug(loggerKernel, "DEBUG: Proceso %d - Iniciando SYSCALL_EXIT", pcb_exec->PID);
+
     if (pcb_exec == NULL)
     {
         log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion\n");
@@ -942,10 +944,12 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     if (response == 1)
     {
         log_info(loggerKernel, "## (%d) - Finaliza el proceso\n", pcb_exec->PID);
+        log_debug(loggerKernel, "DEBUG: Proceso %d - Finalización exitosa", pcb_exec->PID);
     }
     else
     {
         log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
+        log_debug(loggerKernel, "DEBUG: Proceso %d - Error al finalizar en memoria", pcb_exec->PID);
     }
 
     log_metrics(pcb_exec);
@@ -1008,6 +1012,18 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         }
     }
 
+    if (list_size(devices_list) == 0)
+    {
+        log_debug(loggerKernel, "No hay dispositivos IO disponibles");
+        log_debug(loggerKernel, "DEBUG: Proceso %d - No hay dispositivos IO, terminando proceso", pcb_exec->PID);
+        pthread_mutex_unlock(&mutex_io);
+        end_process_io_disc(searched_io);
+        // manage_syscall_exit(pcb_exec);
+
+        free(buffer);
+        return NULL;
+    }
+
     pthread_mutex_unlock(&mutex_io);
 
     if (searched_io == NULL)
@@ -1022,7 +1038,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         pthread_mutex_unlock(&mutex_cpu_list);
 
         send_package(response_package, cpu_in_use->socket_dispatch);
-        manage_syscall_exit(pcb_exec);
+        // manage_syscall_exit(pcb_exec);
+        end_process_io_disc(searched_io);
         free(buffer);
         return;
     }
@@ -1058,9 +1075,12 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     list_add(block_list, pcb_exec);
     pthread_mutex_unlock(&mutex_block_list);
 
+    pcb_exec->suspension_count++;
+
     t_susp_timer_thread_args *args_susp = malloc(sizeof(t_susp_timer_thread_args));
     args_susp->pcb = pcb_exec;
     args_susp->socket = searched_io->io_socket;
+    args_susp->suspension_count = pcb_exec->suspension_count;
 
     int err_time = pthread_create(&pthread_io_blocked, NULL, (void *)suspension_timer_IO, args_susp);
     pthread_detach(&pthread_io_blocked);
@@ -1174,12 +1194,8 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
     // int err_time = pthread_create(&pthread_io_blocked, NULL, (void*)suspension_timer_dump_memory, pcb_exec);
     // pthread_detach(&pthread_io_blocked);
 
-    log_debug(loggerKernel, "esperando el recv");
-
     int response = 0;
     recv(socket, &response, sizeof(response), MSG_WAITALL);
-
-    log_debug(loggerKernel, "me llego el el recv");
 
     if (response == 1)
     {
@@ -1254,9 +1270,20 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
     t_susp_timer_thread_args *args = (t_susp_timer_thread_args *)arg;
 
     t_PCB *pcb = args->pcb;
-    int socket = args->socket;
+    // int socket = args->socket;
+    int cont = args->suspension_count;
 
     usleep(atoi(tiempo_suspension) * 1000);
+
+    log_debug(loggerKernel, "Pase el tiempo");
+
+    if (pcb->suspension_count != cont)
+    {
+        free(args);
+        return NULL;
+    }
+
+    log_debug(loggerKernel, "me suspendo?");
 
     pthread_mutex_lock(&mutex_block_list);
     pcb = list_remove_by_pid(block_list, pcb->PID);
@@ -1288,7 +1315,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
 
         close(socket_kernel);
     }
-    return;
+    return NULL;
 }
 
 void *suspension_timer_dump_memory(t_PCB *pcb)

@@ -572,24 +572,42 @@ t_cpu *remove_cpu_from_pid(int PID)
 // FUNCION PARA MATAR EL PROCESO CUANDO SE DECONECTA LA IO
 void end_process_io_disc(t_io_devices *io_device)
 {
+    t_io_devices *io_to_clean;
 
+    log_debug(loggerKernel, "Desconectando IOoooooooooooooooooooo");
     int socket;
 
-    pthread_mutex_lock(&io_blocked_mutex);
-    if (io_device->blocked_process == NULL)
+    pthread_mutex_lock(&mutex_io);
+    for (int i = 0; i < list_size(devices_list); i++)
     {
-        pthread_mutex_unlock(&io_blocked_mutex);
+
+        log_debug(loggerKernel, "recorro la lista");
+        io_to_clean = list_get(devices_list, i);
+        if (io_to_clean->io_socket == io_device->io_socket)
+        {
+            log_debug(loggerKernel, "remuevo de la lista");
+            list_remove(devices_list, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_io);
+
+    // pthread_mutex_lock(&io_blocked_mutex);
+    if (io_to_clean->blocked_process == NULL)
+    {
+        // pthread_mutex_unlock(&io_blocked_mutex);
         return;
     }
-    pthread_mutex_unlock(&io_blocked_mutex);
+    // pthread_mutex_unlock(&io_blocked_mutex);
 
-    pthread_mutex_lock(&io_blocked_mutex);
-    while (queue_is_empty(io_device->blocked_process) == 0)
+    // pthread_mutex_lock(&io_blocked_mutex);
+    log_debug(loggerKernel, "Procesos en cola de IO %s al desconectar: %d", io_to_clean->io_name, queue_size(io_to_clean->blocked_process));
+    while (queue_is_empty(io_to_clean->blocked_process) == 0)
     {
         t_io_blocked *blocked = queue_pop(io_device->blocked_process);
         int pid = blocked->pid;
         free(blocked);
-        pthread_mutex_unlock(&io_blocked_mutex);
+        // pthread_mutex_unlock(&io_blocked_mutex);
 
         pthread_mutex_lock(&mutex_block_list);
         t_PCB *pcb = list_remove_by_pid(block_list, pid);
@@ -660,11 +678,26 @@ void end_process_io_disc(t_io_devices *io_device)
             }
 
             log_metrics(pcb);
+
+            log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
+            log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
+            log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
+            log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
+            log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
+            log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
+            log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
+            log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
+            log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
+            log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
+
             free(pcb);
             close(socket);
+            sem_post(&sem_ready_list);
+            // pthread_mutex_unlock(&io_blocked_mutex);
         }
         else
         {
+            // pthread_mutex_unlock(&io_blocked_mutex);
             log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
         }
     }

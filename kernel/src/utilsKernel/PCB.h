@@ -8,11 +8,12 @@
 #include <commons/temporal.h>
 #include <commons/collections/list.h>
 
-//Definicion de los estados de los procesos
-typedef enum {
+// Definicion de los estados de los procesos
+typedef enum
+{
     STOP,
     NEW,
-    READY, 
+    READY,
     BLOCKED,
     EXEC,
     SUSP_READY,
@@ -20,8 +21,9 @@ typedef enum {
     EXIT
 } t_status_process;
 
-//Definicion de la estructura PCB
-typedef struct {
+// Definicion de la estructura PCB
+typedef struct
+{
     int PID;
     uint32_t PC;
     int size;
@@ -31,13 +33,16 @@ typedef struct {
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;
     t_temporal *chronometer_burst;
-    double burst_estimate; // (Est(n))
+    double burst_estimate;        // (Est(n))
     double previous_actual_burst; // (R(n))
-}t_PCB;
+    int suspension_count;
+} t_PCB;
 
-typedef struct{
-    t_PCB* pcb;
+typedef struct
+{
+    t_PCB *pcb;
     int socket;
-}t_susp_timer_thread_args;
+    int suspension_count;
+} t_susp_timer_thread_args;
 
 #endif /* PCB_H */
