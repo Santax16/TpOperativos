@@ -704,9 +704,10 @@ t_cpu *free_cpu;
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
 
-void *syscall_interrupt_handler(int *socket) {
-
-    //busque la cpu por el socket
+void *syscall_interrupt_handler(void *arg) {
+    int socket = *((int*)arg);
+    free(arg);
+    
         pthread_mutex_lock(&mutex_cpu_list);
         t_cpu * cpu = search_cpu_with_socket(socket);
         pthread_mutex_unlock(&mutex_cpu_list);
@@ -716,8 +717,8 @@ void *syscall_interrupt_handler(int *socket) {
         }
 
         if (cpu == NULL) {
-            log_error(loggerKernel, "No se encontró la CPU para el SOCKET.");
-            return;
+            log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
+            return NULL;
         }
 
         log_debug(loggerKernel, "el pid que se esta ejecutando en la cpu es: %d", cpu->PID_in_exec);
@@ -729,16 +730,15 @@ void *syscall_interrupt_handler(int *socket) {
         
         if (pcb == NULL) {
             log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
-            return;
+            return NULL;
         }
 
     while (1) {
-
         t_package *package = receive_package_with_interrupt_reason(socket);
 
         if (package == NULL) {
             log_error(loggerKernel, "Error al recibir paquete de CPU \n");
-            continue;
+            break;
         }
         
         switch (package->op_code) {
@@ -839,13 +839,13 @@ void *syscall_interrupt_handler(int *socket) {
                 break;    
             default:
                 log_error(loggerKernel, "Operación desconocida recibida de CPU\n: %d", package->op_code);
-                return;
+                return NULL;
                 // break;
         }
         
         free(package);
     }
-    return;
+    return NULL;
 }
 
 //SYSCALL_EXIT
@@ -878,9 +878,7 @@ void manage_syscall_exit(t_PCB *pcb_exec){
      log_error(loggerKernel, "No se encontro CPU");
 
     cpu->isFree = 1;
-    cpu->PID_in_exec = NULL;
-    cpu->socket_dispatch = cpu->socket_dispatch;
-    cpu->socket_interrupt = cpu->socket_interrupt;
+    cpu->PID_in_exec = -1;
 
     pthread_mutex_lock(&mutex_cpu_list);
     list_add(cpu_list, cpu);
@@ -912,7 +910,6 @@ void manage_syscall_exit(t_PCB *pcb_exec){
     }
 
     log_metrics(pcb_exec);
-    free(cpu);
     free(pcb_exec);
     close(socket);
 
@@ -944,7 +941,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
 }
 
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec) {
-  
+    
     char *normalized_io_name, *normalized_buffer_io_name;
     t_io_devices *searched_io = NULL;
 
@@ -1352,7 +1349,10 @@ void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu) {
 
     log_debug(loggerKernel, "el socket de la cpu es: %d", cpu->socket_dispatch);
     
-    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, (void*)syscall_interrupt_handler, cpu->socket_dispatch);
+    int *socket_ptr = malloc(sizeof(int));
+    *socket_ptr = cpu->socket_dispatch;
+    
+    int err_syscall = pthread_create(&syscall_receiver_thread, NULL, (void*)syscall_interrupt_handler, socket_ptr);
     pthread_detach(syscall_receiver_thread);
 
     if (err_syscall != 0) {

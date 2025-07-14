@@ -544,9 +544,7 @@ void end_process_io_disc(t_io_devices *io_device){
      log_error(loggerKernel, "No se encontro CPU");
 
     cpu->isFree = 1;
-    cpu->PID_in_exec = NULL;
-    cpu->socket_dispatch = cpu->socket_dispatch;
-    cpu->socket_interrupt = cpu->socket_interrupt;
+    cpu->PID_in_exec = -1;
 
     pthread_mutex_lock(&mutex_cpu_list);
     list_add(cpu_list, cpu);
@@ -578,7 +576,6 @@ void end_process_io_disc(t_io_devices *io_device){
     }
 
     log_metrics(pcb);
-    free(cpu);
     free(pcb);
 
     return;
