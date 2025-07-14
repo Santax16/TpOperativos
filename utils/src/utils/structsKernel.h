@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <commons/collections/queue.h>
+#include <semaphore.h>
 
 typedef enum {
     HANDSHAKE_IO,
@@ -39,6 +40,8 @@ typedef struct {
     char* io_name;
     int io_socket;
     t_queue *blocked_process;
+    sem_t sem_from_io;
+    pthread_mutex_t mutex_from_io;  
     bool free;
     bool disconnected;
 } t_io_devices;

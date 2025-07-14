@@ -437,6 +437,17 @@ t_PCB* list_remove_by_pid(t_list* list, int pid) {
     return NULL;
 }
 
+t_PCB* list_get_by_pid(t_list* list, int pid) {
+    int size = list_size(list);
+    for (int i = 0; i < size; i++){
+        t_PCB* pcb = list_get(list, i);
+        if (pcb->PID == pid) {
+          return pcb;
+        }
+    }
+    return NULL;
+}
+
 t_PCB* search_pcb_from_pid(t_list* list, int pid) {
     
     int size = list_size(list);

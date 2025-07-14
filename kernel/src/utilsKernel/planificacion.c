@@ -748,17 +748,13 @@ void *syscall_interrupt_handler(void *arg) {
                 t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
                 
                 pthread_mutex_lock(&mutex_exec_list);
-                pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
+                pcb = list_get_by_pid(exec_list, cpu->PID_in_exec);
                 pthread_mutex_unlock(&mutex_exec_list);
 
                 if(strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
                     pcb = update_burst_estimate(pcb);
                 
                 pcb->PC = bufferIO->pc;
-
-                pthread_mutex_lock(&mutex_exec_list);
-                list_add(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
                 
                 manage_syscall_io(bufferIO, pcb);
             
@@ -1027,7 +1023,9 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     queue_push(searched_io->blocked_process, blocked_io);
     pthread_mutex_unlock(&io_blocked_mutex);
 
-    if (searched_io->free == 1) {
+    log_debug(loggerKernel, "el tamano de la lista es %d:", list_size(searched_io->blocked_process));
+
+    if (searched_io->free == 1){
         searched_io->free = 0;
 
             pthread_mutex_lock(&io_blocked_mutex);

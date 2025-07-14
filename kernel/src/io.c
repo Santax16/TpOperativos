@@ -149,7 +149,7 @@ void *wait_end_of_io(t_io_devices* io_device){
 
     }
 
-    if(!(queue_is_empty(io_device->blocked_process) == 1)){
+    if(!queue_is_empty(io_device->blocked_process)){
         
         t_io_blocked *blocked_process = queue_pop(io_device->blocked_process);
 

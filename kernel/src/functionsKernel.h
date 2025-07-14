@@ -34,6 +34,7 @@ t_cpu * search_cpu_for_pid(int PID);
 t_cpu * remove_cpu_from_pid(int PID);
 
 t_PCB* list_remove_by_pid(t_list* list, int pid);
+t_PCB* list_get_by_pid(t_list* list, int pid);
 t_PCB* search_pcb_from_pid(t_list* list, int pid);
 
 void end_process_io_disc(t_io_devices *io_device);
