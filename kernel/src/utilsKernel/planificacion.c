@@ -761,9 +761,13 @@ void *syscall_interrupt_handler(void *arg)
     }
 
     // buscar el pcb segun el pid
+    pthread_mutex_lock(&mutex_cpu_list);
     pthread_mutex_lock(&mutex_exec_list);
     t_PCB *pcb = search_pcb_from_pid(exec_list, cpu->PID_in_exec);
     pthread_mutex_unlock(&mutex_exec_list);
+    pthread_mutex_unlock(&mutex_cpu_list);
+
+    log_debug(loggerKernel, "pid en ejecucion %d", pcb->PID);
 
     if (pcb == NULL)
     {
@@ -785,6 +789,7 @@ void *syscall_interrupt_handler(void *arg)
         {
         case SYSCALL_IO:
             log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_IO> \n", pcb->PID);
+            log_debug(loggerKernel, "DEBUG: Proceso %d solicita IO - PC: %d", pcb->PID, pcb->PC);
 
             t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
 
@@ -826,15 +831,11 @@ void *syscall_interrupt_handler(void *arg)
             log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_EXIT>”", pcb->PID);
 
             pthread_mutex_lock(&mutex_exec_list);
-            pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
+            pcb = list_get_by_pid(exec_list, cpu->PID_in_exec);
             pthread_mutex_unlock(&mutex_exec_list);
 
             if (strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
                 pcb = update_burst_estimate(pcb);
-
-            pthread_mutex_lock(&mutex_exec_list);
-            list_add(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
 
             manage_syscall_exit(pcb);
             // free(package->buffer);
@@ -897,6 +898,24 @@ void manage_syscall_exit(t_PCB *pcb_exec)
         return;
     }
 
+    t_package *response_package = create_package(MESSAGE, STOP_EXEC);
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
+    pthread_mutex_unlock(&mutex_cpu_list);
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    if (cpu_in_use == NULL)
+        log_error(loggerKernel, "No se encontro CPU");
+
+    cpu_in_use->isFree = 1;
+    cpu_in_use->PID_in_exec = -1;
+    pthread_mutex_unlock(&mutex_cpu_list);
+
+    sem_post(&sem_cpu_free);
+
+    send_package(response_package, cpu_in_use->socket_dispatch);
+
     pthread_mutex_lock(&mutex_exec_list);
     pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
     pthread_mutex_unlock(&mutex_exec_list);
@@ -908,20 +927,6 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     change_status(pcb_exec, EXIT);
 
     log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb_exec->PID);
-
-    t_cpu *cpu = malloc(sizeof(t_cpu));
-
-    pthread_mutex_lock(&mutex_cpu_list);
-    cpu = search_cpu_for_pid(pcb_exec->PID);
-    pthread_mutex_unlock(&mutex_cpu_list);
-
-    if (cpu == NULL)
-        log_error(loggerKernel, "No se encontro CPU");
-
-    cpu->isFree = 1;
-    cpu->PID_in_exec = -1;
-
-    sem_post(&sem_cpu_free);
 
     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
@@ -951,7 +956,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     }
 
     log_metrics(pcb_exec);
-    free(pcb_exec);
+    // free(pcb_exec);
     close(socket);
 
     sem_post(&sem_ready_list);
@@ -1039,7 +1044,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         manage_syscall_exit(pcb_exec);
 
         free(buffer);
-        return NULL;
+        return;
     }
 
     pthread_mutex_unlock(&mutex_io);
@@ -1110,6 +1115,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     pthread_mutex_lock(&io_blocked_mutex);
     queue_push(searched_io->blocked_process, blocked_io);
 
+    log_debug(loggerKernel, "hay procesos esperando %d:", queue_size(searched_io->blocked_process));
+
     if (searched_io->free == 1 && !queue_is_empty(searched_io->blocked_process))
     {
 
@@ -1149,7 +1156,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
             manage_syscall_exit(pcb_exec);
 
-            return NULL;
+            return;
         }
         pthread_mutex_unlock(&mutex_io);
 

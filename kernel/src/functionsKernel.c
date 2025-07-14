@@ -208,7 +208,7 @@ t_package *init_package_to_send_CPU(int pid, int pc)
 
 int connectTwoModules(char *ip, ID module, char *port, char *destiny)
 {
-    log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
+    // log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
     int connection = create_connection(ip, port);
 
     if (connection < 0)
@@ -229,7 +229,7 @@ int connectTwoModules(char *ip, ID module, char *port, char *destiny)
     }
     else
     {
-        log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
+        // log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
     }
 
     return connection;
