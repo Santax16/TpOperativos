@@ -537,7 +537,9 @@ void *stp_ready_exec_FIFO()
     t_cpu *free_cpu;
     while (1)
     {
+        log_debug(loggerKernel, "esperando el ready");
         sem_wait(&sem_ready_list);
+        log_debug(loggerKernel, "pase el ready");
 
         pthread_mutex_lock(&mutex_ready_list);
         if (list_is_empty(ready_list))
@@ -910,7 +912,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     t_cpu *cpu = malloc(sizeof(t_cpu));
 
     pthread_mutex_lock(&mutex_cpu_list);
-    cpu = remove_cpu_from_pid(pcb_exec->PID);
+    cpu = search_cpu_for_pid(pcb_exec->PID);
     pthread_mutex_unlock(&mutex_cpu_list);
 
     if (cpu == NULL)
@@ -918,10 +920,6 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     cpu->isFree = 1;
     cpu->PID_in_exec = -1;
-
-    pthread_mutex_lock(&mutex_cpu_list);
-    list_add(cpu_list, cpu);
-    pthread_mutex_unlock(&mutex_cpu_list);
 
     sem_post(&sem_cpu_free);
 
@@ -956,6 +954,19 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     free(pcb_exec);
     close(socket);
 
+    sem_post(&sem_ready_list);
+
+    log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
+    log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
+    log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
+    log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
+    log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
+    log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
+    log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
+    log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
+    // log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
+    log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
+
     return;
 }
 
@@ -988,7 +999,6 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
 // SYSCALL_IO
 void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_exec)
 {
-
     char *normalized_io_name, *normalized_buffer_io_name;
     t_io_devices *searched_io = NULL;
 
@@ -1017,8 +1027,16 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         log_debug(loggerKernel, "No hay dispositivos IO disponibles");
         log_debug(loggerKernel, "DEBUG: Proceso %d - No hay dispositivos IO, terminando proceso", pcb_exec->PID);
         pthread_mutex_unlock(&mutex_io);
-        end_process_io_disc(searched_io);
-        // manage_syscall_exit(pcb_exec);
+
+        t_package *response_package = create_package(MESSAGE, STOP_EXEC);
+
+        pthread_mutex_lock(&mutex_cpu_list);
+        t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
+        pthread_mutex_unlock(&mutex_cpu_list);
+
+        send_package(response_package, cpu_in_use->socket_dispatch);
+
+        manage_syscall_exit(pcb_exec);
 
         free(buffer);
         return NULL;
@@ -1038,8 +1056,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         pthread_mutex_unlock(&mutex_cpu_list);
 
         send_package(response_package, cpu_in_use->socket_dispatch);
-        // manage_syscall_exit(pcb_exec);
-        end_process_io_disc(searched_io);
+        manage_syscall_exit(pcb_exec);
+        // end_process_io_disc(searched_io);
         free(buffer);
         return;
     }
@@ -1122,6 +1140,18 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         int size_buffer;
         package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
         package_to_send_io->buffer_size = size_buffer;
+
+        pthread_mutex_lock(&mutex_io);
+        if (list_size(devices_list) == 0)
+        {
+            log_debug(loggerKernel, "No hay dispositivos IO disponibles");
+            pthread_mutex_unlock(&mutex_io);
+
+            manage_syscall_exit(pcb_exec);
+
+            return NULL;
+        }
+        pthread_mutex_unlock(&mutex_io);
 
         int ret = send_package_safe(package_to_send_io, searched_io->io_socket);
 

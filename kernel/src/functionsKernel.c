@@ -569,7 +569,7 @@ t_cpu *remove_cpu_from_pid(int PID)
     return NULL;
 }
 
-// FUNCION PARA MATAR EL PROCESO CUANDO SE DECONECTA LA IO
+// FUNCION PARA MATAR EL PROCESO CUANDO SE DESCONECTA LA IO
 void end_process_io_disc(t_io_devices *io_device)
 {
     t_io_devices *io_to_clean;
@@ -592,22 +592,22 @@ void end_process_io_disc(t_io_devices *io_device)
     }
     pthread_mutex_unlock(&mutex_io);
 
-    // pthread_mutex_lock(&io_blocked_mutex);
-    if (io_to_clean->blocked_process == NULL)
+    pthread_mutex_lock(&io_blocked_mutex);
+    if (io_device->blocked_process == NULL)
     {
-        // pthread_mutex_unlock(&io_blocked_mutex);
+        pthread_mutex_unlock(&io_blocked_mutex);
         return;
     }
-    // pthread_mutex_unlock(&io_blocked_mutex);
+    pthread_mutex_unlock(&io_blocked_mutex);
 
-    // pthread_mutex_lock(&io_blocked_mutex);
-    log_debug(loggerKernel, "Procesos en cola de IO %s al desconectar: %d", io_to_clean->io_name, queue_size(io_to_clean->blocked_process));
-    while (queue_is_empty(io_to_clean->blocked_process) == 0)
+    pthread_mutex_lock(&io_blocked_mutex);
+
+    while (queue_is_empty(io_device->blocked_process) == 0)
     {
-        t_io_blocked *blocked = queue_pop(io_device->blocked_process);
+        t_io_blocked *blocked = queue_pop(io_to_clean->blocked_process);
         int pid = blocked->pid;
-        free(blocked);
-        // pthread_mutex_unlock(&io_blocked_mutex);
+        // free(blocked);
+        pthread_mutex_unlock(&io_blocked_mutex);
 
         pthread_mutex_lock(&mutex_block_list);
         t_PCB *pcb = list_remove_by_pid(block_list, pid);
@@ -638,7 +638,7 @@ void end_process_io_disc(t_io_devices *io_device)
                 sem_post(&sem_cpu_free);
             }
 
-            // sem_post(&sem_cpu_free);
+            sem_post(&sem_cpu_free);
 
             pthread_mutex_lock(&mutex_exit_queue);
             queue_push(exit_queue, pcb);
@@ -701,18 +701,19 @@ void end_process_io_disc(t_io_devices *io_device)
             log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
         }
     }
+    pthread_mutex_unlock(&io_blocked_mutex);
 
-    pthread_mutex_lock(&mutex_io);
-    for (int i = 0; i < list_size(devices_list); i++)
-    {
-        t_io_devices *dev = list_get(devices_list, i);
-        if (dev->io_socket == io_device->io_socket)
-        {
-            list_remove(devices_list, i);
-            break;
-        }
-    }
-    pthread_mutex_unlock(&mutex_io);
+    // pthread_mutex_lock(&mutex_io);
+    // for (int i = 0; i < list_size(devices_list); i++)
+    // {
+    //     t_io_devices *dev = list_get(devices_list, i);
+    //     if (dev->io_socket == io_device->io_socket)
+    //     {
+    //         list_remove(devices_list, i);
+    //         break;
+    //     }
+    // }
+    // pthread_mutex_unlock(&mutex_io);
 
     free(io_device->io_name);
     queue_destroy(io_device->blocked_process);
