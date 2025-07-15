@@ -570,22 +570,165 @@ t_cpu *remove_cpu_from_pid(int PID)
 }
 
 // FUNCION PARA MATAR EL PROCESO CUANDO SE DESCONECTA LA IO
+// void end_process_io_disc(t_io_devices *io_device)
+// {
+//     t_io_devices *io_to_clean;
+
+//     log_debug(loggerKernel, "Desconectando IOoooooooooooooooooooo");
+//     int socket;
+
+//     pthread_mutex_lock(&mutex_io);
+//     for (int i = 0; i < list_size(devices_list); i++)
+//     {
+
+//         log_debug(loggerKernel, "recorro la lista");
+//         io_to_clean = list_get(devices_list, i);
+//         if (io_to_clean->io_socket == io_device->io_socket)
+//         {
+//             log_debug(loggerKernel, "remuevo de la lista");
+//             list_remove(devices_list, i);
+//             break;
+//         }
+//     }
+//     pthread_mutex_unlock(&mutex_io);
+
+//     pthread_mutex_lock(&io_blocked_mutex);
+//     if (io_device->blocked_process == NULL)
+//     {
+//         pthread_mutex_unlock(&io_blocked_mutex);
+//         return;
+//     }
+//     pthread_mutex_unlock(&io_blocked_mutex);
+
+//     pthread_mutex_lock(&io_blocked_mutex);
+
+//     while (queue_is_empty(io_device->blocked_process) == 0)
+//     {
+//         t_io_blocked *blocked = queue_pop(io_to_clean->blocked_process);
+//         int pid = blocked->pid;
+//         // free(blocked);
+//         pthread_mutex_unlock(&io_blocked_mutex);
+
+//         pthread_mutex_lock(&mutex_block_list);
+//         t_PCB *pcb = list_remove_by_pid(block_list, pid);
+//         pthread_mutex_unlock(&mutex_block_list);
+
+//         if (pcb == NULL)
+//         {
+//             pthread_mutex_lock(&mutex_susp_block_list);
+//             pcb = list_remove_by_pid(susp_block_list, pid);
+//             pthread_mutex_unlock(&mutex_susp_block_list);
+//         }
+
+//         if (pcb != NULL)
+//         {
+
+//             log_debug(loggerKernel, "## (%d) - Proceso %d pasa a EXIT por desconexión", pid, pid);
+
+//             t_cpu *cpu;
+
+//             pthread_mutex_lock(&mutex_cpu_list);
+//             cpu = search_cpu_for_pid(pcb->PID);
+//             pthread_mutex_unlock(&mutex_cpu_list);
+
+//             if (cpu != NULL)
+//             {
+//                 cpu->isFree = 1;
+//                 cpu->PID_in_exec = -1;
+//                 sem_post(&sem_cpu_free);
+//             }
+
+//             sem_post(&sem_cpu_free);
+
+//             pthread_mutex_lock(&mutex_exit_queue);
+//             queue_push(exit_queue, pcb);
+//             pthread_mutex_unlock(&mutex_exit_queue);
+
+//             change_status(pcb, EXIT);
+
+//             log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb->PID);
+
+//             t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
+
+//             t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+//             buffer->PID = pcb->PID;
+
+//             int size_buffer;
+//             package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+//             package->buffer_size = size_buffer;
+
+//             socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+//             send_package(package, socket);
+
+//             int response;
+//             recv(socket, &response, sizeof(response), MSG_WAITALL);
+
+//             log_debug(loggerKernel, "la respuesta fue (%d)\n", response);
+
+//             if (response == 1)
+//             {
+//                 log_info(loggerKernel, "## (%d) Finaliza el proceso\n", pcb->PID);
+//             }
+//             else
+//             {
+//                 log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb->PID);
+//                 close(socket);
+//                 return;
+//             }
+
+//             log_metrics(pcb);
+
+//             log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
+//             log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
+//             log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
+//             log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
+//             log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
+//             log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
+//             log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
+//             log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
+//             log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
+//             log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
+
+//             free(pcb);
+//             close(socket);
+//             sem_post(&sem_ready_list);
+//             // pthread_mutex_unlock(&io_blocked_mutex);
+//         }
+//         else
+//         {
+//             // pthread_mutex_unlock(&io_blocked_mutex);
+//             log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
+//         }
+//     }
+//     pthread_mutex_unlock(&io_blocked_mutex);
+
+//     // pthread_mutex_lock(&mutex_io);
+//     // for (int i = 0; i < list_size(devices_list); i++)
+//     // {
+//     //     t_io_devices *dev = list_get(devices_list, i);
+//     //     if (dev->io_socket == io_device->io_socket)
+//     //     {
+//     //         list_remove(devices_list, i);
+//     //         break;
+//     //     }
+//     // }
+//     // pthread_mutex_unlock(&mutex_io);
+
+//     free(io_device->io_name);
+//     queue_destroy(io_device->blocked_process);
+//     io_device->blocked_process = NULL;
+//     free(io_device);
+// }
+
 void end_process_io_disc(t_io_devices *io_device)
 {
-    t_io_devices *io_to_clean;
-
-    log_debug(loggerKernel, "Desconectando IOoooooooooooooooooooo");
-    int socket;
-
     pthread_mutex_lock(&mutex_io);
     for (int i = 0; i < list_size(devices_list); i++)
     {
-
-        log_debug(loggerKernel, "recorro la lista");
-        io_to_clean = list_get(devices_list, i);
+        t_io_devices *io_to_clean = list_get(devices_list, i);
         if (io_to_clean->io_socket == io_device->io_socket)
         {
-            log_debug(loggerKernel, "remuevo de la lista");
             list_remove(devices_list, i);
             break;
         }
@@ -593,21 +736,11 @@ void end_process_io_disc(t_io_devices *io_device)
     pthread_mutex_unlock(&mutex_io);
 
     pthread_mutex_lock(&io_blocked_mutex);
-    if (io_device->blocked_process == NULL)
+    while (!queue_is_empty(io_device->blocked_process))
     {
-        pthread_mutex_unlock(&io_blocked_mutex);
-        return;
-    }
-    pthread_mutex_unlock(&io_blocked_mutex);
-
-    pthread_mutex_lock(&io_blocked_mutex);
-
-    while (queue_is_empty(io_device->blocked_process) == 0)
-    {
-        t_io_blocked *blocked = queue_pop(io_to_clean->blocked_process);
+        t_io_blocked *blocked = queue_pop(io_device->blocked_process);
         int pid = blocked->pid;
-        // free(blocked);
-        pthread_mutex_unlock(&io_blocked_mutex);
+        free(blocked);
 
         pthread_mutex_lock(&mutex_block_list);
         t_PCB *pcb = list_remove_by_pid(block_list, pid);
@@ -623,28 +756,11 @@ void end_process_io_disc(t_io_devices *io_device)
         if (pcb != NULL)
         {
 
-            log_debug(loggerKernel, "## (%d) - Proceso %d pasa a EXIT por desconexión", pid, pid);
-
-            t_cpu *cpu;
-
-            pthread_mutex_lock(&mutex_cpu_list);
-            cpu = search_cpu_for_pid(pcb->PID);
-            pthread_mutex_unlock(&mutex_cpu_list);
-
-            if (cpu != NULL)
-            {
-                cpu->isFree = 1;
-                cpu->PID_in_exec = -1;
-                sem_post(&sem_cpu_free);
-            }
-
-            sem_post(&sem_cpu_free);
+            change_status(pcb, EXIT);
 
             pthread_mutex_lock(&mutex_exit_queue);
             queue_push(exit_queue, pcb);
             pthread_mutex_unlock(&mutex_exit_queue);
-
-            change_status(pcb, EXIT);
 
             log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb->PID);
 
@@ -657,7 +773,7 @@ void end_process_io_disc(t_io_devices *io_device)
             package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
             package->buffer_size = size_buffer;
 
-            socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
             send_package(package, socket);
 
@@ -674,21 +790,22 @@ void end_process_io_disc(t_io_devices *io_device)
             {
                 log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb->PID);
                 close(socket);
+                pthread_mutex_unlock(&io_blocked_mutex);
                 return;
             }
 
             log_metrics(pcb);
 
-            log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
-            log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
-            log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
-            log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
-            log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
-            log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
-            log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
-            log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
-            log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
-            log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
+            // log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
+            // log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
+            // log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
+            // log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
+            // log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
+            // log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
+            // log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
+            // log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
+            // log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
+            // log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
 
             free(pcb);
             close(socket);
@@ -703,20 +820,7 @@ void end_process_io_disc(t_io_devices *io_device)
     }
     pthread_mutex_unlock(&io_blocked_mutex);
 
-    // pthread_mutex_lock(&mutex_io);
-    // for (int i = 0; i < list_size(devices_list); i++)
-    // {
-    //     t_io_devices *dev = list_get(devices_list, i);
-    //     if (dev->io_socket == io_device->io_socket)
-    //     {
-    //         list_remove(devices_list, i);
-    //         break;
-    //     }
-    // }
-    // pthread_mutex_unlock(&mutex_io);
-
     free(io_device->io_name);
     queue_destroy(io_device->blocked_process);
-    io_device->blocked_process = NULL;
     free(io_device);
 }

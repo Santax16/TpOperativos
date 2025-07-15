@@ -29,6 +29,7 @@ sem_t sem_ready_list;
 sem_t send_package_dispatch_semaphore;
 sem_t sem_cpu_free;
 sem_t sem_io_free;
+sem_t syscall_handler_new_process;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_exec_list;
@@ -106,6 +107,7 @@ void start_semaphores()
     sem_init(&sem_susp_ready_list, 0, 0);
     sem_init(&connections_ready_semaphore, 0, 0);
     sem_init(&syscall_handler_semaphore, 0, 0);
+    sem_init(&syscall_handler_new_process, 0, 0);
     sem_init(&send_package_dispatch_semaphore, 0, 0);
     sem_init(&sem_cpu_free, 0, 0);
     pthread_mutex_init(&mutex_new_list, NULL);
@@ -754,11 +756,23 @@ void *syscall_interrupt_handler(void *arg)
     t_cpu *cpu = search_cpu_with_socket(socket);
     pthread_mutex_unlock(&mutex_cpu_list);
 
+    // if (cpu->PID_in_exec != 0)
+    // {
+    //     sem_wait(&syscall_handler_new_process);
+    //     pthread_mutex_lock(&mutex_cpu_list);
+    //     cpu = search_cpu_with_socket(socket);
+    //     pthread_mutex_unlock(&mutex_cpu_list);
+    // }
+
     if (cpu == NULL)
     {
         log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
         return NULL;
     }
+
+    pthread_mutex_lock(&mutex_cpu_list);
+    int pid_actual = cpu->PID_in_exec;
+    pthread_mutex_unlock(&mutex_cpu_list);
 
     // buscar el pcb segun el pid
     pthread_mutex_lock(&mutex_cpu_list);
@@ -794,7 +808,7 @@ void *syscall_interrupt_handler(void *arg)
             t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
 
             pthread_mutex_lock(&mutex_exec_list);
-            pcb = list_get_by_pid(exec_list, cpu->PID_in_exec);
+            pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
             pthread_mutex_unlock(&mutex_exec_list);
 
             if (strcmp(algoritmo_ingreso_a_ready, "FIFO") != 0)
@@ -802,9 +816,13 @@ void *syscall_interrupt_handler(void *arg)
 
             pcb->PC = bufferIO->pc;
 
+            pthread_mutex_lock(&mutex_exec_list);
+            list_add(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             manage_syscall_io(bufferIO, pcb);
 
-            // free(package->buffer);
+            return NULL;
             break;
         case SYSCALL_INIT_PROC:
             log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_INIT_PROC>", pcb->PID);
@@ -839,6 +857,7 @@ void *syscall_interrupt_handler(void *arg)
 
             manage_syscall_exit(pcb);
             // free(package->buffer);
+            return;
             break;
         case SYSCALL_DUMP_MEMORY:
 
@@ -960,6 +979,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     close(socket);
 
     sem_post(&sem_ready_list);
+    sem_post(&syscall_handler_new_process);
 
     log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
     log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));

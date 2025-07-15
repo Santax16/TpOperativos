@@ -10,15 +10,15 @@
 #include <utilsKernel/PCB.h>
 #include <commons/collections/list.h>
 
-//Variables Globales
+// Variables Globales
 extern int global_pid;
-extern t_config * configKernel;
+extern t_config *configKernel;
 
-//Logger de Kernel
-extern t_log * loggerKernel;
-extern t_log * loggerKernelDebug;
+// Logger de Kernel
+extern t_log *loggerKernel;
+extern t_log *loggerKernelDebug;
 
-//Hilos de Kernel
+// Hilos de Kernel
 extern pthread_t long_term_thread;
 extern pthread_t mid_term_thread;
 extern pthread_t short_term_thread;
@@ -31,7 +31,7 @@ extern pthread_t io_thread;
 extern pthread_t pthread_io_blocked;
 extern pthread_t wait_end_of_io_thread;
 
-//Handshakes
+// Handshakes
 extern int kernel_dispatch_socket;
 extern int kernel_interrupt_socket;
 extern int memory_socket;
@@ -39,7 +39,7 @@ extern int dispatch_socket;
 extern int interrupt_socket;
 extern int kernel_io_socket;
 
-//Configs de Kernel
+// Configs de Kernel
 extern char *ip_memoria;
 extern char *puerto_memoria;
 extern char *puerto_escucha_dispatch;
@@ -52,13 +52,14 @@ extern char *estimacion_inicial;
 extern char *tiempo_suspension;
 extern char *log_level;
 
-//Semaforos de Kernel
+// Semaforos de Kernel
 extern sem_t large_term_semaphore;
 extern sem_t sem_memory_ready;
 extern sem_t connection_semaphore;
 extern sem_t large_to_short_p_semaphore;
 extern sem_t connections_ready_semaphore;
 extern sem_t syscall_handler_semaphore;
+extern sem_t syscall_handler_new_process;
 extern sem_t sem_new_list;
 extern sem_t sem_exec_list;
 extern sem_t sem_block_list;
@@ -67,7 +68,7 @@ extern sem_t send_package_dispatch_semaphore;
 extern sem_t sem_cpu_free;
 extern sem_t sem_io_free;
 
-//Mutex de Kernel
+// Mutex de Kernel
 extern pthread_mutex_t mutex_new_list;
 extern pthread_mutex_t mutex_ready_list;
 extern pthread_mutex_t mutex_exec_list;
@@ -81,7 +82,7 @@ extern pthread_mutex_t mutex_io;
 extern pthread_mutex_t send_package_dispatch_mutex;
 extern pthread_mutex_t mutex_cpu_list;
 
-//Listas y Colas de Kernel
+// Listas y Colas de Kernel
 extern t_list *new_list;
 extern t_list *blocked_io_devices;
 extern t_list *ready_list;
