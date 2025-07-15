@@ -79,6 +79,9 @@ void *wait_end_of_io(t_io_devices *io_device)
 
         if (package->op_code == IO_COMPLETED)
         {
+            pthread_mutex_lock(&io_blocked_mutex);
+            t_io_blocked *blocked_process = list_remove(io_device->blocked_process, 0);
+            pthread_mutex_unlock(&io_blocked_mutex);
 
             pthread_mutex_lock(&mutex_susp_block_list);
             t_PCB *pcb = list_remove_by_pid(susp_block_list, buffer->PID);
@@ -166,7 +169,7 @@ void *wait_end_of_io(t_io_devices *io_device)
             log_debug(loggerKernel, "tam blockeados io: %d \n", list_size(io_device->blocked_process));
             if (list_size(io_device->blocked_process) > 0)
             {
-                t_io_blocked *blocked_process = list_remove(io_device->blocked_process, 0);
+                t_io_blocked *blocked_process = list_get(io_device->blocked_process, 0);
                 pthread_mutex_unlock(&io_blocked_mutex);
 
                 pthread_mutex_lock(&mutex_block_list);
@@ -196,7 +199,7 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                     send_package(package_io, io_device->io_socket);
                 }
-                free(blocked_process);
+                // free(blocked_process);
             }
             else
             {

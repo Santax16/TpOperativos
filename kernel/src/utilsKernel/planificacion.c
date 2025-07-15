@@ -1166,7 +1166,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     {
         io_device->free = 0;
 
-        t_io_blocked *next = list_remove(io_device->blocked_process, 0);
+        t_io_blocked *next = list_get(io_device->blocked_process, 0);
         pthread_mutex_unlock(&io_blocked_mutex);
 
         pthread_mutex_lock(&mutex_block_list);
@@ -1238,7 +1238,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             return;
         }
 
-        free(next);
+        // free(next);
     }
     else
     {
