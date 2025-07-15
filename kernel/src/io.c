@@ -15,10 +15,8 @@ void start_lists()
 
 void *init_listen_io(int server_socket)
 {
-
     while (1)
     {
-
         int client_socket;
         client_socket = accept(server_socket, NULL, NULL);
         ID handshake;
@@ -51,7 +49,7 @@ void manage_io_connection(int io_socket, char *io_name)
     t_io_devices *io_device = malloc(sizeof(t_io_devices));
     io_device->io_name = strdup(io_name);
     io_device->io_socket = io_socket;
-    io_device->blocked_process = queue_create();
+    io_device->blocked_process = list_create();
     io_device->free = 1;
 
     pthread_mutex_lock(&mutex_io);
@@ -88,7 +86,6 @@ void *wait_end_of_io(t_io_devices *io_device)
 
             if (pcb != NULL)
             {
-
                 log_debug(loggerKernel, "## (%d) IO_COMPLETED recibido, proceso desuspendido", buffer->PID);
 
                 int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
@@ -125,9 +122,7 @@ void *wait_end_of_io(t_io_devices *io_device)
                     {
                         while (list_size(susp_ready_list) != 0)
                         {
-
                             pcb = list_remove(susp_ready_list, 0);
-                            pthread_mutex_unlock(&mutex_susp_ready_list);
 
                             change_status(pcb, READY);
 
@@ -140,10 +135,16 @@ void *wait_end_of_io(t_io_devices *io_device)
                             log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
                             log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY\n", pcb->PID);
                         }
+                        pthread_mutex_unlock(&mutex_susp_ready_list);
+                        sem_post(&sem_new_list);
+                    }
+                    else
+                    {
+                        sem_post(&sem_new_list);
+                        pthread_mutex_unlock(&mutex_susp_ready_list);
                     }
                 }
             }
-
             else
             {
                 pthread_mutex_lock(&mutex_block_list);
@@ -156,20 +157,28 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                 change_status(pcb, READY);
 
-                log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY \n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY \n", pcb->PID);
 
                 sem_post(&sem_ready_list);
             }
 
             pthread_mutex_lock(&io_blocked_mutex);
-            if (queue_size(io_device->blocked_process) > 0)
+            log_debug(loggerKernel, "tam blockeados io: %d \n", list_size(io_device->blocked_process));
+            if (list_size(io_device->blocked_process) > 0)
             {
-                t_io_blocked *blocked_process = queue_pop(io_device->blocked_process);
+                t_io_blocked *blocked_process = list_remove(io_device->blocked_process, 0);
                 pthread_mutex_unlock(&io_blocked_mutex);
 
                 pthread_mutex_lock(&mutex_block_list);
                 t_PCB *pcb = search_pcb_from_pid(block_list, blocked_process->pid);
                 pthread_mutex_unlock(&mutex_block_list);
+
+                if (pcb == NULL)
+                {
+                    pthread_mutex_lock(&mutex_susp_block_list);
+                    pcb = search_pcb_from_pid(susp_block_list, blocked_process->pid);
+                    pthread_mutex_unlock(&mutex_susp_block_list);
+                }
 
                 if (pcb != NULL)
                 {
@@ -185,17 +194,10 @@ void *wait_end_of_io(t_io_devices *io_device)
                     package_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer_io);
                     package_io->buffer_size = size_buffer_io;
 
-                    int ret = send_package_safe(package_io, io_device->io_socket);
-
-                    if (ret == -1)
-                    {
-                        log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", io_device->io_name, pcb->PID);
-                        end_process_io_disc(io_device);
-                        break;
-                    }
+                    send_package(package_io, io_device->io_socket);
                 }
+                free(blocked_process);
             }
-
             else
             {
                 io_device->free = 1;

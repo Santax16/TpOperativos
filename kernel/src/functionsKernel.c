@@ -736,9 +736,9 @@ void end_process_io_disc(t_io_devices *io_device)
     pthread_mutex_unlock(&mutex_io);
 
     pthread_mutex_lock(&io_blocked_mutex);
-    while (!queue_is_empty(io_device->blocked_process))
+    while (list_size(io_device->blocked_process) != 0)
     {
-        t_io_blocked *blocked = queue_pop(io_device->blocked_process);
+        t_io_blocked *blocked = list_remove(io_device->blocked_process, 0);
         int pid = blocked->pid;
         free(blocked);
 
@@ -796,31 +796,17 @@ void end_process_io_disc(t_io_devices *io_device)
 
             log_metrics(pcb);
 
-            // log_debug(loggerKernel, " new (%d)\n", list_size(new_list));
-            // log_debug(loggerKernel, " ready_list (%d)\n", list_size(ready_list));
-            // log_debug(loggerKernel, " exec_list (%d)\n", list_size(exec_list));
-            // log_debug(loggerKernel, " block_list (%d)\n", list_size(block_list));
-            // log_debug(loggerKernel, " susp_block_list (%d)\n", list_size(susp_block_list));
-            // log_debug(loggerKernel, " susp_ready_list (%d)\n", list_size(susp_ready_list));
-            // log_debug(loggerKernel, " exit_queue (%d)\n", list_size(exit_queue));
-            // log_debug(loggerKernel, " devices_list (%d)\n", list_size(devices_list));
-            // log_debug(loggerKernel, " iodevice blocked process (%d)\n", list_size(io_device->blocked_process));
-            // log_debug(loggerKernel, " cpu_list (%d)\n", list_size(cpu_list));
-
             free(pcb);
             close(socket);
-            sem_post(&sem_ready_list);
-            // pthread_mutex_unlock(&io_blocked_mutex);
         }
         else
         {
-            // pthread_mutex_unlock(&io_blocked_mutex);
             log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
         }
     }
     pthread_mutex_unlock(&io_blocked_mutex);
 
     free(io_device->io_name);
-    queue_destroy(io_device->blocked_process);
+    list_destroy(io_device->blocked_process);
     free(io_device);
 }
