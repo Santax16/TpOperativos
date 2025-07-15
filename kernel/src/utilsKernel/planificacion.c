@@ -17,19 +17,17 @@ pthread_t pthread_dump_memory;
 
 // Semaforos
 sem_t large_term_semaphore;
-sem_t sem_memory_ready;
+
 sem_t connection_semaphore;
 sem_t connections_ready_semaphore;
-sem_t large_to_short_p_semaphore;
 sem_t sem_new_list;
-sem_t sem_susp_ready_list;
+
 sem_t sem_exec_list;
 sem_t sem_block_list;
 sem_t sem_ready_list;
 sem_t send_package_dispatch_semaphore;
 sem_t sem_cpu_free;
 sem_t sem_io_free;
-sem_t syscall_handler_new_process;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_exec_list;
@@ -96,18 +94,11 @@ void start_semaphores()
 {
 
     sem_init(&large_term_semaphore, 0, 0);
-    sem_init(&sem_memory_ready, 0, 0);
     sem_init(&connection_semaphore, 0, 0);
-    sem_init(&large_to_short_p_semaphore, 0, 0);
     sem_init(&sem_new_list, 0, 0);
-    sem_init(&sem_susp_ready_list, 0, 0);
     sem_init(&sem_ready_list, 0, 0);
-    sem_init(&sem_block_list, 0, 0);
-    sem_init(&sem_exec_list, 0, 0);
-    sem_init(&sem_susp_ready_list, 0, 0);
     sem_init(&connections_ready_semaphore, 0, 0);
     sem_init(&syscall_handler_semaphore, 0, 0);
-    sem_init(&syscall_handler_new_process, 0, 0);
     sem_init(&send_package_dispatch_semaphore, 0, 0);
     sem_init(&sem_cpu_free, 0, 0);
     pthread_mutex_init(&mutex_new_list, NULL);
@@ -128,11 +119,8 @@ void destroy_semaphores()
 {
 
     sem_destroy(&large_term_semaphore);
-    sem_destroy(&sem_memory_ready);
     sem_destroy(&connection_semaphore);
-    sem_destroy(&large_to_short_p_semaphore);
     sem_destroy(&sem_new_list);
-    sem_destroy(&sem_susp_ready_list);
     sem_destroy(&sem_exec_list);
     sem_destroy(&sem_block_list);
     sem_destroy(&sem_ready_list);
@@ -194,9 +182,9 @@ t_PCB *createPCB(int pid)
 // Creacion de un proceso
 void *create_process(int process_size, int num_pid, char *pseudocode_file)
 {
-
+    t_config *config = config_create("kernel.config");
+    read_configs_kernel(config);
     log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
-
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
@@ -205,11 +193,13 @@ void *create_process(int process_size, int num_pid, char *pseudocode_file)
     list_add(new_list, newPCB);
     pthread_mutex_unlock(&mutex_new_list);
     global_pid++;
-    sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
+    sem_post(&sem_new_list);
 }
 
 void *create_init_process(int process_size, int num_pid, char *pseudocode_file)
 {
+    t_config *config = config_create("kernel.config");
+    read_configs_kernel(config);
     // log_debug(loggerKernel, "## (%d) Se crea el proceso inicial - Estado: STOP \n", num_pid);    printf("-----------------------------------------------------------------------Conexiones Hechas------------------------------------------------------------------------\n\n");
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->size = process_size;
@@ -366,48 +356,51 @@ void *short_term_planning()
 // ALGORITMOS DE LA COLA DE NEW ---> READY
 void *ltp_new_ready_FIFO()
 {
-
     while (1)
     {
-
         sem_wait(&sem_new_list);
 
-        pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = list_remove(new_list, 0);
-        pthread_mutex_unlock(&mutex_new_list);
-
-        int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
-
-        t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        send_package(package, socket);
-
-        char response[5];
-        recv(socket, &response, sizeof(response), 0);
-
-        if (strcmp(response, "OK") == 0)
+        if (list_size(new_list) != 0)
         {
 
-            change_status(pcb, READY);
-
-            pthread_mutex_lock(&mutex_ready_list);
-            list_add(ready_list, pcb);
-            pthread_mutex_unlock(&mutex_ready_list);
-
-            sem_post(&sem_ready_list);
-
-            log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
-        }
-
-        else
-        {
             pthread_mutex_lock(&mutex_new_list);
-            list_add(new_list, pcb);
+            t_PCB *pcb = list_remove(new_list, 0);
             pthread_mutex_unlock(&mutex_new_list);
-            // sem_post(&sem_new_list);
-            log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
-            continue;
+
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+            t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
+            send_package(package, socket);
+
+            char response[5];
+            recv(socket, &response, sizeof(response), 0);
+
+            if (strcmp(response, "OK") == 0)
+            {
+
+                change_status(pcb, READY);
+
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
+
+                sem_post(&sem_ready_list);
+
+                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+            }
+
+            else
+            {
+                pthread_mutex_lock(&mutex_new_list);
+                list_add(new_list, pcb);
+                pthread_mutex_unlock(&mutex_new_list);
+                // sem_post(&sem_new_list);
+                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+                sem_wait(&sem_new_list);
+                continue;
+            }
+            close(socket);
         }
-        close(socket);
     }
     return NULL;
 }
@@ -420,44 +413,47 @@ void *ltp_new_ready_PMCP()
 
         sem_wait(&sem_new_list);
 
-        pthread_mutex_lock(&mutex_new_list);
-        list_sort(new_list, compare_process_size);
-
-        t_PCB *pcb = list_remove(new_list, 0);
-        pthread_mutex_unlock(&mutex_new_list);
-
-        int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
-
-        t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
-        send_package(package, socket);
-
-        char response[5];
-        recv(socket, &response, sizeof(response), 0);
-
-        if (strcmp(response, "OK") == 0)
+        if (list_size(new_list) != 0)
         {
 
-            change_status(pcb, READY);
-
-            pthread_mutex_lock(&mutex_ready_list);
-            list_add(ready_list, pcb);
-            pthread_mutex_unlock(&mutex_ready_list);
-
-            sem_post(&sem_ready_list);
-
-            log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
-        }
-
-        else
-        {
             pthread_mutex_lock(&mutex_new_list);
-            list_add(new_list, pcb);
+            list_sort(new_list, compare_process_size);
+            t_PCB *pcb = list_remove(new_list, 0);
             pthread_mutex_unlock(&mutex_new_list);
-            sem_post(&sem_ready_list);
-            log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
-            continue;
+
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+            t_package *package = init_package_to_send_MEMORY(pcb->PID, pcb->size, pcb->pseudocode_file);
+            send_package(package, socket);
+
+            char response[5];
+            recv(socket, &response, sizeof(response), 0);
+
+            if (strcmp(response, "OK") == 0)
+            {
+
+                change_status(pcb, READY);
+
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
+
+                sem_post(&sem_ready_list);
+
+                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+            }
+
+            else
+            {
+                pthread_mutex_lock(&mutex_new_list);
+                list_add(new_list, pcb);
+                pthread_mutex_unlock(&mutex_new_list);
+
+                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+                continue;
+            }
+            close(socket);
         }
-        close(socket);
     }
     return NULL;
 }
@@ -754,14 +750,6 @@ void *syscall_interrupt_handler(void *arg)
     t_cpu *cpu = search_cpu_with_socket(socket);
     pthread_mutex_unlock(&mutex_cpu_list);
 
-    // if (cpu->PID_in_exec != 0)
-    // {
-    //     sem_wait(&syscall_handler_new_process);
-    //     pthread_mutex_lock(&mutex_cpu_list);
-    //     cpu = search_cpu_with_socket(socket);
-    //     pthread_mutex_unlock(&mutex_cpu_list);
-    // }
-
     if (cpu == NULL)
     {
         log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
@@ -969,8 +957,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     close(socket);
 
     sem_post(&sem_ready_list);
-    sem_post(&syscall_handler_new_process);
-
+    sem_post(&sem_new_list);
     return;
 }
 
@@ -1095,7 +1082,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         close(socket);
 
         sem_post(&sem_ready_list);
-        sem_post(&syscall_handler_new_process);
+        sem_post(&sem_new_list);
 
         free(buffer);
         return;
@@ -1133,6 +1120,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         list_add(cpu_list, cpu_free);
         pthread_mutex_unlock(&mutex_cpu_list);
         sem_post(&sem_cpu_free);
+        sem_post(&sem_ready_list);
     }
 
     change_status(pcb_exec, BLOCKED);
@@ -1158,8 +1146,6 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     pthread_mutex_lock(&io_blocked_mutex);
     list_add(io_device->blocked_process, blocked_io);
     pthread_mutex_unlock(&io_blocked_mutex);
-
-    log_debug(loggerKernel, "hay procesos esperando %d:", list_size(io_device->blocked_process));
 
     pthread_mutex_lock(&io_blocked_mutex);
     if (io_device->free == 1 && list_size(io_device->blocked_process) != 0)
@@ -1223,7 +1209,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             log_metrics(pcb_exec);
             close(socket);
 
-            sem_post(&sem_ready_list);
+            // sem_post(&sem_ready_list);
+            sem_post(&sem_new_list);
 
             return;
         }
@@ -1394,7 +1381,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
     if (pcb != NULL)
     {
 
-        log_debug(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED\n", pcb->PID);
+        log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED\n", pcb->PID);
 
         change_status(pcb, SUSP_BLOCK);
 
@@ -1412,9 +1399,9 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
 
         int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
-        log_debug(loggerKernel, "LE MANDO A MEMORIA PARA QUE SUSPENDA");
         send_package(package, socket_kernel);
 
+        sem_post(&sem_new_list);
         close(socket_kernel);
     }
     return NULL;
@@ -1462,6 +1449,7 @@ void *suspension_timer_dump_memory(t_PCB *pcb)
 
         send_package(package, socket);
         close(socket);
+        sem_post(&sem_new_list);
     }
     return;
 }

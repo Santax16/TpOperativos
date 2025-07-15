@@ -139,11 +139,11 @@ void *wait_end_of_io(t_io_devices *io_device)
                             log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY\n", pcb->PID);
                         }
                         pthread_mutex_unlock(&mutex_susp_ready_list);
-                        sem_post(&sem_new_list);
+                        // sem_post(&sem_new_list);
                     }
                     else
                     {
-                        sem_post(&sem_new_list);
+                        // sem_post(&sem_new_list);
                         pthread_mutex_unlock(&mutex_susp_ready_list);
                     }
                 }
@@ -166,7 +166,6 @@ void *wait_end_of_io(t_io_devices *io_device)
             }
 
             pthread_mutex_lock(&io_blocked_mutex);
-            log_debug(loggerKernel, "tam blockeados io: %d \n", list_size(io_device->blocked_process));
             if (list_size(io_device->blocked_process) > 0)
             {
                 t_io_blocked *blocked_process = list_get(io_device->blocked_process, 0);

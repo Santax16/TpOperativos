@@ -1,371 +1,430 @@
 #include "kernel.h"
 #include <utilsMemoria/globalMemoria.h>
 
-void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket){
-   
-  t_config * config = config_create("memoria.config");
+void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
+{
+
+  t_config *config = config_create("memoria.config");
   read_configs_memory(config);
 
-    int pid = data->PID;
-    int size = data->size;
-    char *path_file = data->path_file;
-    
-    int total_pages = (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
-    int remaing_pages = total_pages; 
-    int free_frames = count_free_frames();
-    if (free_frames < total_pages) {
-            log_error(loggerMemoria, "No hay espacio para el proceso\n");
-            send(socket, "FAIL", strlen("FAIL") + 1, 0);
-            return;
-    }
+  int pid = data->PID;
+  int size = data->size;
+  char *path_file = data->path_file;
 
-    log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
-    t_process *process = malloc(sizeof(t_process));
-    process->pid = pid; 
-    process->size = size;
-    process->instructions = read_path(path_file, &process->cant_instructions);
-    process->metrics = calloc(1, sizeof(t_metrics));
-    process->metrics->cant_upload_memory++;
-    process->page_table = create_page_table(0, &remaing_pages);
-    list_add(memory->process, process);
-    memory->cant_process++;
-    log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
-    send(socket, "OK", strlen("OK") + 1, 0);
+  int total_pages = (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
+  int remaing_pages = total_pages;
+  int free_frames = count_free_frames();
+  if (free_frames < total_pages)
+  {
+    log_error(loggerMemoria, "No hay espacio para el proceso\n");
+    send(socket, "FAIL", strlen("FAIL") + 1, 0);
+    return;
+  }
 
+  log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
+  t_process *process = malloc(sizeof(t_process));
+  process->pid = pid;
+  process->size = size;
+  process->instructions = read_path(path_file, &process->cant_instructions);
+  process->metrics = calloc(1, sizeof(t_metrics));
+  process->metrics->cant_upload_memory++;
+  process->page_table = create_page_table(0, &remaing_pages);
+  list_add(memory->process, process);
+  memory->cant_process++;
+  log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
+  send(socket, "OK", strlen("OK") + 1, 0);
 }
 
-void *handle_package_kernel(void *arg){
+void *handle_package_kernel(void *arg)
+{
 
   int socket = *((int *)arg);
-      t_package *package = receive_package(socket);
-      
-      log_debug(loggerMemoria, "recibo de kernel \n");
-    
-      if(package == NULL){
-        log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
-        close(socket);
-        return NULL;
-      }
+  t_package *package = receive_package(socket);
 
-      switch(package->op_code){
-        
-        case INIT_PROCESS:   
-          usleep(atoi(retardo_memoria)*1000);
-          t_buffer_PID_SIZE_to_MEMORY* data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
-          read_init_package_kernel(data_init, socket);
-          free(package);
-          free(data_init);
-          close(socket);
-       
-          break;
+  log_debug(loggerMemoria, "recibo de kernel \n");
 
-        case FINALIZE_PROCESS:
-          usleep(atoi(retardo_memoria)*1000);
-          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
-          int pid_final = data_final->PID;
-          finalize_process(pid_final);
+  if (package == NULL)
+  {
+    log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
+    close(socket);
+    return NULL;
+  }
 
-          int response_final = 1;
-          send(socket, &response_final, sizeof(int), 0);
+  switch (package->op_code)
+  {
 
-          close(socket);
-          
-          break;
-        
-        case DUMP_MEMORY:
-          usleep(atoi(retardo_memoria)*1000);
-          t_buffer_PID_to_MEMORY_DUMP_MEMORY* data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
-          t_process *process_to_dump = process_id_search(data_dump->PID);
+  case INIT_PROCESS:
+    usleep(atoi(retardo_memoria) * 1000);
+    t_buffer_PID_SIZE_to_MEMORY *data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
+    read_init_package_kernel(data_init, socket);
 
-          if (process_to_dump == NULL) {
-              log_error(loggerMemoria, "No se encontró el proceso %d", data_dump->PID);
-              break;
-          }
+    int n = count_free_frames() * atoi(tam_pagina);
 
-          char name_file[100];
-          char* timestamp = temporal_get_string_time("%H:%M:%S");
-          sprintf(name_file, "%d-%s.dmp", data_dump->PID, timestamp);
-          free(timestamp);
+    log_debug(loggerMemoria, "Memoria libre iniciar: %d bytes", n);
 
-          int size_dump = process_to_dump->size;
-          int total_pages = (size_dump + atoi(tam_pagina) - 1) / atoi(tam_pagina);
-          int *writed_pages = 0;
+    free(package);
+    free(data_init);
+    close(socket);
 
-          FILE* dump_file = fopen(name_file, "wb");
-          if (dump_file == NULL) {
-              log_error(loggerMemoria, "Error al abrir archivo para dump");
-              break;
-          }
+    break;
 
-          ftruncate(dump_file, size_dump);
+  case FINALIZE_PROCESS:
+    usleep(atoi(retardo_memoria) * 1000);
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_final = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+    int pid_final = data_final->PID;
+    finalize_process(pid_final);
 
-          write_pages_in_dump(process_to_dump->page_table, dump_file, total_pages, &writed_pages);
+    int response_final = 1;
+    send(socket, &response_final, sizeof(int), 0);
 
-          int response = 1;
-          send(socket, &response, sizeof(int), 0);
+    int nf = count_free_frames() * atoi(tam_pagina);
 
-          fclose(dump_file);
-          log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
-          close(socket);
-        break;
-    
-        case SUSPEND_PROCESS:
-          usleep(atoi(retardo_swap)*1000);
-          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
-          int pid_swap = data_swap->PID;
-          suspend_process(pid_swap);
-          log_debug(loggerMemoria, "hola creo que ahi se suspendio el proceso %d", pid_swap);
-          close(socket);
-          break;
-          
-        case RESUME_PROCESS:
-          usleep(atoi(retardo_swap)*1000);
-          log_debug(loggerMemoria, "hola entre a resume");
-          t_buffer_PID_to_MEMORY_FINALIZE_PROC* data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
-          int pid_resume = data_resume->PID;
-          resume_process(pid_resume);
-          log_debug(loggerMemoria, "hola creo que ahi se reanudó el proceso %d", pid_resume);
-          int response_t = 1;
-          send(socket, &response_t, sizeof(int), 0);
-          close(socket);
-          break;
+    log_debug(loggerMemoria, "Memoria libre finalizar: %d bytes", nf);
+
+    close(socket);
+
+    break;
+
+  case DUMP_MEMORY:
+    usleep(atoi(retardo_memoria) * 1000);
+    t_buffer_PID_to_MEMORY_DUMP_MEMORY *data_dump = deserialize_buffer_PID_to_MEMORY_DUMP_MEMORY(package->buffer);
+    t_process *process_to_dump = process_id_search(data_dump->PID);
+
+    if (process_to_dump == NULL)
+    {
+      log_error(loggerMemoria, "No se encontró el proceso %d", data_dump->PID);
+      break;
+    }
+
+    char name_file[100];
+    char *timestamp = temporal_get_string_time("%H:%M:%S");
+    sprintf(name_file, "%d-%s.dmp", data_dump->PID, timestamp);
+    free(timestamp);
+
+    int size_dump = process_to_dump->size;
+    int total_pages = (size_dump + atoi(tam_pagina) - 1) / atoi(tam_pagina);
+    int *writed_pages = 0;
+
+    FILE *dump_file = fopen(name_file, "wb");
+    if (dump_file == NULL)
+    {
+      log_error(loggerMemoria, "Error al abrir archivo para dump");
+      break;
+    }
+
+    ftruncate(dump_file, size_dump);
+
+    write_pages_in_dump(process_to_dump->page_table, dump_file, total_pages, &writed_pages);
+
+    int response = 1;
+    send(socket, &response, sizeof(int), 0);
+
+    fclose(dump_file);
+    log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
+    close(socket);
+    break;
+
+  case SUSPEND_PROCESS:
+    usleep(atoi(retardo_swap) * 1000);
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+    int pid_swap = data_swap->PID;
+    suspend_process(pid_swap);
+
+    int nsus = count_free_frames() * atoi(tam_pagina);
+
+    log_debug(loggerMemoria, "Memoria libre susp: %d bytes", nsus);
+
+    close(socket);
+    break;
+
+  case RESUME_PROCESS:
+    usleep(atoi(retardo_swap) * 1000);
+    t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
+    int pid_resume = data_resume->PID;
+    resume_process(pid_resume);
+    int response_t = 1;
+    send(socket, &response_t, sizeof(int), 0);
+    close(socket);
+    break;
   }
   return NULL;
 }
 
-
-char* jump_line(char* line) {
-    char* pos = strchr(line, '\n');
-    if (pos) *pos = '\0'; 
-    return line;
+char *jump_line(char *line)
+{
+  char *pos = strchr(line, '\n');
+  if (pos)
+    *pos = '\0';
+  return line;
 }
 
-char** read_path(const char *path_file, int* num_lines){
-    FILE *f = fopen(path_file,"r");
-    if(!f){
-        log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
-        *num_lines = 0;
-        return NULL;
-    } 
-    char **lines = NULL;
-    char line[256];
-    int cont = 0;
-  
-    while(fgets(line, sizeof(line),f)){
-        jump_line(line);
-        lines = realloc(lines, sizeof(char*) * (cont + 1));
-       
-        lines[cont] = malloc(strlen(line) + 1);
-        strcpy(lines[cont], line);
-        cont++;
-    }
+char **read_path(const char *path_file, int *num_lines)
+{
+  FILE *f = fopen(path_file, "r");
+  if (!f)
+  {
+    log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
+    *num_lines = 0;
+    return NULL;
+  }
+  char **lines = NULL;
+  char line[256];
+  int cont = 0;
 
-    fclose(f);
-    *num_lines = cont;
-    return lines;
+  while (fgets(line, sizeof(line), f))
+  {
+    jump_line(line);
+    lines = realloc(lines, sizeof(char *) * (cont + 1));
+
+    lines[cont] = malloc(strlen(line) + 1);
+    strcpy(lines[cont], line);
+    cont++;
+  }
+
+  fclose(f);
+  *num_lines = cont;
+  return lines;
 }
 
-void write_pages_in_dump(t_page_table* table, FILE* file, int pages_to_write, int * writed_pages){
+void write_pages_in_dump(t_page_table *table, FILE *file, int pages_to_write, int *writed_pages)
+{
 
   *writed_pages = 0;
-    for (int i = 0; i < list_size(table->entries); i++) {
+  for (int i = 0; i < list_size(table->entries); i++)
+  {
 
-      if(*writed_pages >= pages_to_write) 
-          return;
-    
-        t_page_entry* entry = list_get(table->entries, i);
+    if (*writed_pages >= pages_to_write)
+      return;
 
-        if (entry->is_final_level == 1){
-           
-          if(entry != NULL){
-            t_page* page = (t_page*)entry->next_level;
-            int frame_number = page->frame_assigned;
-            int frame_address = frame_number * atoi(tam_pagina);
+    t_page_entry *entry = list_get(table->entries, i);
 
-            void* frame_content = malloc(atoi(tam_pagina));
+    if (entry->is_final_level == 1)
+    {
 
-            pthread_mutex_lock(&mutex_write_read_memory);
-            memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
-            pthread_mutex_unlock(&mutex_write_read_memory);
+      if (entry != NULL)
+      {
+        t_page *page = (t_page *)entry->next_level;
+        int frame_number = page->frame_assigned;
+        int frame_address = frame_number * atoi(tam_pagina);
 
-            log_debug(loggerMemoria, "El valor leido %s", frame_content);
+        void *frame_content = malloc(atoi(tam_pagina));
 
-            fwrite(frame_content, 1,atoi(tam_pagina), file);
-            
-            frame_content = NULL;
-            free(frame_content);
-            (*writed_pages)++;
-          }
-            else{
-              char* zeros = calloc(1, atoi(tam_pagina));
-              fwrite(zeros, 1, atoi(tam_pagina), file);
-              free(zeros);
-              (*writed_pages)++;
-          }
-        } else{
-             
-          if(entry == NULL){
-            t_page_table* next_table = (t_page_table*)entry->next_level;
-            write_pages_in_dump(next_table, file, pages_to_write, writed_pages);
-          }
-          }
-        }
+        pthread_mutex_lock(&mutex_write_read_memory);
+        memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
+        pthread_mutex_unlock(&mutex_write_read_memory);
+
+        log_debug(loggerMemoria, "El valor leido %s", frame_content);
+
+        fwrite(frame_content, 1, atoi(tam_pagina), file);
+
+        frame_content = NULL;
+        free(frame_content);
+        (*writed_pages)++;
+      }
+      else
+      {
+        char *zeros = calloc(1, atoi(tam_pagina));
+        fwrite(zeros, 1, atoi(tam_pagina), file);
+        free(zeros);
+        (*writed_pages)++;
+      }
     }
+    else
+    {
 
-t_page_table* create_page_table(int level, int *remaining_pages){
-  t_page_table* table = malloc(sizeof(t_page_table));
+      if (entry == NULL)
+      {
+        t_page_table *next_table = (t_page_table *)entry->next_level;
+        write_pages_in_dump(next_table, file, pages_to_write, writed_pages);
+      }
+    }
+  }
+}
+
+t_page_table *create_page_table(int level, int *remaining_pages)
+{
+  t_page_table *table = malloc(sizeof(t_page_table));
   table->level = level;
   table->entries = list_create();
 
-  for (int i = 0; i < atoi(entradas_por_tabla); i++){
-    if(*remaining_pages <= 0 && level + 1 == atoi(cantidad_niveles)) 
-       break;
-    
-    t_page_entry* entry = malloc(sizeof(t_page_entry));
+  for (int i = 0; i < atoi(entradas_por_tabla); i++)
+  {
+    if (*remaining_pages <= 0 && level + 1 == atoi(cantidad_niveles))
+      break;
+
+    t_page_entry *entry = malloc(sizeof(t_page_entry));
     entry->entry = i;
 
-    if(level + 1 == atoi(cantidad_niveles)){
+    if (level + 1 == atoi(cantidad_niveles))
+    {
       entry->is_final_level = true;
 
       int frame = search_for_free_frame();
-      if(frame == -1){
+      if (frame == -1)
+      {
         log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
         free(entry);
         break;
       }
-      t_page* page = malloc(sizeof(t_page));
-      page->page_number = i; 
+      t_page *page = malloc(sizeof(t_page));
+      page->page_number = i;
       page->frame_assigned = frame;
-      entry->next_level = (void*)page;
-      (*remaining_pages)--; 
-    } 
-    else {
-      entry->is_final_level = false;
-      entry->next_level = (void*)create_page_table(level + 1, remaining_pages);
+      entry->next_level = (void *)page;
+      (*remaining_pages)--;
     }
-    list_add(table->entries, entry); 
+    else
+    {
+      entry->is_final_level = false;
+      entry->next_level = (void *)create_page_table(level + 1, remaining_pages);
+    }
+    list_add(table->entries, entry);
   }
   return table;
 }
 
 // finalize process funcion para finalizar el proceso y liberar recursos
-void finalize_process(int pid){
-    t_process *process = process_id_search(pid);
-          if (process == NULL){
-            log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid);
-            send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
-            return;
-          }
-    // Liberar las instrucciones del proceso
-    for(int i = 0; i < process->cant_instructions; i++){
-        free(process->instructions[i]);
-    }
-    free(process->instructions);
-    //FUNCION PARA LIBERAR TABLA DE PAGINAS
-    free_page_table(process->page_table);
-
-    for(int i = 0; i < list_size(memory->process); i++){
-        t_process* p = list_get(memory->process, i);
-        if(p->pid == process->pid){
-            list_remove(memory->process, i);
-            memory->cant_process--;
-            break;
-        }
-    }
-    log_info(loggerMemoria,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
-                  process->pid,
-                  process->metrics->cant_access_page_table,
-                  process->metrics->cant_request_instruction,
-                  process->metrics->cant_drop_swap,
-                  process->metrics->cant_upload_memory,
-                  process->metrics->cant_read_memory,
-                  process->metrics->cant_write_memory
-                );
-                
-    free(process->metrics);
-    free(process);
-    int result = 1;
-    send(kernel_socket, &result, sizeof(int), 0);
+void finalize_process(int pid)
+{
+  t_process *process = process_id_search(pid);
+  if (process == NULL)
+  {
+    log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid);
+    send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
-}
+  }
+  // Liberar las instrucciones del proceso
+  for (int i = 0; i < process->cant_instructions; i++)
+  {
+    free(process->instructions[i]);
+  }
+  free(process->instructions);
+  // FUNCION PARA LIBERAR TABLA DE PAGINAS
+  free_page_table(process->page_table);
 
-void free_page_table(t_page_table* table) {
-    for (int i = 0; i < list_size(table->entries); i++) {
-        t_page_entry* entry = list_get(table->entries, i);
-
-        if (entry->is_final_level) {
-            t_page* page = (t_page*)entry->next_level;
-            bitarray_clean_bit(memory->frames, page->frame_assigned); 
-            free(page);
-        } else {
-            t_page_table* next_table = (t_page_table*)entry->next_level;
-            free_page_table(next_table);
-        }
-        free(entry);
+  for (int i = 0; i < list_size(memory->process); i++)
+  {
+    t_process *p = list_get(memory->process, i);
+    if (p->pid == process->pid)
+    {
+      list_remove(memory->process, i);
+      memory->cant_process--;
+      break;
     }
-    list_destroy(table->entries);
-    free(table);
+  }
+  log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
+           process->pid,
+           process->metrics->cant_access_page_table,
+           process->metrics->cant_request_instruction,
+           process->metrics->cant_drop_swap,
+           process->metrics->cant_upload_memory,
+           process->metrics->cant_read_memory,
+           process->metrics->cant_write_memory);
+
+  free(process->metrics);
+  free(process);
+  int result = 1;
+  send(kernel_socket, &result, sizeof(int), 0);
+  return;
 }
 
-int count_free_frames() {
-    int frames = 0;
-    for (int i = 0; i < memory->cant_frames; i++) {
-        if (!bitarray_test_bit(memory->frames, i)) {
-          frames++;
-        }
+void free_page_table(t_page_table *table)
+{
+  for (int i = 0; i < list_size(table->entries); i++)
+  {
+    t_page_entry *entry = list_get(table->entries, i);
+
+    if (entry->is_final_level)
+    {
+      t_page *page = (t_page *)entry->next_level;
+      bitarray_clean_bit(memory->frames, page->frame_assigned);
+      free(page);
     }
-    return frames;
-}
-
-int search_for_free_frame(){
-  for (int i = 0; i < memory->cant_frames; i++) {
-        if (!bitarray_test_bit(memory->frames, i)){
-            bitarray_set_bit(memory->frames, i);
-            return i;
-        }
+    else
+    {
+      t_page_table *next_table = (t_page_table *)entry->next_level;
+      free_page_table(next_table);
     }
-    return -1;
+    free(entry);
+  }
+  list_destroy(table->entries);
+  free(table);
 }
 
-t_swap_process* find_suspended_process(int pid){
-  for(int i = 0; i < list_size(swap->page_in_swap); i++){
-    t_swap_process* swap_proc = list_get(swap->page_in_swap,i);
-    if(swap_proc->pid == pid)
+int count_free_frames()
+{
+  int frames = 0;
+  for (int i = 0; i < memory->cant_frames; i++)
+  {
+    if (!bitarray_test_bit(memory->frames, i))
+    {
+      frames++;
+    }
+  }
+  return frames;
+}
+
+int search_for_free_frame()
+{
+  for (int i = 0; i < memory->cant_frames; i++)
+  {
+    if (!bitarray_test_bit(memory->frames, i))
+    {
+      bitarray_set_bit(memory->frames, i);
+      return i;
+    }
+  }
+  return -1;
+}
+
+t_swap_process *find_suspended_process(int pid)
+{
+  for (int i = 0; i < list_size(swap->page_in_swap); i++)
+  {
+    t_swap_process *swap_proc = list_get(swap->page_in_swap, i);
+    if (swap_proc->pid == pid)
       return swap_proc;
   }
   return NULL;
 }
 
-void resume_process(int pid){
+void resume_process(int pid)
+{
 
-  t_swap_process* swap_proc = find_suspended_process(pid);
+  t_swap_process *swap_proc = find_suspended_process(pid);
 
   int pages_in_swap = list_size(swap_proc->pages);
   int frames_free = count_free_frames();
-  if(frames_free < pages_in_swap){
+  if (frames_free < pages_in_swap)
+  {
     return;
   }
-  
-  t_process* process_resume = process_id_search(pid);
-  
-  FILE* swapfile = fopen(path_swapfile, "rb");
- 
-  int pages_read = 0; 
+
+  t_process *process_resume = process_id_search(pid);
+
+  FILE *swapfile = fopen(path_swapfile, "rb+");
+
+  int pages_read = 0;
   restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
 
   process_resume->metrics->cant_upload_memory++;
 
   fclose(swapfile);
 
-  remove(path_swapfile);
- 
-  for(int i = 0; i < list_size(swap->page_in_swap); i++){
-    t_swap_process* process = list_get(swap->page_in_swap, i);
-    if(process->pid == pid){
+  if (list_is_empty(swap->page_in_swap))
+  {
+    remove(path_swapfile);
+  }
+
+  for (int i = 0; i < list_size(swap->page_in_swap); i++)
+  {
+    t_swap_process *process = list_get(swap->page_in_swap, i);
+    if (process->pid == pid)
+    {
       list_remove(swap->page_in_swap, i);
-      
-      for(int j = 0; j < list_size(process->pages); j++){
-        t_swap_page* page = list_get(process->pages, j);
+
+      for (int j = 0; j < list_size(process->pages); j++)
+      {
+        t_swap_page *page = list_get(process->pages, j);
         free(page);
       }
       list_destroy(process->pages);
@@ -375,16 +434,16 @@ void resume_process(int pid){
   }
 }
 
-void suspend_process(int pid){
+void suspend_process(int pid)
+{
   t_process *process_suspend = process_id_search(pid);
-  if(!process_suspend){
+  if (!process_suspend)
+  {
     send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
-  
-  FILE* swapfile = fopen(path_swapfile, "ab+"); //wb ab+?
-  
-  
+
+  FILE *swapfile = fopen(path_swapfile, "ab+"); // wb ab+?
 
   int pages_swap = 0;
   write_page_swap(process_suspend->page_table, pid, swapfile, &pages_swap);
@@ -392,13 +451,14 @@ void suspend_process(int pid){
   t_swap_process *swap_proc = malloc(sizeof(t_swap_process));
   swap_proc->pid = pid;
   swap_proc->pages = list_create();
-  for (int i = 0; i < pages_swap; i++) {
+  for (int i = 0; i < pages_swap; i++)
+  {
     t_swap_page *swap_page = malloc(sizeof(t_swap_page));
     swap_page->page = i;
     swap_page->pos_page = i * atoi(tam_pagina);
     list_add(swap_proc->pages, swap_page);
   }
-  
+
   list_add(swap->page_in_swap, swap_proc);
 
   process_suspend->metrics->cant_drop_swap++;
@@ -406,47 +466,56 @@ void suspend_process(int pid){
   fclose(swapfile);
 }
 
-void write_page_swap(t_page_table *table, int pid, FILE* swapfile, int* pages_swap){
-  for (int i = 0; i < list_size(table->entries); i++){
-    t_page_entry* entry = list_get(table->entries, i);
+void write_page_swap(t_page_table *table, int pid, FILE *swapfile, int *pages_swap)
+{
+  for (int i = 0; i < list_size(table->entries); i++)
+  {
+    t_page_entry *entry = list_get(table->entries, i);
 
-    if(entry->is_final_level){
-      t_page* page = (t_page*)entry->next_level;
+    if (entry->is_final_level)
+    {
+      t_page *page = (t_page *)entry->next_level;
       int frame_number = page->frame_assigned;
       int frame_address = frame_number * atoi(tam_pagina);
 
-      void* frame_content = malloc(atoi(tam_pagina));
+      void *frame_content = malloc(atoi(tam_pagina));
       pthread_mutex_lock(&mutex_write_read_memory);
       memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
       pthread_mutex_unlock(&mutex_write_read_memory);
-      
+
       fseek(swapfile, (*pages_swap) * atoi(tam_pagina), SEEK_SET);
       fwrite(frame_content, 1, atoi(tam_pagina), swapfile);
 
-      bitarray_clean_bit(memory->frames, frame_number); 
+      bitarray_clean_bit(memory->frames, frame_number);
       free(frame_content);
       (*pages_swap)++;
-    } else {
-      write_page_swap((t_page_table*)entry->next_level, pid, swapfile, pages_swap);
+    }
+    else
+    {
+      write_page_swap((t_page_table *)entry->next_level, pid, swapfile, pages_swap);
     }
   }
 }
 
-void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* swapfile, int* pages_read){
-  for (int i = 0; i < list_size(table->entries); i++){
-    t_page_entry* entry = list_get(table->entries, i);
-  
-    if(entry->is_final_level){
-      if(*pages_read >= list_size(swap_proc->pages)) return;
+void restore_pages_swap(t_page_table *table, t_swap_process *swap_proc, FILE *swapfile, int *pages_read)
+{
+  for (int i = 0; i < list_size(table->entries); i++)
+  {
+    t_page_entry *entry = list_get(table->entries, i);
+
+    if (entry->is_final_level)
+    {
+      if (*pages_read >= list_size(swap_proc->pages))
+        return;
       // Si ya se leyeron todas las paginas del swap, no hay nada mas que hacer
-      
-      t_page* page = (t_page*)entry->next_level;
-      t_swap_page* swpage = list_get(swap_proc->pages, *pages_read); 
+
+      t_page *page = (t_page *)entry->next_level;
+      t_swap_page *swpage = list_get(swap_proc->pages, *pages_read);
 
       int frame_number = page->frame_assigned;
       int frame_address = frame_number * atoi(tam_pagina);
 
-      void* frame_content = malloc(atoi(tam_pagina));
+      void *frame_content = malloc(atoi(tam_pagina));
       fseek(swapfile, swpage->pos_page, SEEK_SET);
       fread(frame_content, 1, atoi(tam_pagina), swapfile);
 
@@ -457,9 +526,10 @@ void restore_pages_swap(t_page_table* table, t_swap_process* swap_proc, FILE* sw
       bitarray_set_bit(memory->frames, frame_number);
       (*pages_read)++;
       free(frame_content);
-      
-    } else {
-      restore_pages_swap((t_page_table*)entry->next_level, swap_proc, swapfile, pages_read);
+    }
+    else
+    {
+      restore_pages_swap((t_page_table *)entry->next_level, swap_proc, swapfile, pages_read);
     }
   }
 }
