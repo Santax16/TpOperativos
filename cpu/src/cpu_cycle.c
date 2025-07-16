@@ -21,7 +21,7 @@ cpu_context_t *init_cpu_context(int pid, int pc)
 char *fetch_instruction(cpu_context_t *context)
 {
 
-    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d \n", context->pid, context->pc);
+    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d ", context->pid, context->pc);
 
     char *instruction_str = request_instruction(context);
 
@@ -70,7 +70,7 @@ void execute_instruction(cpu_context_t *context)
     int size;
     char *instruction_name = context->current_instruction->name;
 
-    log_info(loggerCPU, "## PID: %d - Ejecutando: %s \n", context->pid, instruction_name);
+    log_info(loggerCPU, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
 
     if (strcmp(instruction_name, "NOOP") == 0)
     {
@@ -153,7 +153,7 @@ void execute_instruction(cpu_context_t *context)
             }
             else
             {
-                log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos\n");
+                log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos");
                 free(value);
                 free(address);
                 free(to_read);
@@ -327,7 +327,7 @@ void handle_interrupt()
 
         if (package_interrupt == NULL)
         {
-            log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT. \n");
+            log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT.");
         }
 
         switch (package_interrupt->op_code)
@@ -339,7 +339,7 @@ void handle_interrupt()
             break;
 
         default:
-            log_error(loggerCPU, "Operacion desconocida interrupt. \n");
+            log_error(loggerCPU, "Operacion desconocida interrupt.");
             break;
         }
     }
@@ -366,14 +366,14 @@ void run_cpu_cycle(cpu_context_t *context)
 
                 if (fetch_result == NULL)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
+                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d", context->pid);
                     finish_proc = 1;
                     return;
                 }
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
+                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d", context->pid);
                     finish_proc = 1;
                     return;
                 }
