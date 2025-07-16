@@ -214,12 +214,21 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response->op_code == STOP_EXEC)
+        if (package_response != NULL)
         {
-            pthread_mutex_lock(&mutex_interrupted_ok);
-            interrupted_ok = 1;
-            pthread_mutex_unlock(&mutex_interrupted_ok);
-            log_debug(loggerCPU, "Se frena la ejecucion");
+            if (package_response->op_code == STOP_EXEC)
+            {
+                pthread_mutex_lock(&mutex_interrupted_ok);
+                interrupted_ok = 1;
+                pthread_mutex_unlock(&mutex_interrupted_ok);
+                log_debug(loggerCPU, "Se frena la ejecucion");
+            }
+
+            if (package_response->buffer_size > 0)
+            {
+                free(package_response->buffer);
+            }
+            free(package_response);
         }
 
         return;
@@ -282,12 +291,21 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response->op_code == STOP_EXEC)
+        if (package_response != NULL)
         {
-            pthread_mutex_lock(&mutex_interrupted_ok);
-            interrupted_ok = 1;
-            pthread_mutex_unlock(&mutex_interrupted_ok);
-            log_debug(loggerCPU, "Se frena la ejecucion");
+            if (package_response->op_code == STOP_EXEC)
+            {
+                pthread_mutex_lock(&mutex_interrupted_ok);
+                interrupted_ok = 1;
+                pthread_mutex_unlock(&mutex_interrupted_ok);
+                log_debug(loggerCPU, "Se frena la ejecucion");
+            }
+
+            if (package_response->buffer_size > 0)
+            {
+                free(package_response->buffer);
+            }
+            free(package_response);
         }
 
         return;
@@ -301,12 +319,21 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response->op_code == STOP_EXEC)
+        if (package_response != NULL)
         {
-            pthread_mutex_lock(&mutex_interrupted_ok);
-            interrupted_ok = 1;
-            pthread_mutex_unlock(&mutex_interrupted_ok);
-            log_debug(loggerCPU, "Se frena la ejecucion");
+            if (package_response->op_code == STOP_EXEC)
+            {
+                pthread_mutex_lock(&mutex_interrupted_ok);
+                interrupted_ok = 1;
+                pthread_mutex_unlock(&mutex_interrupted_ok);
+                log_debug(loggerCPU, "Se frena la ejecucion");
+            }
+
+            if (package_response->buffer_size > 0)
+            {
+                free(package_response->buffer);
+            }
+            free(package_response);
         }
 
         clean_tlb(context->pid);
@@ -328,6 +355,7 @@ void handle_interrupt()
         if (package_interrupt == NULL)
         {
             log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT.");
+            continue;
         }
 
         switch (package_interrupt->op_code)
@@ -435,10 +463,14 @@ void run_cpu_cycle(cpu_context_t *context)
 
         buffer->PID = context->pid;
         buffer->PC = context->pc;
+
         int size_buffer;
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
+
         send_package(return_pid_pc_package, socket_interrupt);
+
+        free(buffer);
 
         return;
     }
