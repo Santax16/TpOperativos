@@ -97,6 +97,12 @@ int main(int argc, char *argv[])
       continue;
     }
 
+    if (package->buffer == NULL)
+    {
+      free(package);
+      continue;
+    }
+
     t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
     log_debug(loggerCPU, "Recibido PID: %d con PC: %d", buffer_to_use->PID, buffer_to_use->PC);
