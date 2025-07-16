@@ -97,8 +97,15 @@ int main(int argc, char *argv[])
       continue;
     }
 
-    if (package->buffer == NULL)
+    if (package->buffer == NULL || package->buffer_size <= 0)
     {
+      free(package);
+      continue;
+    }
+
+    if (package->op_code != EXEC_PROC)
+    {
+      free(package->buffer);
       free(package);
       continue;
     }
@@ -118,6 +125,10 @@ int main(int argc, char *argv[])
       log_error(loggerCPU, "Operacion desconocida: %d", package->op_code);
       break;
     }
+
+    free(package->buffer);
+    free(package);
+    free(buffer_to_use);
   }
 
   log_destroy(loggerCPU);

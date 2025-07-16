@@ -199,20 +199,50 @@ char* request_instruction(cpu_context_t *context) {
 
     send_package(package, memory_cpu_socket);
 
+    free(buffer);
+
     t_package* response = receive_package_CPU(memory_cpu_socket);
-    
+
+    if (response == NULL) {
+        return NULL;
+    }
+
+    if (response->buffer == NULL) {
+        free(response);
+        return NULL;
+    }
+
+    char* instruction = NULL;
+
     if (response->op_code == RESPONSE_INSTRUCTION)
     {
-        t_buffer_INSTRUCTION_to_CPU *buffer_instruction_to_cpu = deserialize_buffer_INSTRUCTION_to_CPU(response->buffer);
-        char* instruction = strdup(buffer_instruction_to_cpu->instruction);
-        return instruction;
+        t_buffer_INSTRUCTION_to_CPU *buffer_instruction = deserialize_buffer_INSTRUCTION_to_CPU(response->buffer);
+
+        if (buffer_instruction == NULL) {
+            free(response->buffer);
+            free(response);
+            return NULL;
+        }
+
+        if (buffer_instruction->instruction == NULL) {
+            free(buffer_instruction);
+            free(response->buffer);
+            free(response);
+            return NULL;
+        }
+
+        instruction = strdup(buffer_instruction->instruction);
+        free(buffer_instruction->instruction);
+        free(buffer_instruction);
     }
 
-    if(response->op_code == END_OF_INSTRUCTIONS)
+    else if(response->op_code == END_OF_INSTRUCTIONS)
     {   
-        return "END_OF_INSTRUCTIONS";
+        instruction = strdup("END_OF_INSTRUCTIONS");
     }
 
-    free(buffer);
-    free(package);
+    free(response->buffer);
+    free(response);
+
+    return instruction;
 }
