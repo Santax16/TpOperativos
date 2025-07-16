@@ -51,7 +51,9 @@ void *handle_package_cpu(int *cpu_socket)
             package_response->buffer_size = buffer_size;
 
             send_package_with_instruction(package_response, cpu_socket);
-
+            free(buffer_response->instruction);
+            free(buffer_response);
+            free(data);
             break;
 
         case REQUEST_FRAME:
@@ -61,6 +63,7 @@ void *handle_package_cpu(int *cpu_socket)
             int frame_response = frame_request_to_logical_address(buffer_request);
 
             send(cpu_socket, &frame_response, sizeof(int), 0);
+            free(buffer_request);
             break;
 
         case WRITE_MEMORY:
@@ -80,6 +83,7 @@ void *handle_package_cpu(int *cpu_socket)
 
             log_info(loggerMemoria, "## PID: <%d> - <Escritura> - Dir.Fisica: <%d> - Tamaño: <%d>\n", pid_write, address_write, 4);
 
+            free(buffer_write);
             break;
 
         case READ_MEMORY:
@@ -104,6 +108,9 @@ void *handle_package_cpu(int *cpu_socket)
             package_read->buffer = serialize_buffer_CONTENT_SIZE_TO_CPU(buffer_content, &size_buffer_read);
             package_read->buffer_size = size_buffer_read;
             send_package_with_instruction(package_read, cpu_socket);
+            free(buffer_read);
+            free(buffer_content->content);
+            free(buffer_content);
             break;
 
         case REQUEST_FULL_PAGE:
@@ -124,6 +131,9 @@ void *handle_package_cpu(int *cpu_socket)
             package_full_page->buffer = serialize_buffer_PAGE_CONTENT(buffer_page_content, &size_buffer);
             package_full_page->buffer_size = size_buffer;
             send_package_with_instruction(package_full_page, cpu_socket);
+            free(buffer_full_page);
+            free(content_full_page);
+            free(buffer_page_content);
             break;
 
         case WRITE_FULL_PAGE:
@@ -140,6 +150,7 @@ void *handle_package_cpu(int *cpu_socket)
             int response_write = 1;
 
             send(cpu_socket, &response_write, sizeof(int), 0);
+            free(buffer_full_write);
             break;
 
         default:

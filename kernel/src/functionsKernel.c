@@ -621,6 +621,8 @@ void end_process_io_disc(t_io_devices *io_device)
 
             send_package(package, socket);
 
+            free(buffer);
+
             int response;
             recv(socket, &response, sizeof(response), MSG_WAITALL);
 
@@ -633,6 +635,9 @@ void end_process_io_disc(t_io_devices *io_device)
                 log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
                 close(socket);
                 pthread_mutex_unlock(&io_blocked_mutex);
+                free(buffer);
+                free(package->buffer);
+                free(package);
                 return;
             }
 

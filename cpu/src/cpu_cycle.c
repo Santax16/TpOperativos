@@ -231,7 +231,6 @@ void execute_instruction(cpu_context_t *context)
 
         free(buffer->io_name);
         free(buffer);
-
         send_package(package, socket_dispatch);
 
         t_package *package_response = receive_package_CPU(socket_dispatch);

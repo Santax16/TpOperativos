@@ -108,6 +108,8 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                 close(socket_kernel);
 
+                free(buffer_to_resume);
+
                 if (response == 1)
                 {
 
@@ -214,6 +216,8 @@ void *wait_end_of_io(t_io_devices *io_device)
                 io_device->free = 1;
                 pthread_mutex_unlock(&io_blocked_mutex);
             }
+
+            // free(blocked_process);
         }
         free(buffer);
         free(package->buffer);

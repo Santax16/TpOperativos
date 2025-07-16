@@ -49,13 +49,14 @@ int main(int argc, char *argv[])
             if (buffer == NULL)
             {
                 log_error(loggerIO, "Error al deserializar el buffer de IO");
-                free(package);
+                delete_package(package);
                 continue;
             }
 
             if (buffer->time_ms <= 0)
             {
                 log_error(loggerIO, "Tiempo de IO inválido: %d", buffer->time_ms);
+                free(buffer->device_name);
                 free(buffer);
                 delete_package(package);
                 continue;
@@ -64,6 +65,7 @@ int main(int argc, char *argv[])
             if (buffer->pid < 0)
             {
                 log_error(loggerIO, "PID inválido: %d", buffer->pid);
+                free(buffer->device_name);
                 free(buffer);
                 delete_package(package);
                 continue;
@@ -76,7 +78,6 @@ int main(int argc, char *argv[])
             log_info(loggerIO, "## PID: %d - Fin de IO", buffer->pid);
 
             t_package *response_package = create_package(PACKAGE, IO_COMPLETED);
-
             t_buffer_PID_to_kernel_io *buffer_io_completed = malloc(sizeof(t_buffer_PID_to_kernel_io));
             buffer_io_completed->PID = buffer->pid;
 
@@ -85,7 +86,9 @@ int main(int argc, char *argv[])
             response_package->buffer_size = size_buffer;
 
             send_package(response_package, kernel_socket);
+
             free(buffer_io_completed);
+            free(buffer->device_name);
             free(buffer);
             delete_package(package);
             break;
