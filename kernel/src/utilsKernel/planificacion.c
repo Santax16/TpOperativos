@@ -1345,7 +1345,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
         pthread_mutex_unlock(&mutex_cpu_list);
 
         send_package(response_package, cpu_in_use->socket_dispatch);
-        manage_syscall_exit(pcb_exec); // no hace falta poner la cpu como libre ya que se hace en la syscall exit
+        manage_syscall_exit(pcb_exec);
     }
     close(socket);
 }

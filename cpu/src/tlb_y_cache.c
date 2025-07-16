@@ -195,14 +195,39 @@ char *read_memory(u_int32_t address, int tam, int PID)
     free(buffer);
 
     t_package *package_result = receive_package_CPU(memory_cpu_socket);
+    if (package_result == NULL)
+    {
+        return NULL;
+    }
+    if (package_result->buffer == NULL)
+    {
+        free(package_result);
+        return NULL;
+    }
 
-    t_buffer_CONTENT_SIZE_TO_CPU *buffer_response = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
+    t_buffer_CONTENT_SIZE_TO_CPU *buffer_response = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
+    if (buffer_response == NULL)
+    {
+        free(package_result->buffer);
+        free(package_result);
+        return NULL;
+    }
+    if (buffer_response->content == NULL)
+    {
+        free(buffer_response);
+        free(package_result->buffer);
+        free(package_result);
+        return NULL;
+    }
 
-    buffer_response = deserialize_buffer_CONTENT_SIZE_TO_CPU(package_result->buffer);
+    log_info(loggerCPU, " PID: %d - Acción: LEER - Dirección Física: %u - Valor: %s", PID, address, buffer_response->content);
 
-    log_info(loggerCPU, " PID: %d - Acción: LEER - Dirección Física: %u - Valor: %s\n", PID, address, buffer_response->content);
-
-    return buffer_response->content;
+    char *content_copy = strdup(buffer_response->content);
+    free(buffer_response->content);
+    free(buffer_response);
+    free(package_result->buffer);
+    free(package_result);
+    return content_copy;
 }
 
 int write_memory(u_int32_t address, char *value, int pid)
@@ -372,7 +397,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
             if (entry->frame_number == -1)
             {
 
-                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
                 entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
                 if (entry->frame_number == -1)
@@ -411,12 +436,12 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
             if (tlb_entry->frame_number == -1)
             {
 
-                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
                 tlb_entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
                 if (tlb_entry->frame_number == -1)
                 {
-                    log_error(loggerCPU, "La pagina no existe en memoria\n");
+                    log_error(loggerCPU, "La pagina no existe en memoria");
                 }
 
                 add_to_tlb(context->pid, logical_addr->page_number, tlb_entry->frame_number);
@@ -428,7 +453,7 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
         }
         else
         {
-            log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+            log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
             frame_number = search_in_page_table(context->pid, logical_addr);
 
             if (frame_number == -1)
@@ -477,12 +502,12 @@ t_translate_result translate_logical_to_physical_address_to_write(t_logical_addr
             if (entry->frame_number == -1)
             {
 
-                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
                 entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
                 if (entry->frame_number == -1)
                 {
-                    log_error(loggerCPU, "La pagina no existe en memoria\n");
+                    log_error(loggerCPU, "La pagina no existe en memoria");
                 }
 
                 if (atoi(entradas_TLB) >= 1)
@@ -514,12 +539,12 @@ t_translate_result translate_logical_to_physical_address_to_write(t_logical_addr
             if (tlb_entry->frame_number == -1)
             {
 
-                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+                log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
                 tlb_entry->frame_number = search_in_page_table(context->pid, logical_addr);
 
                 if (tlb_entry->frame_number == -1)
                 {
-                    log_error(loggerCPU, "La pagina no existe en memoria\n");
+                    log_error(loggerCPU, "La pagina no existe en memoria");
                 }
                 add_to_tlb(context->pid, logical_addr->page_number, tlb_entry->frame_number);
                 result.physical_address = tlb_entry->frame_number * PAGE_TAM + logical_addr->offset;
@@ -530,13 +555,13 @@ t_translate_result translate_logical_to_physical_address_to_write(t_logical_addr
         }
         else
         {
-            log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d\n", context->pid, logical_addr->page_number);
+            log_info(loggerCPU, "PID: %d - OBTENER MARCO - Página: %d", context->pid, logical_addr->page_number);
 
             frame_number = search_in_page_table(context->pid, logical_addr);
 
             if (frame_number == -1)
             {
-                log_error(loggerCPU, "La pagina no existe en memoria\n");
+                log_error(loggerCPU, "La pagina no existe en memoria");
             }
             result.physical_address = frame_number * PAGE_TAM + logical_addr->offset;
             return result;
