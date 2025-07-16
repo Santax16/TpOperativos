@@ -4,8 +4,8 @@
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
 {
 
-  t_config *config = config_create("memoria.config");
-  read_configs_memory(config);
+  // t_config *config = config_create("memoria.config");
+  // read_configs_memory(config);
 
   int pid = data->PID;
   int size = data->size;
@@ -33,12 +33,16 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
   memory->cant_process++;
   log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", process->pid, process->size);
   send(socket, "OK", strlen("OK") + 1, 0);
+
+  // config_destroy(config);
+  return;
 }
 
 void *handle_package_kernel(void *arg)
 {
 
   int socket = *((int *)arg);
+  free(arg);
   t_package *package = receive_package(socket);
 
   log_debug(loggerMemoria, "recibo de kernel");
@@ -72,9 +76,8 @@ void *handle_package_kernel(void *arg)
 
     int response_final = 1;
     send(socket, &response_final, sizeof(int), 0);
-
+    free(data_final);
     close(socket);
-
     break;
 
   case DUMP_MEMORY:
@@ -113,6 +116,7 @@ void *handle_package_kernel(void *arg)
 
     fclose(dump_file);
     log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
+    free(data_dump);
     close(socket);
     break;
 
@@ -121,7 +125,7 @@ void *handle_package_kernel(void *arg)
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
     int pid_swap = data_swap->PID;
     suspend_process(pid_swap);
-
+    free(data_swap);
     close(socket);
     break;
 
@@ -132,6 +136,7 @@ void *handle_package_kernel(void *arg)
     resume_process(pid_resume);
     int response_t = 1;
     send(socket, &response_t, sizeof(int), 0);
+    free(data_resume);
     close(socket);
     break;
   }

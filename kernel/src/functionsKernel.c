@@ -652,3 +652,26 @@ void end_process_io_disc(t_io_devices *io_device)
     list_destroy(io_device->blocked_process);
     free(io_device);
 }
+
+void free_PCB(t_PCB *pcb)
+{
+
+    if (pcb == NULL)
+    {
+        return;
+    }
+
+    if (pcb->pseudocode_file != NULL)
+    {
+        free(pcb->pseudocode_file);
+        pcb->pseudocode_file = NULL;
+    }
+
+    if (pcb->chronometer != NULL)
+    {
+        temporal_destroy(pcb->chronometer);
+        pcb->chronometer = NULL;
+    }
+
+    free(pcb);
+}

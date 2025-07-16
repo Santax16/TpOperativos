@@ -6,7 +6,7 @@
 
 // Funciones del ciclo de instrucción
 cpu_context_t *init_cpu_context(int pid, int pc);
-void free_cpu_context(cpu_context_t *context);
+// void free_cpu_context(cpu_context_t *context);
 char *fetch_instruction(cpu_context_t *context);
 void decode_instruction(cpu_context_t *context, char *instruction);
 void execute_instruction(cpu_context_t *context);

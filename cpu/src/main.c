@@ -68,8 +68,10 @@ int main(int argc, char *argv[])
   t_config *configCPU = config_create("cpu.config");
   read_configs_cpu(configCPU);
 
-  loggerCPU = log_create(string_from_format("%s.log", identifier), "cpu", 1, LOG_LEVEL_TRACE);
+  char *logger_name = string_from_format("%s.log", identifier);
+  loggerCPU = log_create(logger_name, "cpu", 1, LOG_LEVEL_TRACE);
   log_debug(loggerCPU, "CPU %s iniciada", identifier);
+  free(logger_name);
 
   handshakeResult = connect_cpu_as_client_memory(ip_memoria, HANDSHAKE_CPU, puerto_memoria, "memoria", identifier);
   socket_dispatch = connect_cpu_as_client_kernel(ip_kernel, HANDSHAKE_DISPATCH, puerto_kernel_dispatch, "kernel", identifier);
@@ -119,7 +121,7 @@ int main(int argc, char *argv[])
     case EXEC_PROC:
       cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
       run_cpu_cycle(context);
-      free_cpu_context(context);
+      // free_cpu_context(context);
       break;
 
     default:
