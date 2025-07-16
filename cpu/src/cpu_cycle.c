@@ -18,6 +18,28 @@ cpu_context_t *init_cpu_context(int pid, int pc)
     return context;
 }
 
+// void free_cpu_context(cpu_context_t *context)
+// {
+//     if (context == NULL)
+//     {
+//         return;
+//     }
+
+//     if (context->current_instruction != NULL)
+//     {
+//         free_instruction(context->current_instruction);
+//         context->current_instruction = NULL;
+//     }
+
+//     if (context->instructions != NULL)
+//     {
+//         list_destroy_and_destroy_elements(context->instructions, (void *)free_instruction);
+//         context->instructions = NULL;
+//     }
+
+//     free(context);
+// }
+
 char *fetch_instruction(cpu_context_t *context)
 {
 
@@ -341,7 +363,7 @@ void execute_instruction(cpu_context_t *context)
         return;
     }
 
-    free_instruction(context->current_instruction);
+    // free_instruction(context->current_instruction);
     return;
 }
 
@@ -403,6 +425,7 @@ void run_cpu_cycle(cpu_context_t *context)
                 {
                     log_debug(loggerCPU, "Proceso termino ejecucion: PID %d", context->pid);
                     finish_proc = 1;
+                    free(fetch_result);
                     return;
                 }
 
@@ -420,7 +443,8 @@ void run_cpu_cycle(cpu_context_t *context)
 
                 if (strcmp(fetch_result, "EXIT") == 0)
                 {
-                    finish_proc == 1;
+                    finish_proc = 1;
+                    free(fetch_result);
                     return;
                 }
 
@@ -435,6 +459,7 @@ void run_cpu_cycle(cpu_context_t *context)
                     pthread_mutex_unlock(&mutex_interrupted_ok);
                     context->state = INTERRUPTED;
                     context->pc = context->pc + 1;
+                    free(fetch_result);
                     break;
                 }
 

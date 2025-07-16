@@ -119,6 +119,7 @@ int main(int argc, char *argv[])
     case EXEC_PROC:
       cpu_context_t *context = init_cpu_context(buffer_to_use->PID, buffer_to_use->PC);
       run_cpu_cycle(context);
+      free_cpu_context(context);
       break;
 
     default:
