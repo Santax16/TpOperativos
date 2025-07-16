@@ -108,12 +108,11 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                 close(socket_kernel);
 
-                free(buffer_to_resume);
-
                 if (response == 1)
                 {
 
                     log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");
+                    close(socket_kernel);
 
                     pthread_mutex_lock(&mutex_susp_ready_list);
                     list_add(susp_ready_list, pcb);
@@ -128,20 +127,16 @@ void *wait_end_of_io(t_io_devices *io_device)
                         {
                             pcb = list_remove(susp_ready_list, 0);
 
-                            if (pcb != NULL)
-                            {
+                            change_status(pcb, READY);
 
-                                change_status(pcb, READY);
+                            pthread_mutex_lock(&mutex_ready_list);
+                            list_add(ready_list, pcb);
+                            pthread_mutex_unlock(&mutex_ready_list);
 
-                                pthread_mutex_lock(&mutex_ready_list);
-                                list_add(ready_list, pcb);
-                                pthread_mutex_unlock(&mutex_ready_list);
+                            sem_post(&sem_ready_list);
 
-                                sem_post(&sem_ready_list);
-
-                                log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
-                                log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
-                            }
+                            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+                            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
                         }
                         pthread_mutex_unlock(&mutex_susp_ready_list);
                         // sem_post(&sem_new_list);
@@ -159,18 +154,15 @@ void *wait_end_of_io(t_io_devices *io_device)
                 t_PCB *pcb = list_remove_by_pid(block_list, buffer->PID);
                 pthread_mutex_unlock(&mutex_block_list);
 
-                if (pcb != NULL)
-                {
-                    pthread_mutex_lock(&mutex_ready_list);
-                    list_add(ready_list, pcb);
-                    pthread_mutex_unlock(&mutex_ready_list);
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
 
-                    change_status(pcb, READY);
+                change_status(pcb, READY);
 
-                    log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
+                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
 
-                    sem_post(&sem_ready_list);
-                }
+                sem_post(&sem_ready_list);
             }
 
             pthread_mutex_lock(&io_blocked_mutex);
@@ -204,9 +196,6 @@ void *wait_end_of_io(t_io_devices *io_device)
                     package_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer_io);
                     package_io->buffer_size = size_buffer_io;
 
-                    free(buffer_to_send->io_name);
-                    free(buffer_to_send);
-
                     send_package(package_io, io_device->io_socket);
                 }
                 // free(blocked_process);
@@ -216,12 +205,7 @@ void *wait_end_of_io(t_io_devices *io_device)
                 io_device->free = 1;
                 pthread_mutex_unlock(&io_blocked_mutex);
             }
-
-            // free(blocked_process);
         }
-        free(buffer);
-        free(package->buffer);
-        free(package);
     }
     return NULL;
 }

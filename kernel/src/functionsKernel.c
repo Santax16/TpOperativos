@@ -280,11 +280,11 @@ void change_status(t_PCB *pcb, t_status_process status)
 void log_metrics(t_PCB *pcb)
 {
 
-    char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
+    char *log_text = string_from_format("## (%d) - Métricas de estado:", pcb->PID);
 
     for (int i = 0; i < ESTADO_CANTIDAD; i++)
     {
-        string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
+        string_append_with_format(&log_text, "   %s: %d veces, %lu ms",
                                   name_status(i), pcb->ME[i], pcb->MT[i]);
     }
 
@@ -621,8 +621,6 @@ void end_process_io_disc(t_io_devices *io_device)
 
             send_package(package, socket);
 
-            free(buffer);
-
             int response;
             recv(socket, &response, sizeof(response), MSG_WAITALL);
 
@@ -635,9 +633,6 @@ void end_process_io_disc(t_io_devices *io_device)
                 log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
                 close(socket);
                 pthread_mutex_unlock(&io_blocked_mutex);
-                free(buffer);
-                free(package->buffer);
-                free(package);
                 return;
             }
 
@@ -656,27 +651,4 @@ void end_process_io_disc(t_io_devices *io_device)
     free(io_device->io_name);
     list_destroy(io_device->blocked_process);
     free(io_device);
-}
-
-void free_PCB(t_PCB *pcb)
-{
-
-    if (pcb == NULL)
-    {
-        return;
-    }
-
-    if (pcb->pseudocode_file != NULL)
-    {
-        free(pcb->pseudocode_file);
-        pcb->pseudocode_file = NULL;
-    }
-
-    if (pcb->chronometer != NULL)
-    {
-        temporal_destroy(pcb->chronometer);
-        pcb->chronometer = NULL;
-    }
-
-    free(pcb);
 }

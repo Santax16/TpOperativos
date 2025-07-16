@@ -93,11 +93,6 @@ void *serialize_buffer_PID_PC_to_CPU(t_buffer_PID_PC_to_CPU *buffer, int *bytes)
 t_buffer_PID_PC_to_CPU *deserialize_buffer_PID_PC_to_CPU(void *buffer)
 {
 
-    if (buffer == NULL)
-    {
-        return NULL;
-    }
-
     t_buffer_PID_PC_to_CPU *deserialized_buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
     int offset = 0;
 

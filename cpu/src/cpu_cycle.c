@@ -18,32 +18,10 @@ cpu_context_t *init_cpu_context(int pid, int pc)
     return context;
 }
 
-// void free_cpu_context(cpu_context_t *context)
-// {
-//     if (context == NULL)
-//     {
-//         return;
-//     }
-
-//     if (context->current_instruction != NULL)
-//     {
-//         free_instruction(context->current_instruction);
-//         context->current_instruction = NULL;
-//     }
-
-//     if (context->instructions != NULL)
-//     {
-//         list_destroy_and_destroy_elements(context->instructions, (void *)free_instruction);
-//         context->instructions = NULL;
-//     }
-
-//     free(context);
-// }
-
 char *fetch_instruction(cpu_context_t *context)
 {
 
-    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d ", context->pid, context->pc);
+    log_info(loggerCPU, "## PID: %d - FETCH - Program Counter: %d \n", context->pid, context->pc);
 
     char *instruction_str = request_instruction(context);
 
@@ -88,11 +66,11 @@ void decode_instruction(cpu_context_t *context, char *instruction)
 void execute_instruction(cpu_context_t *context)
 {
 
-    char *value = NULL;
-    int size = 0;
+    char *value;
+    int size;
     char *instruction_name = context->current_instruction->name;
 
-    log_info(loggerCPU, "## PID: %d - Ejecutando: %s", context->pid, instruction_name);
+    log_info(loggerCPU, "## PID: %d - Ejecutando: %s \n", context->pid, instruction_name);
 
     if (strcmp(instruction_name, "NOOP") == 0)
     {
@@ -150,8 +128,8 @@ void execute_instruction(cpu_context_t *context)
     {
         int logical_address = atoi(context->current_instruction->parameters[0]);
         value = strdup(context->current_instruction->parameters[1]);
-        size = atoi(value);
-        char *to_read = NULL;
+        int size = atoi(value);
+        char *to_read;
 
         t_logical_address *address = malloc(sizeof(t_logical_address));
 
@@ -164,7 +142,7 @@ void execute_instruction(cpu_context_t *context)
         if (translate_result.hit_cache == 1)
         {
 
-            if (translate_result.cache_entry->content != NULL && size > 0)
+            if (translate_result.cache_entry->content != NULL && value > 0)
             {
                 to_read = strndup(translate_result.cache_entry->content + offset, size);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
@@ -175,7 +153,7 @@ void execute_instruction(cpu_context_t *context)
             }
             else
             {
-                log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos");
+                log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos\n");
                 free(value);
                 free(address);
                 free(to_read);
@@ -231,27 +209,19 @@ void execute_instruction(cpu_context_t *context)
 
         free(buffer->io_name);
         free(buffer);
+
         send_package(package, socket_dispatch);
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response != NULL)
+        if (package_response->op_code == STOP_EXEC)
         {
-            if (package_response->op_code == STOP_EXEC)
-            {
-                pthread_mutex_lock(&mutex_interrupted_ok);
-                interrupted_ok = 1;
-                pthread_mutex_unlock(&mutex_interrupted_ok);
-                log_debug(loggerCPU, "Se frena la ejecucion");
-            }
-
-            if (package_response->buffer_size > 0)
-            {
-                free(package_response->buffer);
-            }
-            free(package_response);
-            return;
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
         }
+
         return;
     }
 
@@ -281,22 +251,14 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response != NULL)
+        if (package_response->op_code == STOP_EXEC)
         {
-            if (package_response->op_code == STOP_EXEC)
-            {
-                pthread_mutex_lock(&mutex_interrupted_ok);
-                interrupted_ok = 1;
-                pthread_mutex_unlock(&mutex_interrupted_ok);
-                log_debug(loggerCPU, "Se frena la ejecucion");
-            }
-            if (package_response->buffer_size > 0)
-            {
-                free(package_response->buffer);
-            }
-            free(package_response);
-            return;
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
         }
+
         return;
     }
     else if (strcmp(instruction_name, "DUMP_MEMORY") == 0)
@@ -320,23 +282,14 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response != NULL)
+        if (package_response->op_code == STOP_EXEC)
         {
-            if (package_response->op_code == STOP_EXEC)
-            {
-                pthread_mutex_lock(&mutex_interrupted_ok);
-                interrupted_ok = 1;
-                pthread_mutex_unlock(&mutex_interrupted_ok);
-                log_debug(loggerCPU, "Se frena la ejecucion");
-            }
-
-            if (package_response->buffer_size > 0)
-            {
-                free(package_response->buffer);
-            }
-            free(package_response);
-            return;
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
         }
+
         return;
     }
 
@@ -348,31 +301,20 @@ void execute_instruction(cpu_context_t *context)
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
 
-        if (package_response != NULL)
+        if (package_response->op_code == STOP_EXEC)
         {
-            if (package_response->op_code == STOP_EXEC)
-            {
-                pthread_mutex_lock(&mutex_interrupted_ok);
-                interrupted_ok = 1;
-                pthread_mutex_unlock(&mutex_interrupted_ok);
-                log_debug(loggerCPU, "Se frena la ejecucion");
-            }
-
-            if (package_response->buffer_size > 0)
-            {
-                free(package_response->buffer);
-            }
-            free(package_response);
-            clean_tlb(context->pid);
-            clean_cache_with_pid(context->pid);
-            return;
+            pthread_mutex_lock(&mutex_interrupted_ok);
+            interrupted_ok = 1;
+            pthread_mutex_unlock(&mutex_interrupted_ok);
+            log_debug(loggerCPU, "Se frena la ejecucion");
         }
+
         clean_tlb(context->pid);
         clean_cache_with_pid(context->pid);
         return;
     }
 
-    // free_instruction(context->current_instruction);
+    free_instruction(context->current_instruction);
     return;
 }
 
@@ -385,8 +327,7 @@ void handle_interrupt()
 
         if (package_interrupt == NULL)
         {
-            log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT.");
-            continue;
+            log_error(loggerCPU, "Error al recibir el paquete de KERNEL INTERRUPT. \n");
         }
 
         switch (package_interrupt->op_code)
@@ -395,16 +336,10 @@ void handle_interrupt()
             pthread_mutex_lock(&mutex_interrupted_ok);
             interrupted_ok = true;
             pthread_mutex_unlock(&mutex_interrupted_ok);
-
-            if (package_interrupt->buffer_size > 0)
-            {
-                free(package_interrupt->buffer);
-            }
-            free(package_interrupt);
             break;
 
         default:
-            log_error(loggerCPU, "Operacion desconocida interrupt.");
+            log_error(loggerCPU, "Operacion desconocida interrupt. \n");
             break;
         }
     }
@@ -431,16 +366,15 @@ void run_cpu_cycle(cpu_context_t *context)
 
                 if (fetch_result == NULL)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d", context->pid);
+                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
                     return;
                 }
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d", context->pid);
+                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
-                    free(fetch_result);
                     return;
                 }
 
@@ -458,8 +392,7 @@ void run_cpu_cycle(cpu_context_t *context)
 
                 if (strcmp(fetch_result, "EXIT") == 0)
                 {
-                    finish_proc = 1;
-                    free(fetch_result);
+                    finish_proc == 1;
                     return;
                 }
 
@@ -474,7 +407,6 @@ void run_cpu_cycle(cpu_context_t *context)
                     pthread_mutex_unlock(&mutex_interrupted_ok);
                     context->state = INTERRUPTED;
                     context->pc = context->pc + 1;
-                    free(fetch_result);
                     break;
                 }
 
@@ -503,14 +435,10 @@ void run_cpu_cycle(cpu_context_t *context)
 
         buffer->PID = context->pid;
         buffer->PC = context->pc;
-
         int size_buffer;
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
-
         send_package(return_pid_pc_package, socket_interrupt);
-
-        free(buffer);
 
         return;
     }

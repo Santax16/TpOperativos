@@ -4,8 +4,8 @@
 void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
 {
 
-  // t_config *config = config_create("memoria.config");
-  // read_configs_memory(config);
+  t_config *config = config_create("memoria.config");
+  read_configs_memory(config);
 
   int pid = data->PID;
   int size = data->size;
@@ -16,12 +16,12 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
   int free_frames = count_free_frames();
   if (free_frames < total_pages)
   {
-    log_error(loggerMemoria, "No hay espacio para el proces");
+    log_error(loggerMemoria, "No hay espacio para el proceso\n");
     send(socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
 
-  log_debug(loggerMemoria, "OK - Proceso Puede Iniciar");
+  log_debug(loggerMemoria, "OK - Proceso Puede Iniciar\n");
   t_process *process = malloc(sizeof(t_process));
   process->pid = pid;
   process->size = size;
@@ -31,25 +31,21 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
   process->page_table = create_page_table(0, &remaing_pages);
   list_add(memory->process, process);
   memory->cant_process++;
-  log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", process->pid, process->size);
+  log_info(loggerMemoria, "## PID: <%d> - Proceso Creado - Tamaño: <%d>\n", process->pid, process->size);
   send(socket, "OK", strlen("OK") + 1, 0);
-
-  // config_destroy(config);
-  return;
 }
 
 void *handle_package_kernel(void *arg)
 {
 
   int socket = *((int *)arg);
-  free(arg);
   t_package *package = receive_package(socket);
 
-  log_debug(loggerMemoria, "recibo de kernel");
+  log_debug(loggerMemoria, "recibo de kernel \n");
 
   if (package == NULL)
   {
-    log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. ");
+    log_error(loggerMemoria, "Error al recibir el paquete. Saliendo del hilo. \n");
     close(socket);
     return NULL;
   }
@@ -61,6 +57,10 @@ void *handle_package_kernel(void *arg)
     usleep(atoi(retardo_memoria) * 1000);
     t_buffer_PID_SIZE_to_MEMORY *data_init = deserialize_buffer_PID_SIZE_to_MEMORY(package->buffer);
     read_init_package_kernel(data_init, socket);
+
+    int n = count_free_frames() * atoi(tam_pagina);
+
+    log_debug(loggerMemoria, "Memoria libre iniciar: %d bytes", n);
 
     free(package);
     free(data_init);
@@ -76,8 +76,13 @@ void *handle_package_kernel(void *arg)
 
     int response_final = 1;
     send(socket, &response_final, sizeof(int), 0);
-    free(data_final);
+
+    int nf = count_free_frames() * atoi(tam_pagina);
+
+    log_debug(loggerMemoria, "Memoria libre finalizar: %d bytes", nf);
+
     close(socket);
+
     break;
 
   case DUMP_MEMORY:
@@ -116,7 +121,6 @@ void *handle_package_kernel(void *arg)
 
     fclose(dump_file);
     log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
-    free(data_dump);
     close(socket);
     break;
 
@@ -125,7 +129,11 @@ void *handle_package_kernel(void *arg)
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_swap = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
     int pid_swap = data_swap->PID;
     suspend_process(pid_swap);
-    free(data_swap);
+
+    int nsus = count_free_frames() * atoi(tam_pagina);
+
+    log_debug(loggerMemoria, "Memoria libre susp: %d bytes", nsus);
+
     close(socket);
     break;
 
@@ -136,7 +144,6 @@ void *handle_package_kernel(void *arg)
     resume_process(pid_resume);
     int response_t = 1;
     send(socket, &response_t, sizeof(int), 0);
-    free(data_resume);
     close(socket);
     break;
   }
@@ -156,7 +163,7 @@ char **read_path(const char *path_file, int *num_lines)
   FILE *f = fopen(path_file, "r");
   if (!f)
   {
-    log_error(loggerMemoria, "Error al abrir el archivo: %s", path_file);
+    log_error(loggerMemoria, "Error al abrir el archivo: %s\n", path_file);
     *num_lines = 0;
     return NULL;
   }
@@ -255,7 +262,7 @@ t_page_table *create_page_table(int level, int *remaining_pages)
       int frame = search_for_free_frame();
       if (frame == -1)
       {
-        log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina");
+        log_error(loggerMemoria, "No hay marcos libres para asignar a la pagina\n");
         free(entry);
         break;
       }
@@ -281,7 +288,7 @@ void finalize_process(int pid)
   t_process *process = process_id_search(pid);
   if (process == NULL)
   {
-    log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado", pid);
+    log_error(loggerMemoria, "Error: Proceso con PID %d no encontrado\n", pid);
     send(kernel_socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
@@ -304,7 +311,7 @@ void finalize_process(int pid)
       break;
     }
   }
-  log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d",
+  log_info(loggerMemoria, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.:%d; Esc.Mem.:%d\n",
            process->pid,
            process->metrics->cant_access_page_table,
            process->metrics->cant_request_instruction,
