@@ -70,7 +70,7 @@ void *wait_end_of_io(t_io_devices *io_device)
 
         if (package == NULL || package->op_code != IO_COMPLETED)
         {
-            log_debug(loggerKernel, "IO %s con socket %d se deconecto\n", io_device->io_name, io_device->io_socket);
+            log_debug(loggerKernel, "IO %s con socket %d se deconecto", io_device->io_name, io_device->io_socket);
             end_process_io_disc(io_device);
             return NULL;
         }
@@ -135,8 +135,8 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                             sem_post(&sem_ready_list);
 
-                            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
-                            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY\n", pcb->PID);
+                            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+                            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
                         }
                         pthread_mutex_unlock(&mutex_susp_ready_list);
                         // sem_post(&sem_new_list);
@@ -160,7 +160,7 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                 change_status(pcb, READY);
 
-                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY \n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
 
                 sem_post(&sem_ready_list);
             }

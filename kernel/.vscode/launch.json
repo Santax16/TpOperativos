@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["./scriptstest/PLANI_LYM_PLAZO", "0"], 
+      "args": ["./scriptstest/MEMORIA_BASE", "256"], 
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

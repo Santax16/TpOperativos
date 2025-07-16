@@ -184,7 +184,7 @@ void *create_process(int process_size, int num_pid, char *pseudocode_file)
 {
     t_config *config = config_create("kernel.config");
     read_configs_kernel(config);
-    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
+    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     t_PCB *newPCB = createPCB(num_pid);
     newPCB->size = process_size;
     newPCB->pseudocode_file = strdup(pseudocode_file);
@@ -211,7 +211,7 @@ void *create_init_process(int process_size, int num_pid, char *pseudocode_file)
     list_add(new_list, newPCB);
     pthread_mutex_unlock(&mutex_new_list);
     sem_post(&sem_new_list); // Semaforo para que el largo plazo sepa que hay procesos en la cola de NEW
-    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW\n", num_pid);
+    log_info(loggerKernel, "## (%d) Se crea el proceso - Estado: NEW", num_pid);
     global_pid++;
 }
 

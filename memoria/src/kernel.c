@@ -401,7 +401,7 @@ void resume_process(int pid)
 
   t_process *process_resume = process_id_search(pid);
 
-  FILE *swapfile = fopen(path_swapfile, "rb+");
+  FILE *swapfile = fopen(path_swapfile, "rb");
 
   int pages_read = 0;
   restore_pages_swap(process_resume->page_table, swap_proc, swapfile, &pages_read);
@@ -410,9 +410,21 @@ void resume_process(int pid)
 
   fclose(swapfile);
 
-  if (list_is_empty(swap->page_in_swap))
+  FILE *zero_file = fopen(path_swapfile, "wb");
+  if (zero_file != NULL)
   {
-    remove(path_swapfile);
+    FILE *temp_file = fopen(path_swapfile, "rb");
+    if (temp_file != NULL)
+    {
+      fseek(temp_file, 0, SEEK_END);
+      long file_size = ftell(temp_file);
+      fclose(temp_file);
+
+      char *zeros = calloc(file_size, 1);
+      fwrite(zeros, 1, file_size, zero_file);
+      free(zeros);
+    }
+    fclose(zero_file);
   }
 
   for (int i = 0; i < list_size(swap->page_in_swap); i++)
