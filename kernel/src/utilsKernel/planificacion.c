@@ -686,36 +686,34 @@ void *stp_ready_exec_SRT()
 
                     if (pcb_exec != NULL)
                     {
+                        double remaining_time = calculate_remaining_time(pcb_exec);
 
-                        // double remaining_time = calculate_remaining_time(pcb_exec);
-
-                        if (pcb_candidate->burst_estimate < pcb_exec->burst_estimate)
+                        if (pcb_candidate->burst_estimate < remaining_time)
                         {
-                            pthread_mutex_lock(&mutex_exec_list);
-                            pcb_exec = list_get_by_pid(exec_list, pcb_exec->PID);
-                            pthread_mutex_unlock(&mutex_exec_list);
+                            t_op_code *response = send_interrupt(pcb_exec);
 
-                            pthread_mutex_lock(&mutex_ready_list);
-                            pcb_candidate = list_remove(ready_list, 0);
-                            pthread_mutex_unlock(&mutex_ready_list);
+                            if (response == INTERRUPT_SRT)
+                            {
+                                pthread_mutex_lock(&mutex_exec_list);
+                                pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
+                                pthread_mutex_unlock(&mutex_exec_list);
 
-                            change_status(pcb_candidate, EXEC);
+                                pthread_mutex_lock(&mutex_ready_list);
+                                pcb_candidate = list_remove(ready_list, 0);
+                                pthread_mutex_unlock(&mutex_ready_list);
 
-                            pthread_mutex_lock(&mutex_exec_list);
-                            list_add(exec_list, pcb_candidate);
-                            pthread_mutex_unlock(&mutex_exec_list);
+                                change_status(pcb_candidate, EXEC);
 
-                            send_interrupt(pcb_exec);
+                                pthread_mutex_lock(&mutex_exec_list);
+                                list_add(exec_list, pcb_candidate);
+                                pthread_mutex_unlock(&mutex_exec_list);
 
-                            pthread_mutex_lock(&mutex_exec_list);
-                            pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
-                            pthread_mutex_unlock(&mutex_exec_list);
-
-                            send_CPU_process_dispatch(pcb_candidate, cpu);
-                        }
-                        if (pcb_exec->PC == 0)
-                        {
-                            pcb_exec->previous_actual_burst = (double)temporal_gettime(pcb_exec->chronometer_burst);
+                                send_CPU_process_dispatch(pcb_candidate, cpu);
+                            }
+                            else
+                            {
+                                sem_wait(&sem_ready_list);
+                            }
                         }
                     }
                 }
@@ -805,8 +803,8 @@ void *syscall_interrupt_handler(void *arg)
             pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            if (strcmp(algoritmo_corto_plazo, "FIFO") != 0)
-                pcb = update_burst_estimate(pcb);
+            // if (strcmp(algoritmo_corto_plazo, "FIFO") != 0)
+            //     pcb = update_burst_estimate(pcb);
 
             pcb->PC = bufferINITPROC->pc;
 
@@ -860,8 +858,8 @@ void *syscall_interrupt_handler(void *arg)
             pcb = list_remove_by_pid(exec_list, cpu->PID_in_exec);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            if (strcmp(algoritmo_corto_plazo, "FIFO") != 0)
-                pcb = update_burst_estimate(pcb);
+            // if (strcmp(algoritmo_corto_plazo, "FIFO") != 0)
+            //     pcb = update_burst_estimate(pcb);
 
             pthread_mutex_lock(&mutex_exec_list);
             list_add(exec_list, pcb);
@@ -1037,6 +1035,10 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             sem_post(&sem_cpu_free);
         }
         pthread_mutex_unlock(&mutex_cpu_list);
+
+        pthread_mutex_lock(&mutex_exec_list);
+        pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
+        pthread_mutex_unlock(&mutex_exec_list);
 
         change_status(pcb_exec, EXIT);
 

@@ -347,7 +347,8 @@ t_PCB *update_burst_estimate(t_PCB *pcb)
     double atoi_alfa = atof(alfa);
     double execute_time = (double)temporal_gettime(pcb->chronometer_burst);
 
-    pcb->burst_estimate = atoi_alfa * pcb->previous_actual_burst + (1 - atoi_alfa) * pcb->burst_estimate;
+    // pcb->burst_estimate = atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->previous_actual_burst;
+    pcb->burst_estimate = atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate;
 
     pcb->previous_actual_burst = execute_time;
 
@@ -358,25 +359,16 @@ t_PCB *update_burst_estimate(t_PCB *pcb)
     return pcb;
 }
 
-// double calculate_remaining_time(t_PCB *pcb)
-// {
-//     double current_time = (double)temporal_gettime(pcb->chronometer_burst);
+double calculate_remaining_time(t_PCB *pcb)
+{
+    double current_time = (double)temporal_gettime(pcb->chronometer_burst);
 
-//     // double remaining_time = pcb->burst_estimate;
-//     double remaining_time = pcb->burst_estimate - current_time;
+    double remaining_time = pcb->burst_estimate - current_time;
 
-//     log_debug(loggerKernel, "TIEMPO remaing %f", pcb->burst_estimate);
+    log_debug(loggerKernel, "TIEMPO remaing %f", pcb->burst_estimate);
 
-//     if (remaining_time > 0)
-//     {
-//         return remaining_time;
-//     }
-//     else
-//     {
-//         log_info(loggerKernel, "TIEMPO RESTANTE NEGATIVO - PID %d: returning 0", pcb->PID);
-//         return 0;
-//     }
-// }
+    return remaining_time;
+}
 
 t_package *receive_package_with_interrupt_reason(int socket)
 {
@@ -402,7 +394,7 @@ t_package *receive_package_with_interrupt_reason(int socket)
     return package;
 }
 
-void send_interrupt(t_PCB *pcb)
+t_op_code *send_interrupt(t_PCB *pcb)
 {
 
     t_cpu *cpu = search_cpu_for_pid(pcb->PID);
@@ -416,6 +408,8 @@ void send_interrupt(t_PCB *pcb)
     log_debug(loggerKernel, "El OPCODE QUE RECIBI ES: %d", package_response->op_code);
 
     log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
+
+    pcb->isSrtEvicted = true;
 
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
@@ -431,12 +425,13 @@ void send_interrupt(t_PCB *pcb)
         pthread_mutex_unlock(&mutex_ready_list);
         sem_post(&sem_ready_list);
         log_debug(loggerKernel, "tam ready list size %d", list_size(ready_list));
+        return INTERRUPT_SRT;
     }
-    sem_post(&sem_ready_list);
+
     free(buffer_response);
     free(package_response->buffer);
     free(package);
-    return;
+    return INTERRUPT_SRT_IO;
 }
 
 //-------------------------------------------------------------------------------
@@ -529,9 +524,12 @@ t_PCB *search_pcb_from_pid(t_list *list, int pid)
     for (int i = 0; i < size; i++)
     {
         t_PCB *pcb = list_get(list, i);
-        if (pcb->PID == pid)
+        if (pcb != NULL)
         {
-            return pcb;
+            if (pcb->PID == pid)
+            {
+                return pcb;
+            }
         }
     }
     return NULL;

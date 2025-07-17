@@ -36,6 +36,7 @@ typedef struct
     double burst_estimate;        // (Est(n))
     double previous_actual_burst; // (R(n))
     int suspension_count;
+    bool isSrtEvicted;
 } t_PCB;
 
 typedef struct
