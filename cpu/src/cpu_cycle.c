@@ -2,6 +2,7 @@
 #include "globalCpu.h"
 
 bool interrupted_ok;
+bool interrupted_SRT;
 bool finish_proc = 0;
 
 pthread_mutex_t mutex_interrupted_ok;
@@ -334,7 +335,7 @@ void handle_interrupt()
         {
         case INTERRUPT_PROCESS:
             pthread_mutex_lock(&mutex_interrupted_ok);
-            interrupted_ok = true;
+            interrupted_SRT = true;
             pthread_mutex_unlock(&mutex_interrupted_ok);
             break;
 
@@ -350,6 +351,7 @@ void run_cpu_cycle(cpu_context_t *context)
     char *fetch_result;
     pthread_mutex_lock(&mutex_interrupted_ok);
     interrupted_ok = 0;
+    interrupted_SRT = 0;
     pthread_mutex_unlock(&mutex_interrupted_ok);
 
     while (context->state != INTERRUPTED)
@@ -402,6 +404,12 @@ void run_cpu_cycle(cpu_context_t *context)
             case CHECK_INTERRUPT:
                 pthread_mutex_lock(&mutex_interrupted_ok);
                 if (interrupted_ok == true)
+                {
+                    pthread_mutex_unlock(&mutex_interrupted_ok);
+                    return;
+                }
+
+                if (interrupted_SRT == true)
                 {
                     pthread_mutex_unlock(&mutex_interrupted_ok);
                     context->state = INTERRUPTED;

@@ -107,6 +107,7 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                     log_info(loggerKernel, "## (%d) Pasa directamente a READY tras IO (SRT desalojo)", pcb->PID);
 
+                    sem_post(&wait_SRT_IO);
                     sem_post(&sem_ready_list);
                 }
                 else
@@ -163,7 +164,7 @@ void *wait_end_of_io(t_io_devices *io_device)
                         }
                         else
                         {
-                            // sem_post(&sem_new_list);
+                            sem_post(&sem_new_list);
                             pthread_mutex_unlock(&mutex_susp_ready_list);
                         }
                     }

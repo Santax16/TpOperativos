@@ -64,6 +64,7 @@ extern sem_t sem_ready_list;
 extern sem_t send_package_dispatch_semaphore;
 extern sem_t sem_cpu_free;
 extern sem_t sem_io_free;
+extern sem_t wait_SRT_IO;
 
 // Mutex de Kernel
 extern pthread_mutex_t mutex_new_list;

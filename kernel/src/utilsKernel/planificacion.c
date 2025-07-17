@@ -28,6 +28,7 @@ sem_t sem_ready_list;
 sem_t send_package_dispatch_semaphore;
 sem_t sem_cpu_free;
 sem_t sem_io_free;
+sem_t wait_SRT_IO;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_exec_list;
@@ -101,6 +102,7 @@ void start_semaphores()
     sem_init(&syscall_handler_semaphore, 0, 0);
     sem_init(&send_package_dispatch_semaphore, 0, 0);
     sem_init(&sem_cpu_free, 0, 0);
+    sem_init(&wait_SRT_IO, 0, 0);
     pthread_mutex_init(&mutex_new_list, NULL);
     pthread_mutex_init(&mutex_ready_list, NULL);
     pthread_mutex_init(&mutex_exec_list, NULL);
@@ -127,6 +129,7 @@ void destroy_semaphores()
     sem_destroy(&connections_ready_semaphore);
     sem_destroy(&syscall_handler_semaphore);
     sem_destroy(&send_package_dispatch_semaphore);
+    sem_destroy(&wait_SRT_IO);
     pthread_mutex_destroy(&mutex_new_list);
     pthread_mutex_destroy(&mutex_ready_list);
     pthread_mutex_destroy(&mutex_exec_list);
@@ -636,7 +639,9 @@ void *stp_ready_exec_SRT()
     while (1)
     {
 
+        log_debug(loggerKernel, "tam antes del semaforo %d", list_size(ready_list));
         sem_wait(&sem_ready_list);
+        log_debug(loggerKernel, "tam dsp del semaforo %d", list_size(ready_list));
 
         pthread_mutex_lock(&mutex_ready_list);
         if (list_size(ready_list) == 0)
@@ -684,7 +689,13 @@ void *stp_ready_exec_SRT()
                     t_PCB *pcb_exec = search_pcb_from_pid(exec_list, cpu->PID_in_exec);
                     pthread_mutex_unlock(&mutex_exec_list);
 
-                    if (pcb_exec != NULL)
+                    if (pcb_exec == NULL)
+                    {
+                        log_error(loggerKernel, "No se encontró el PCB en la lista de ejecución para la CPU con PID %d", cpu->PID_in_exec);
+                        // continue;
+                    }
+
+                    if (pcb_exec != NULL && pcb_exec->status == EXEC)
                     {
                         double remaining_time = calculate_remaining_time(pcb_exec);
 
@@ -712,7 +723,19 @@ void *stp_ready_exec_SRT()
                             }
                             else
                             {
-                                sem_wait(&sem_ready_list);
+                                sem_wait(&wait_SRT_IO);
+
+                                pthread_mutex_lock(&mutex_ready_list);
+                                pcb_candidate = list_remove(ready_list, 0);
+                                pthread_mutex_unlock(&mutex_ready_list);
+
+                                change_status(pcb_candidate, EXEC);
+
+                                pthread_mutex_lock(&mutex_exec_list);
+                                list_add(exec_list, pcb_candidate);
+                                pthread_mutex_unlock(&mutex_exec_list);
+
+                                send_CPU_process_dispatch(pcb_candidate, cpu);
                             }
                         }
                     }
@@ -793,7 +816,7 @@ void *syscall_interrupt_handler(void *arg)
 
             manage_syscall_io(bufferIO, pcb);
 
-            return NULL;
+            // return NULL;
             break;
         case SYSCALL_INIT_PROC:
             log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_INIT_PROC>", pcb->PID);
@@ -851,6 +874,7 @@ void *syscall_interrupt_handler(void *arg)
             pthread_mutex_unlock(&mutex_exec_list);
 
             manage_syscall_dump_memory(bufferDUMPMEMORY, pcb);
+            return NULL;
             break;
         case UPDATE_BURST_ESTIMATE:
 
@@ -1202,7 +1226,6 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             log_metrics(pcb_exec);
             close(socket);
 
-            // sem_post(&sem_ready_list);
             sem_post(&sem_new_list);
 
             return;
