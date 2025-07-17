@@ -174,8 +174,8 @@ t_PCB *createPCB(int pid)
     newPCB->ME[STOP]++;
     newPCB->chronometer = temporal_create();
 
-    newPCB->burst_estimate = atoi(estimacion_inicial);
-    newPCB->previous_actual_burst = 0;
+    newPCB->burst_estimate = 0;
+    newPCB->previous_actual_burst = atoi(estimacion_inicial);
     newPCB->chronometer_burst = NULL;
 
     // config_destroy(config);
@@ -672,6 +672,8 @@ void *stp_ready_exec_SRT()
             list_add(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
+            log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
+
             send_CPU_process_dispatch(pcb, free_cpu);
         }
         else
@@ -701,9 +703,9 @@ void *stp_ready_exec_SRT()
 
                         if (pcb_candidate->burst_estimate < remaining_time)
                         {
-                            t_op_code *response = send_interrupt(pcb_exec);
+                            int response = send_interrupt(pcb_exec);
 
-                            if (response == INTERRUPT_SRT)
+                            if (response == 13)
                             {
                                 pthread_mutex_lock(&mutex_exec_list);
                                 pcb_exec = list_remove_by_pid(exec_list, pcb_exec->PID);
@@ -718,6 +720,8 @@ void *stp_ready_exec_SRT()
                                 pthread_mutex_lock(&mutex_exec_list);
                                 list_add(exec_list, pcb_candidate);
                                 pthread_mutex_unlock(&mutex_exec_list);
+
+                                log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb_candidate->PID);
 
                                 send_CPU_process_dispatch(pcb_candidate, cpu);
                             }
@@ -735,6 +739,8 @@ void *stp_ready_exec_SRT()
                                 list_add(exec_list, pcb_candidate);
                                 pthread_mutex_unlock(&mutex_exec_list);
 
+                                log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb_candidate->PID);
+
                                 send_CPU_process_dispatch(pcb_candidate, cpu);
                             }
                         }
@@ -744,7 +750,7 @@ void *stp_ready_exec_SRT()
         }
     }
 
-    return NULL;
+    // return NULL;
 }
 
 //-------------------------------------------------------------------------------
@@ -798,7 +804,7 @@ void *syscall_interrupt_handler(void *arg)
         switch (package->op_code)
         {
         case SYSCALL_IO:
-            log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_IO> \n", pcb->PID);
+            log_info(loggerKernel, "## <%d> - Solicitó syscall: <SYSCALL_IO>", pcb->PID);
             t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *bufferIO = deserialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(package->buffer);
 
             pthread_mutex_lock(&mutex_exec_list);

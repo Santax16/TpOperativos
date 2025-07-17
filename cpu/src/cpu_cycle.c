@@ -76,8 +76,8 @@ void execute_instruction(cpu_context_t *context)
     if (strcmp(instruction_name, "NOOP") == 0)
     {
         // log_debug(loggerCPU, "Ejecutando NOOP");
-        t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-        send_package(package, socket_dispatch);
+        // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        // send_package(package, socket_dispatch);
     }
 
     else if (strcmp(instruction_name, "WRITE") == 0)
@@ -100,8 +100,8 @@ void execute_instruction(cpu_context_t *context)
             memcpy(translate_result.cache_entry->content + offset, value, strlen(value));
             add_to_cache(translate_result.cache_entry, 0, 1);
             log_debug(loggerCPU, "ESCRIBI EN EL CONTENT %s", translate_result.cache_entry->content);
-            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-            send_package(package, socket_dispatch);
+            // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            // send_package(package, socket_dispatch);
 
             free(value);
             free(address);
@@ -116,8 +116,8 @@ void execute_instruction(cpu_context_t *context)
             else
                 log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, value);
 
-            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-            send_package(package, socket_dispatch);
+            // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            // send_package(package, socket_dispatch);
 
             free(value);
             free(address);
@@ -162,8 +162,8 @@ void execute_instruction(cpu_context_t *context)
             }
         }
         to_read = read_memory(translate_result.physical_address, size, context->pid);
-        t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-        send_package(package, socket_dispatch);
+        // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        // send_package(package, socket_dispatch);
         free(value);
         free(address);
         free(to_read);
@@ -184,8 +184,8 @@ void execute_instruction(cpu_context_t *context)
             // log_debug(loggerCPU, "Saltando a la instrucción %d", target);
         }
 
-        t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
-        send_package(package, socket_dispatch);
+        // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        // send_package(package, socket_dispatch);
     }
 
     else if (strcmp(instruction_name, "IO") == 0)
@@ -454,6 +454,8 @@ void run_cpu_cycle(cpu_context_t *context)
         t_buffer_PID_PC_to_CPU *buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
         buffer->PID = context->pid;
         buffer->PC = context->pc;
+        log_debug(loggerCPU, "pid a enviar: %d", context->pid);
+        log_debug(loggerCPU, "pc a enviar: %d", context->pc);
 
         int size_buffer;
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);

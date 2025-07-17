@@ -26,7 +26,7 @@ t_PCB *update_burst_estimate(t_PCB *pcb);
 double calculate_remaining_time(t_PCB *pcb);
 
 t_package *receive_package_with_interrupt_reason(int socket);
-t_op_code *send_interrupt(t_PCB *pcb);
+int send_interrupt(t_PCB *pcb);
 
 t_cpu *search_cpu_with_socket(int *socket);
 t_cpu *search_and_remove_cpu_with_socket(int socket);

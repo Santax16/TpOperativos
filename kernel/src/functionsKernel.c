@@ -338,7 +338,7 @@ bool compare_burst_estimate(void *burst1, void *burst2)
 t_PCB *update_burst_estimate(t_PCB *pcb)
 {
 
-    log_debug(loggerKernel, "haciendo update para el PID %d", pcb->PID);
+    // log_debug(loggerKernel, "haciendo update para el PID %d", pcb->PID);
     // burst_estimate (Est(n))
     // previous_actual_burst (R(n))
     // Est(n)=Estimado de la ráfaga anterior
@@ -394,7 +394,7 @@ t_package *receive_package_with_interrupt_reason(int socket)
     return package;
 }
 
-t_op_code *send_interrupt(t_PCB *pcb)
+int send_interrupt(t_PCB *pcb)
 {
 
     t_cpu *cpu = search_cpu_for_pid(pcb->PID);
@@ -425,13 +425,13 @@ t_op_code *send_interrupt(t_PCB *pcb)
         pthread_mutex_unlock(&mutex_ready_list);
         sem_post(&sem_ready_list);
         log_debug(loggerKernel, "tam ready list size %d", list_size(ready_list));
-        return INTERRUPT_SRT;
+        return 13;
     }
 
     free(buffer_response);
     free(package_response->buffer);
     free(package);
-    return INTERRUPT_SRT_IO;
+    return 14;
 }
 
 //-------------------------------------------------------------------------------

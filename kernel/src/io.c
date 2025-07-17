@@ -107,6 +107,8 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                     log_info(loggerKernel, "## (%d) Pasa directamente a READY tras IO (SRT desalojo)", pcb->PID);
 
+                    // log_debug(loggerKernel, "tam dsp de agregar a ready io %d", list_size(ready_list));
+
                     sem_post(&wait_SRT_IO);
                     sem_post(&sem_ready_list);
                 }
@@ -158,6 +160,8 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                                 log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
                                 log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
+
+                                log_debug(loggerKernel, "Agregue a ready, el tamaño es: (%d)", list_size(ready_list));
                             }
                             pthread_mutex_unlock(&mutex_susp_ready_list);
                             // sem_post(&sem_new_list);
@@ -183,7 +187,7 @@ void *wait_end_of_io(t_io_devices *io_device)
                 change_status(pcb, READY);
 
                 log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
-
+                log_debug(loggerKernel, "Agregue a Ready, su tamaño es: (%d)", list_size(ready_list));
                 sem_post(&sem_ready_list);
             }
 
@@ -225,6 +229,7 @@ void *wait_end_of_io(t_io_devices *io_device)
             else
             {
                 io_device->free = 1;
+                // sem_post(&sem_ready_list);
                 pthread_mutex_unlock(&io_blocked_mutex);
             }
         }
