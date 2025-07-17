@@ -263,9 +263,12 @@ void change_status(t_PCB *pcb, t_status_process status)
 
     if (status == EXEC)
     {
+        if (pcb->chronometer_burst != NULL)
+        {
+            temporal_destroy(pcb->chronometer_burst);
+        }
         pcb->chronometer_burst = temporal_create();
     }
-
     // Terminamos el cronometro del estado anterior
     int time_in_status = temporal_gettime(pcb->chronometer);
     pcb->MT[pcb->status] += time_in_status;
@@ -280,11 +283,11 @@ void change_status(t_PCB *pcb, t_status_process status)
 void log_metrics(t_PCB *pcb)
 {
 
-    char *log_text = string_from_format("## (%d) - Métricas de estado:", pcb->PID);
+    char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
 
     for (int i = 0; i < ESTADO_CANTIDAD; i++)
     {
-        string_append_with_format(&log_text, "   %s: %d veces, %lu ms",
+        string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
                                   name_status(i), pcb->ME[i], pcb->MT[i]);
     }
 
@@ -334,13 +337,19 @@ bool compare_burst_estimate(void *burst1, void *burst2)
 
 t_PCB *update_burst_estimate(t_PCB *pcb)
 {
+
+    log_debug(loggerKernel, "haciendo update para el PID %d", pcb->PID);
     // burst_estimate (Est(n))
     // previous_actual_burst (R(n))
+    // Est(n)=Estimado de la ráfaga anterior
+    // R(n) = Lo que realmente ejecutó en CPU la ráfaga anterior
+    // Est(n+1) =  alfa * R(n) + (1-alfa) * Est(n) ;     [0,1]
     double atoi_alfa = atof(alfa);
     double execute_time = (double)temporal_gettime(pcb->chronometer_burst);
 
+    pcb->burst_estimate = atoi_alfa * pcb->previous_actual_burst + (1 - atoi_alfa) * pcb->burst_estimate;
+
     pcb->previous_actual_burst = execute_time;
-    pcb->burst_estimate = (atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate) - execute_time;
 
     temporal_destroy(pcb->chronometer_burst);
 
@@ -349,21 +358,25 @@ t_PCB *update_burst_estimate(t_PCB *pcb)
     return pcb;
 }
 
-double calculate_remaining_time(t_PCB *pcb)
-{
-    double current_time = (double)temporal_gettime(pcb->chronometer_burst);
-    double remaining_time = pcb->burst_estimate - current_time;
+// double calculate_remaining_time(t_PCB *pcb)
+// {
+//     double current_time = (double)temporal_gettime(pcb->chronometer_burst);
 
-    if (remaining_time > 0)
-    {
-        return remaining_time;
-    }
-    else
-    {
-        log_info(loggerKernel, "TIEMPO RESTANTE NEGATIVO - PID %d: returning 0", pcb->PID);
-        return 0;
-    }
-}
+//     // double remaining_time = pcb->burst_estimate;
+//     double remaining_time = pcb->burst_estimate - current_time;
+
+//     log_debug(loggerKernel, "TIEMPO remaing %f", pcb->burst_estimate);
+
+//     if (remaining_time > 0)
+//     {
+//         return remaining_time;
+//     }
+//     else
+//     {
+//         log_info(loggerKernel, "TIEMPO RESTANTE NEGATIVO - PID %d: returning 0", pcb->PID);
+//         return 0;
+//     }
+// }
 
 t_package *receive_package_with_interrupt_reason(int socket)
 {
@@ -394,19 +407,13 @@ void send_interrupt(t_PCB *pcb)
 
     t_cpu *cpu = search_cpu_for_pid(pcb->PID);
 
-    t_package *package = create_package(PACKAGE, INTERRUPT_PROCESS);
-
-    t_buffer_PID_to_CPU_INTERRUPT_PROC *buffer = malloc(sizeof(t_buffer_PID_to_CPU_INTERRUPT_PROC));
-    buffer->PID = pcb->PID;
-
-    int buffer_size;
-    package->buffer = serialize_buffer_PID_to_CPU_INTERRUPT_PROC(buffer, &buffer_size);
-    package->buffer_size = buffer_size;
+    t_package *package = create_package(MESSAGE, INTERRUPT_PROCESS);
 
     send_package(package, cpu->socket_interrupt);
-    free(buffer);
 
     t_package *package_response = receive_package_with_interrupt_reason(cpu->socket_interrupt);
+
+    log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
 
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
@@ -421,6 +428,9 @@ void send_interrupt(t_PCB *pcb)
 
     sem_post(&sem_ready_list);
 
+    free(buffer_response);
+    free(package_response->buffer);
+    free(package);
     return;
 }
 
