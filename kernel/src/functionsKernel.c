@@ -413,6 +413,8 @@ void send_interrupt(t_PCB *pcb)
 
     t_package *package_response = receive_package_with_interrupt_reason(cpu->socket_interrupt);
 
+    log_debug(loggerKernel, "El OPCODE QUE RECIBI ES: %d", package_response->op_code);
+
     log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
 
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
@@ -420,14 +422,17 @@ void send_interrupt(t_PCB *pcb)
     pcb->PID = buffer_response->PID;
     pcb->PC = buffer_response->PC;
 
-    change_status(pcb, READY);
-
-    pthread_mutex_lock(&mutex_ready_list);
-    list_add(ready_list, pcb);
-    pthread_mutex_unlock(&mutex_ready_list);
-
+    if (package_response->op_code == INTERRUPT_SRT)
+    {
+        change_status(pcb, READY);
+        pthread_mutex_lock(&mutex_ready_list);
+        log_debug(loggerKernel, "Desaloje sin IO JIJIJIJA");
+        list_add(ready_list, pcb);
+        pthread_mutex_unlock(&mutex_ready_list);
+        sem_post(&sem_ready_list);
+        log_debug(loggerKernel, "tam ready list size %d", list_size(ready_list));
+    }
     sem_post(&sem_ready_list);
-
     free(buffer_response);
     free(package_response->buffer);
     free(package);
@@ -616,7 +621,7 @@ void end_process_io_disc(t_io_devices *io_device)
             queue_push(exit_queue, pcb);
             pthread_mutex_unlock(&mutex_exit_queue);
 
-            log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
+            log_info(loggerKernel, "## (%d) Pasa del estado BLOCKED al estado EXIT", pcb->PID);
 
             t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 

@@ -636,7 +636,6 @@ void *stp_ready_exec_SRT()
     while (1)
     {
 
-        log_debug(loggerKernel, "entre a srt");
         sem_wait(&sem_ready_list);
 
         pthread_mutex_lock(&mutex_ready_list);
@@ -647,7 +646,6 @@ void *stp_ready_exec_SRT()
             continue;
         }
 
-        log_debug(loggerKernel, "comparo");
         list_sort(ready_list, compare_burst_estimate);
         t_PCB *pcb_candidate = list_get(ready_list, 0);
         pthread_mutex_unlock(&mutex_ready_list);
@@ -669,12 +667,10 @@ void *stp_ready_exec_SRT()
             list_add(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            log_debug(loggerKernel, "dispatch");
             send_CPU_process_dispatch(pcb, free_cpu);
         }
         else
         {
-            log_debug(loggerKernel, "si");
 
             for (int i = 0; i < list_size(cpu_list); i++)
             {

@@ -97,6 +97,12 @@ int main(int argc, char *argv[])
       log_error(loggerCPU, "Error al recibir el paquete de Kernel. \n");
     }
 
+    if (package->op_code != EXEC_PROC)
+    {
+      log_debug(loggerCPU, "Recibi basura");
+      continue;
+    }
+
     t_buffer_PID_PC_to_CPU *buffer_to_use = deserialize_buffer_PID_PC_to_CPU(package->buffer);
 
     log_debug(loggerCPU, "Recibido PID: %d con PC: %d \n", buffer_to_use->PID, buffer_to_use->PC);

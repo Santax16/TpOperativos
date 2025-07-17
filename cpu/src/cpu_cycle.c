@@ -347,7 +347,6 @@ void handle_interrupt()
 
 void run_cpu_cycle(cpu_context_t *context)
 {
-
     char *fetch_result;
     pthread_mutex_lock(&mutex_interrupted_ok);
     interrupted_ok = 0;
@@ -427,17 +426,31 @@ void run_cpu_cycle(cpu_context_t *context)
 
     if (context->state == INTERRUPTED)
     {
+        t_package *return_pid_pc_package;
         clean_tlb(context->pid);
         clean_cache_with_pid(context->pid);
         log_debug(loggerCPU, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
-        t_package *return_pid_pc_package = create_package(PACKAGE, INTERRUPT_SRT);
-        t_buffer_PID_PC_to_CPU *buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
+        log_debug(loggerCPU, "La instruccion es %s", fetch_result);
 
+        if (strncmp(fetch_result, "IO", 2) == 0)
+        {
+            return_pid_pc_package = create_package(PACKAGE, INTERRUPT_SRT_IO);
+            log_debug(loggerCPU, "con io");
+        }
+        else
+        {
+            return_pid_pc_package = create_package(PACKAGE, INTERRUPT_SRT);
+            log_debug(loggerCPU, "SIN IOO");
+        }
+
+        t_buffer_PID_PC_to_CPU *buffer = malloc(sizeof(t_buffer_PID_PC_to_CPU));
         buffer->PID = context->pid;
         buffer->PC = context->pc;
+
         int size_buffer;
         return_pid_pc_package->buffer = serialize_buffer_PID_PC_to_CPU(buffer, &size_buffer);
         return_pid_pc_package->buffer_size = size_buffer;
+
         send_package(return_pid_pc_package, socket_interrupt);
 
         return;
