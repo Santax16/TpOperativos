@@ -9,7 +9,11 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
 
   int pid = data->PID;
   int size = data->size;
-  char *path_file = data->path_file;
+  //char *path_file = data->path_file;
+
+  char path_file[256];
+  snprintf(path_file, sizeof(path_file), "%s%s", path_instrucciones, data->path_file);
+  
 
   int total_pages = (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
   int remaing_pages = total_pages;
