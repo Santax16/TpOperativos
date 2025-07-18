@@ -6,7 +6,11 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
+<<<<<<< HEAD
       "args": ["./scriptstest/PLANI_CORTO_PLAZO", "0"], 
+=======
+      "args": ["./scriptstest/PLANI_LYM_PLAZO", "0"], 
+>>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

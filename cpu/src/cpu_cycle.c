@@ -100,10 +100,15 @@ void execute_instruction(cpu_context_t *context)
             memcpy(translate_result.cache_entry->content + offset, value, strlen(value));
             add_to_cache(translate_result.cache_entry, 0, 1);
             log_debug(loggerCPU, "ESCRIBI EN EL CONTENT %s", translate_result.cache_entry->content);
+<<<<<<< HEAD
             // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             // send_package(package, socket_dispatch);
 
             free(value);
+=======
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package, socket_dispatch);
+>>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
             free(address);
             return;
         }
@@ -116,10 +121,15 @@ void execute_instruction(cpu_context_t *context)
             else
                 log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, value);
 
+<<<<<<< HEAD
             // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
             // send_package(package, socket_dispatch);
 
             free(value);
+=======
+            t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+            send_package(package, socket_dispatch);
+>>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
             free(address);
             return;
         }
@@ -147,26 +157,26 @@ void execute_instruction(cpu_context_t *context)
             {
                 to_read = strndup(translate_result.cache_entry->content + offset, size);
                 log_info(loggerCPU, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", context->pid, translate_result.physical_address, to_read);
-                free(value);
                 free(address);
-                free(to_read);
                 return;
             }
             else
             {
                 log_error(loggerCPU, "Cache entry content es NULL o tamaño inválidos\n");
-                free(value);
                 free(address);
-                free(to_read);
                 return;
             }
         }
         to_read = read_memory(translate_result.physical_address, size, context->pid);
+<<<<<<< HEAD
         // t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
         // send_package(package, socket_dispatch);
         free(value);
+=======
+        t_package *package = create_package(MESSAGE, UPDATE_BURST_ESTIMATE);
+        send_package(package, socket_dispatch);
+>>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
         free(address);
-        free(to_read);
         return;
     }
 
@@ -199,7 +209,6 @@ void execute_instruction(cpu_context_t *context)
         t_package *package = create_package(PACKAGE, SYSCALL_IO);
         t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
 
-        buffer->pid = context->pid;
         buffer->pc = context->pc + 1;
         buffer->time_ms = time;
         buffer->io_name = strdup(device);
@@ -207,9 +216,6 @@ void execute_instruction(cpu_context_t *context)
         int size_buffer;
         package->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer, &size_buffer);
         package->buffer_size = size_buffer;
-
-        free(buffer->io_name);
-        free(buffer);
 
         send_package(package, socket_dispatch);
 
@@ -245,9 +251,6 @@ void execute_instruction(cpu_context_t *context)
         package->buffer = serialize_buffer_SIZE_PATH_to_KERNEL_INIT_PROC(buffer, &size_buffer);
         package->buffer_size = size_buffer;
 
-        free(buffer->path_file);
-        free(buffer);
-
         send_package(package, socket_dispatch);
 
         t_package *package_response = receive_package_CPU(socket_dispatch);
@@ -276,8 +279,6 @@ void execute_instruction(cpu_context_t *context)
         int size_buffer;
         package->buffer = serialize_buffer_PID_to_MEMORY_DUMP_MEMORY(buffer, &size_buffer);
         package->buffer_size = size_buffer;
-
-        free(buffer);
 
         send_package(package, socket_dispatch);
 
