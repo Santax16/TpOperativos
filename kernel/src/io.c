@@ -154,14 +154,15 @@ void *wait_end_of_io(t_io_devices *io_device)
                 t_PCB *pcb = list_remove_by_pid(block_list, buffer->PID);
                 pthread_mutex_unlock(&mutex_block_list);
 
-                pthread_mutex_lock(&mutex_ready_list);
-                list_add(ready_list, pcb);
-                pthread_mutex_unlock(&mutex_ready_list);
+                if (pcb != NULL)
+                {
+                    pthread_mutex_lock(&mutex_ready_list);
+                    list_add(ready_list, pcb);
+                    change_status(pcb, READY);
+                    pthread_mutex_unlock(&mutex_ready_list);
 
-                change_status(pcb, READY);
-
-                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
-
+                    log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
+                }
                 sem_post(&sem_ready_list);
             }
 

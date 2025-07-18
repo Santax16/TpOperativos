@@ -729,7 +729,10 @@ void *stp_ready_exec_SRT()
                                 sem_post(&sem_ready_list);
                             }
 
-                            log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_exec->PID);
+                            if (response == 13 || response == 14)
+                            {
+                                log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_exec->PID);
+                            }
                         }
                     }
                 }
@@ -1208,7 +1211,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         }
         pthread_mutex_unlock(&mutex_io);
 
-        log_info(loggerKernel, "## (%d) - Bloqueado por IO: <%s>", pcb_, io_device->io_name);
+        log_info(loggerKernel, "## (%d) - Bloqueado por IO: <%s>", pcb_exec->PID, io_device->io_name);
 
         int ret = send_package_safe(package_to_send_io, io_device->io_socket);
 

@@ -98,7 +98,7 @@ void *handle_package_kernel(void *arg)
 
     char name_file[100];
     char *timestamp = temporal_get_string_time("%H:%M:%S");
-    sprintf(name_file, "%d-%s.dmp", data_dump->PID, timestamp);
+    sprintf(name_file, "<%d>-<%s>.dmp", data_dump->PID, timestamp);
     free(timestamp);
 
     int size_dump = process_to_dump->size;
@@ -410,9 +410,21 @@ void resume_process(int pid)
 
   fclose(swapfile);
 
-  if (list_is_empty(swap->page_in_swap))
+  FILE *zero_file = fopen(path_swapfile, "wb");
+  if (zero_file != NULL)
   {
-    remove(path_swapfile);
+    FILE *temp_file = fopen(path_swapfile, "rb");
+    if (temp_file != NULL)
+    {
+      fseek(temp_file, 0, SEEK_END);
+      long file_size = ftell(temp_file);
+      fclose(temp_file);
+
+      char *zeros = calloc(file_size, 1);
+      fwrite(zeros, 1, file_size, zero_file);
+      free(zeros);
+    }
+    fclose(zero_file);
   }
 
   for (int i = 0; i < list_size(swap->page_in_swap); i++)

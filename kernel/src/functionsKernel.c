@@ -413,6 +413,11 @@ int send_interrupt(t_PCB *pcb)
         return 14;
     }
 
+    if (package_response == NULL || package_response->buffer == NULL || (package_response->op_code != INTERRUPT_SRT && package_response->op_code != INTERRUPT_SRT_IO))
+    {
+        return 0;
+    }
+
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
     pthread_mutex_lock(&mutex_exec_list);
