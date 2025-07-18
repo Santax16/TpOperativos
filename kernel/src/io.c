@@ -66,13 +66,11 @@ void *wait_end_of_io(t_io_devices *io_device)
 
     while (1)
     {
-        log_debug(loggerKernel, "esperando la confirmacion de io");
         t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
-        log_debug(loggerKernel, "me llego la confirmacion de io %d", package->op_code);
 
         if (package == NULL || package->op_code != IO_COMPLETED)
         {
-            log_debug(loggerKernel, "IO %s con socket %d se deconecto\n", io_device->io_name, io_device->io_socket);
+            log_debug(loggerKernel, "IO %s con socket %d se deconecto", io_device->io_name, io_device->io_socket);
             end_process_io_disc(io_device);
             return NULL;
         }
@@ -93,89 +91,60 @@ void *wait_end_of_io(t_io_devices *io_device)
             {
                 log_debug(loggerKernel, "## (%d) IO_COMPLETED recibido, proceso desuspendido", buffer->PID);
 
-                if (pcb->isSrtEvicted == 1)
+                int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+                t_package *package_to_resume = create_package(PACKAGE, RESUME_PROCESS);
+                t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer_to_resume = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+                buffer_to_resume->PID = pcb->PID;
+
+                int size_buffer_to_resume;
+                package_to_resume->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer_to_resume, &size_buffer_to_resume);
+                package_to_resume->buffer_size = size_buffer_to_resume;
+
+                send_package(package_to_resume, socket_kernel);
+
+                int response = 0;
+                recv(socket_kernel, &response, sizeof(int), MSG_WAITALL);
+
+                close(socket_kernel);
+
+                if (response == 1)
                 {
-                    log_debug(loggerKernel, "## (%d) No se reanuda en memoria porque fue desalojado por SRT", pcb->PID);
 
-                    pcb->isSrtEvicted = false;
-
-                    pthread_mutex_lock(&mutex_ready_list);
-                    list_add(ready_list, pcb);
-                    pthread_mutex_unlock(&mutex_ready_list);
-
-                    change_status(pcb, READY);
-
-                    log_info(loggerKernel, "## (%d) Pasa directamente a READY tras IO (SRT desalojo)", pcb->PID);
-
-                    // log_debug(loggerKernel, "tam dsp de agregar a ready io %d", list_size(ready_list));
-
-                    sem_post(&wait_SRT_IO);
-                    sem_post(&sem_ready_list);
-                }
-                else
-                {
-                    int socket_kernel = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
-
-                    t_package *package_to_resume = create_package(PACKAGE, RESUME_PROCESS);
-                    t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer_to_resume = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
-                    buffer_to_resume->PID = pcb->PID;
-
-                    int size_buffer_to_resume;
-                    package_to_resume->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer_to_resume, &size_buffer_to_resume);
-                    package_to_resume->buffer_size = size_buffer_to_resume;
-
-                    send_package(package_to_resume, socket_kernel);
-
-                    int response = 0;
-                    recv(socket_kernel, &response, sizeof(int), MSG_WAITALL);
-
+                    log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");
                     close(socket_kernel);
 
-                    if (response == 1)
+                    pthread_mutex_lock(&mutex_susp_ready_list);
+                    list_add(susp_ready_list, pcb);
+                    pthread_mutex_unlock(&mutex_susp_ready_list);
+
+                    change_status(pcb, SUSP_READY);
+
+                    pthread_mutex_lock(&mutex_susp_ready_list);
+                    if (list_size(susp_ready_list) != 0)
                     {
+                        while (list_size(susp_ready_list) != 0)
+                        {
+                            pcb = list_remove(susp_ready_list, 0);
 
-                        log_debug(loggerKernel, "Pasa del estado SUSP_BLOCKED a SUSP_READY");
-                        close(socket_kernel);
+                            change_status(pcb, READY);
 
-                        pthread_mutex_lock(&mutex_susp_ready_list);
-                        list_add(susp_ready_list, pcb);
+                            pthread_mutex_lock(&mutex_ready_list);
+                            list_add(ready_list, pcb);
+                            pthread_mutex_unlock(&mutex_ready_list);
+
+                            sem_post(&sem_ready_list);
+
+                            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+                            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
+                        }
                         pthread_mutex_unlock(&mutex_susp_ready_list);
-
-                        change_status(pcb, SUSP_READY);
-
-                        pthread_mutex_lock(&mutex_susp_ready_list);
-                        if (list_size(susp_ready_list) != 0)
-                        {
-                            while (list_size(susp_ready_list) != 0)
-                            {
-                                pcb = list_remove(susp_ready_list, 0);
-
-                                change_status(pcb, READY);
-
-                                pthread_mutex_lock(&mutex_ready_list);
-                                list_add(ready_list, pcb);
-                                pthread_mutex_unlock(&mutex_ready_list);
-
-                                sem_post(&sem_ready_list);
-
-<<<<<<< HEAD
-                                log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
-                                log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY", pcb->PID);
-
-                                log_debug(loggerKernel, "Agregue a ready, el tamaño es: (%d)", list_size(ready_list));
-                            }
-                            pthread_mutex_unlock(&mutex_susp_ready_list);
-                            // sem_post(&sem_new_list);
-                        }
-                        else
-                        {
-                            sem_post(&sem_new_list);
-                            pthread_mutex_unlock(&mutex_susp_ready_list);
-=======
-                            log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY\n", pcb->PID);
-                            log_info(loggerKernel, "## (%d) finalizó IO y pasa a READY\n", pcb->PID);
->>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
-                        }
+                        // sem_post(&sem_new_list);
+                    }
+                    else
+                    {
+                        // sem_post(&sem_new_list);
+                        pthread_mutex_unlock(&mutex_susp_ready_list);
                     }
                 }
             }
@@ -191,13 +160,8 @@ void *wait_end_of_io(t_io_devices *io_device)
 
                 change_status(pcb, READY);
 
-<<<<<<< HEAD
                 log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY", pcb->PID);
-                log_debug(loggerKernel, "Agregue a Ready, su tamaño es: (%d)", list_size(ready_list));
-=======
-                log_info(loggerKernel, "## (%d) Finalizó IO y pasa a READY \n", pcb->PID);
 
->>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
                 sem_post(&sem_ready_list);
             }
 
@@ -239,7 +203,6 @@ void *wait_end_of_io(t_io_devices *io_device)
             else
             {
                 io_device->free = 1;
-                // sem_post(&sem_ready_list);
                 pthread_mutex_unlock(&io_blocked_mutex);
             }
         }

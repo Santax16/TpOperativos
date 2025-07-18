@@ -53,7 +53,7 @@ void wait_connections_kernel(int server_socket)
         if (handshake == HANDSHAKE_INTERRUPT)
         {
 
-            log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d \n", cpu_name, puerto_escucha_interrupt, client_socket);
+            log_debug(loggerKernel, "%s conectado a INTERRUPT a traves del puerto %s -- FD: %d", cpu_name, puerto_escucha_interrupt, client_socket);
 
             pthread_mutex_lock(&mutex_ready_list);
             for (int i = 0; i < list_size(cpu_list); i++)
@@ -75,7 +75,7 @@ void wait_connections_kernel(int server_socket)
 
             t_cpu *cpu = malloc(sizeof(t_cpu));
 
-            log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d \n", cpu_name, puerto_escucha_dispatch, client_socket);
+            log_debug(loggerKernel, "%s conectado a DISPATCH a traves del puerto %s -- FD: %d", cpu_name, puerto_escucha_dispatch, client_socket);
 
             cpu->socket_dispatch = client_socket;
             cpu->socket_interrupt = -1;
@@ -123,7 +123,7 @@ int start_io_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug, "Servidor para IO esperando conexiones en puerto %s...\n", port);
+    log_debug(loggerKernelDebug, "Servidor para IO esperando conexiones en puerto %s...", port);
 
     return server_socket;
 }
@@ -154,7 +154,7 @@ int start_dispatch_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug, "Servidor para DISPATCH esperando conexiones en puerto %s...\n", port);
+    log_debug(loggerKernelDebug, "Servidor para DISPATCH esperando conexiones en puerto %s...", port);
 
     return server_socket;
 }
@@ -178,7 +178,7 @@ int start_interrupt_server(void *args)
     listen(server_socket, SOMAXCONN);
     freeaddrinfo(server_info);
 
-    log_debug(loggerKernelDebug, "Servidor para INTERRUPT esperando conexiones en puerto %s...\n", port);
+    log_debug(loggerKernelDebug, "Servidor para INTERRUPT esperando conexiones en puerto %s...", port);
 
     return server_socket;
 }
@@ -208,7 +208,6 @@ t_package *init_package_to_send_CPU(int pid, int pc)
 
 int connectTwoModules(char *ip, ID module, char *port, char *destiny)
 {
-    // log_debug(loggerKernel, "CONNECT & HANDSHAKE EN PUERTO %s \n", port);
     int connection = create_connection(ip, port);
 
     if (connection < 0)
@@ -224,12 +223,12 @@ int connectTwoModules(char *ip, ID module, char *port, char *destiny)
 
     if (result == -1)
     {
-        log_error(loggerKernel, "No se pudo conectar a %s! \n", destiny);
+        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
         return;
     }
     else
     {
-        // log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d \n", destiny, ip, port, connection);
+        // log_debug(loggerKernel, "Conectado a %s cuya IP es %s a traves del puerto %s -- FD: %d", destiny, ip, port, connection);
     }
 
     return connection;
@@ -262,36 +261,35 @@ t_package *init_package_to_send_MEMORY(int pid, int size, char *path_file)
 void change_status(t_PCB *pcb, t_status_process status)
 {
 
+    if (pcb->status == EXEC)
+    {
+        pcb = update_burst_estimate(pcb);
+    }
+
     if (status == EXEC)
     {
-        if (pcb->chronometer_burst != NULL)
-        {
-            temporal_destroy(pcb->chronometer_burst);
-        }
         pcb->chronometer_burst = temporal_create();
     }
+
     // Terminamos el cronometro del estado anterior
     int time_in_status = temporal_gettime(pcb->chronometer);
     pcb->MT[pcb->status] += time_in_status;
 
-    // Cambiamos el estado
     pcb->status = status;
     pcb->ME[status]++;
 
-    // Reseteamos el cronometro
     temporal_destroy(pcb->chronometer);
     pcb->chronometer = temporal_create();
 }
 
-// Logueamos las metricas de estado
 void log_metrics(t_PCB *pcb)
 {
 
-    char *log_text = string_from_format("## (%d) - Métricas de estado:\n", pcb->PID);
+    char *log_text = string_from_format("## (%d) - Métricas de estado:", pcb->PID);
 
     for (int i = 0; i < ESTADO_CANTIDAD; i++)
     {
-        string_append_with_format(&log_text, "   %s: %d veces, %lu ms\n",
+        string_append_with_format(&log_text, "   %s: %d veces, %lu ms",
                                   name_status(i), pcb->ME[i], pcb->MT[i]);
     }
 
@@ -341,24 +339,19 @@ bool compare_burst_estimate(void *burst1, void *burst2)
 
 t_PCB *update_burst_estimate(t_PCB *pcb)
 {
-
-    // log_debug(loggerKernel, "haciendo update para el PID %d", pcb->PID);
     // burst_estimate (Est(n))
     // previous_actual_burst (R(n))
+
     // Est(n)=Estimado de la ráfaga anterior
     // R(n) = Lo que realmente ejecutó en CPU la ráfaga anterior
-    // Est(n+1) =  alfa * R(n) + (1-alfa) * Est(n) ;     [0,1]
+    // Est(n+1) =  alfa * R(n) + (1-alfa)* Est(n) ;     [0,1]
+
     double atoi_alfa = atof(alfa);
     double execute_time = (double)temporal_gettime(pcb->chronometer_burst);
 
-    // pcb->burst_estimate = atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->previous_actual_burst;
-    pcb->burst_estimate = atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate;
-
-    pcb->previous_actual_burst = execute_time;
+    pcb->burst_estimate = (atoi_alfa * execute_time + (1 - atoi_alfa) * pcb->burst_estimate);
 
     temporal_destroy(pcb->chronometer_burst);
-
-    pcb->chronometer_burst = temporal_create();
 
     return pcb;
 }
@@ -367,11 +360,17 @@ double calculate_remaining_time(t_PCB *pcb)
 {
     double current_time = (double)temporal_gettime(pcb->chronometer_burst);
 
-    double remaining_time = pcb->burst_estimate - current_time;
+    double burst_pcb = pcb->burst_estimate;
+    double remaining_time = burst_pcb - current_time;
 
-    log_debug(loggerKernel, "TIEMPO remaing %f", pcb->burst_estimate);
-
-    return remaining_time;
+    if (remaining_time > 0)
+    {
+        return remaining_time;
+    }
+    else
+    {
+        return 0;
+    }
 }
 
 t_package *receive_package_with_interrupt_reason(int socket)
@@ -401,41 +400,27 @@ t_package *receive_package_with_interrupt_reason(int socket)
 int send_interrupt(t_PCB *pcb)
 {
 
+    pthread_mutex_lock(&mutex_exec_list);
     t_cpu *cpu = search_cpu_for_pid(pcb->PID);
+    pthread_mutex_unlock(&mutex_exec_list);
 
     t_package *package = create_package(MESSAGE, INTERRUPT_PROCESS);
 
-    send_package(package, cpu->socket_interrupt);
-
     t_package *package_response = receive_package_with_interrupt_reason(cpu->socket_interrupt);
 
-    log_debug(loggerKernel, "El OPCODE QUE RECIBI ES: %d", package_response->op_code);
-
-    log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
-
-    pcb->isSrtEvicted = true;
+    if (package_response->op_code == INTERRUPT_SRT_IO)
+    {
+        return 14;
+    }
 
     t_buffer_PID_PC_to_CPU *buffer_response = deserialize_buffer_PID_PC_to_CPU(package_response->buffer);
 
+    pthread_mutex_lock(&mutex_exec_list);
     pcb->PID = buffer_response->PID;
     pcb->PC = buffer_response->PC;
+    pthread_mutex_unlock(&mutex_exec_list);
 
-    if (package_response->op_code == INTERRUPT_SRT)
-    {
-        change_status(pcb, READY);
-        pthread_mutex_lock(&mutex_ready_list);
-        log_debug(loggerKernel, "Desaloje sin IO JIJIJIJA");
-        list_add(ready_list, pcb);
-        pthread_mutex_unlock(&mutex_ready_list);
-        sem_post(&sem_ready_list);
-        log_debug(loggerKernel, "tam ready list size %d", list_size(ready_list));
-        return 13;
-    }
-
-    free(buffer_response);
-    free(package_response->buffer);
-    free(package);
-    return 14;
+    return 13;
 }
 
 //-------------------------------------------------------------------------------
@@ -528,12 +513,9 @@ t_PCB *search_pcb_from_pid(t_list *list, int pid)
     for (int i = 0; i < size; i++)
     {
         t_PCB *pcb = list_get(list, i);
-        if (pcb != NULL)
+        if (pcb->PID == pid)
         {
-            if (pcb->PID == pid)
-            {
-                return pcb;
-            }
+            return pcb;
         }
     }
     return NULL;
@@ -623,11 +605,7 @@ void end_process_io_disc(t_io_devices *io_device)
             queue_push(exit_queue, pcb);
             pthread_mutex_unlock(&mutex_exit_queue);
 
-<<<<<<< HEAD
-            log_info(loggerKernel, "## (%d) Pasa del estado BLOCKED al estado EXIT", pcb->PID);
-=======
-            log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb->PID);
->>>>>>> parent of cb86968 (5/6 test superados (falta SJF con desalojo))
+            log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
 
             t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
@@ -647,11 +625,11 @@ void end_process_io_disc(t_io_devices *io_device)
 
             if (response == 1)
             {
-                log_info(loggerKernel, "## (%d) Finaliza el proceso\n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Finaliza el proceso", pcb->PID);
             }
             else
             {
-                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb->PID);
+                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
                 close(socket);
                 pthread_mutex_unlock(&io_blocked_mutex);
                 return;

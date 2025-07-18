@@ -33,10 +33,8 @@ typedef struct
     uint64_t MT[ESTADO_CANTIDAD];
     t_temporal *chronometer;
     t_temporal *chronometer_burst;
-    double burst_estimate;        // (Est(n))
-    double previous_actual_burst; // (R(n))
+    double burst_estimate;
     int suspension_count;
-    bool isSrtEvicted;
 } t_PCB;
 
 typedef struct
