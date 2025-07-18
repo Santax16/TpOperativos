@@ -383,7 +383,7 @@ void *ltp_new_ready_FIFO()
 
                 sem_post(&sem_ready_list);
 
-                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
             }
 
             else
@@ -392,7 +392,7 @@ void *ltp_new_ready_FIFO()
                 list_add(new_list, pcb);
                 pthread_mutex_unlock(&mutex_new_list);
                 // sem_post(&sem_new_list);
-                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
                 sem_wait(&sem_new_list);
                 continue;
             }
@@ -437,7 +437,7 @@ void *ltp_new_ready_PMCP()
 
                 sem_post(&sem_ready_list);
 
-                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY\n", pcb->PID);
+                log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
             }
 
             else
@@ -446,7 +446,7 @@ void *ltp_new_ready_PMCP()
                 list_add(new_list, pcb);
                 pthread_mutex_unlock(&mutex_new_list);
 
-                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria\n", pcb->PID);
+                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
                 continue;
             }
             close(socket);
@@ -538,7 +538,7 @@ void *stp_ready_exec_FIFO()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            log_debug(loggerKernel, "No hay procesos en la cola de READY \n");
+            log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -569,7 +569,7 @@ void *stp_ready_exec_FIFO()
             list_add(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC \n", pcb->PID);
+            log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
             send_CPU_process_dispatch(pcb, free_cpu);
         }
@@ -589,7 +589,7 @@ void *stp_ready_exec_SJF()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            log_debug(loggerKernel, "No hay procesos en la cola de READY\n");
+            log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -619,7 +619,7 @@ void *stp_ready_exec_SJF()
         list_add(exec_list, pcb);
         pthread_mutex_unlock(&mutex_exec_list);
 
-        log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC \n", pcb->PID);
+        log_info(loggerKernel, "## (%d) Pasa del estado READY al estado EXEC", pcb->PID);
 
         send_CPU_process_dispatch(pcb, free_cpu);
     }
@@ -703,8 +703,6 @@ void *stp_ready_exec_SRT()
                         {
                             int response = send_interrupt(pcb_exec);
 
-                            log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_exec->PID);
-
                             if (response == 13)
                             {
                                 pthread_mutex_lock(&mutex_exec_list);
@@ -730,6 +728,8 @@ void *stp_ready_exec_SRT()
                                 send_CPU_process_dispatch(pcb_candidate, free_cpu);
                                 sem_post(&sem_ready_list);
                             }
+
+                            log_info(loggerKernel, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_exec->PID);
                         }
                     }
                 }
@@ -783,7 +783,7 @@ void *syscall_interrupt_handler(void *arg)
 
         if (package == NULL)
         {
-            log_error(loggerKernel, "Error al recibir paquete de CPU \n");
+            log_error(loggerKernel, "Error al recibir paquete de CPU ");
             break;
         }
 
@@ -869,7 +869,7 @@ void *syscall_interrupt_handler(void *arg)
             break;
 
         default:
-            log_error(loggerKernel, "Operación desconocida recibida de CPU\n: %d", package->op_code);
+            log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
             return NULL;
             // break;
         }
@@ -885,7 +885,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     if (pcb_exec == NULL)
     {
-        log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion\n");
+        log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
         return;
     }
 
@@ -917,7 +917,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     change_status(pcb_exec, EXIT);
 
-    log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT\n", pcb_exec->PID);
+    log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb_exec->PID);
 
     t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
 
@@ -937,11 +937,11 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     if (response == 1)
     {
-        log_info(loggerKernel, "## (%d) - Finaliza el proceso\n", pcb_exec->PID);
+        log_info(loggerKernel, "## (%d) - Finaliza el proceso", pcb_exec->PID);
     }
     else
     {
-        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
+        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
     }
 
     log_metrics(pcb_exec);
@@ -959,7 +959,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
 
     if (buffer == NULL)
     {
-        log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL\n");
+        log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
         return;
     }
 
@@ -1063,11 +1063,11 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
         if (response == 1)
         {
-            log_info(loggerKernel, "## (%d) - Finaliza el proceso\n", pcb_exec->PID);
+            log_info(loggerKernel, "## (%d) - Finaliza el proceso", pcb_exec->PID);
         }
         else
         {
-            log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
+            log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
         }
 
         log_metrics(pcb_exec);
@@ -1191,11 +1191,11 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
             if (response == 1)
             {
-                log_info(loggerKernel, "## (%d) - Finaliza el proceso\n", pcb_exec->PID);
+                log_info(loggerKernel, "## (%d) - Finaliza el proceso", pcb_exec->PID);
             }
             else
             {
-                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria\n", pcb_exec->PID);
+                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
             }
 
             log_metrics(pcb_exec);
@@ -1207,6 +1207,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             return;
         }
         pthread_mutex_unlock(&mutex_io);
+
+        log_info(loggerKernel, "## (%d) - Bloqueado por IO: <%s>", pcb_, io_device->io_name);
 
         int ret = send_package_safe(package_to_send_io, io_device->io_socket);
 
@@ -1299,11 +1301,11 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
 
             sem_post(&sem_ready_list); // Semaforo para que el corto plazo sepa que hay procesos en la cola de READY
 
-            log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, vuelve a READY\n", pcb_exec->PID);
+            log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, vuelve a READY", pcb_exec->PID);
         }
         else
         {
-            log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, va a SUSP READY\n", pcb_exec->PID);
+            log_info(loggerKernel, "## (%d) DUMP_MEMORY exitoso, va a SUSP READY", pcb_exec->PID);
 
             pthread_mutex_lock(&mutex_block_list);
             pcb_exec = list_remove_by_pid(susp_block_list, pcb_exec->PID);
@@ -1329,7 +1331,7 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
 
     else
     {
-        log_info(loggerKernel, "## (%d) DUMP_MEMORY fallido, va a EXIT\n", pcb_exec->PID);
+        log_info(loggerKernel, "## (%d) DUMP_MEMORY fallido, va a EXIT", pcb_exec->PID);
         t_package *response_package = create_package(MESSAGE, STOP_EXEC);
 
         pthread_mutex_lock(&mutex_cpu_list);
@@ -1373,7 +1375,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
     if (pcb != NULL)
     {
 
-        log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED\n", pcb->PID);
+        log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED", pcb->PID);
 
         change_status(pcb, SUSP_BLOCK);
 
@@ -1401,10 +1403,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
 
 void *suspension_timer_dump_memory(t_PCB *pcb)
 {
-
-    log_debug(loggerKernel, "ESPERANDO EL TIEMPO DE SUSPENSION");
     usleep(atoi(tiempo_suspension) * 1000);
-    log_debug(loggerKernel, "TERMINE EL TIEMPO DE SUSPENSION");
 
     pthread_mutex_lock(&mutex_block_list);
     pcb = list_remove_by_pid(block_list, pcb->PID);
@@ -1421,7 +1420,7 @@ void *suspension_timer_dump_memory(t_PCB *pcb)
         pcb = list_remove_by_pid(block_list, pcb->PID);
         pthread_mutex_unlock(&mutex_block_list);
 
-        log_debug(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED\n", pcb->PID);
+        log_debug(loggerKernel, "## (%d) Pasa del estado EXEC al estado SUSP BLOCKED", pcb->PID);
 
         change_status(pcb, SUSP_BLOCK);
 
