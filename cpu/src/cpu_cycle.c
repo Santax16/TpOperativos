@@ -319,6 +319,7 @@ void handle_interrupt()
         switch (package_interrupt->op_code)
         {
         case INTERRUPT_PROCESS:
+         log_info(loggerCPU, "Llega interrupción al puerto Interrupt");
             pthread_mutex_lock(&mutex_interrupted_ok);
             interrupted_ok = true;
             pthread_mutex_unlock(&mutex_interrupted_ok);
