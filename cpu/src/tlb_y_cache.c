@@ -273,7 +273,7 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
         list_add(cache, to_add);
         log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
     } else {
-        if(strcmp(reemplazo_cache, "CLOCK"){
+        if(strcmp(reemplazo_cache, "CLOCK")==0){
         replace_with_clock(to_add);
         }
         else{
