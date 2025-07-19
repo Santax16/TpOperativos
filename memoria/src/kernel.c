@@ -100,16 +100,20 @@ void *handle_package_kernel(void *arg)
       break;
     }
 
+    char *dump_dir = dump_path;
     char name_file[100];
-    char *timestamp = temporal_get_string_time("%H:%M:%S");
+    char *timestamp = temporal_get_string_time("%H:%M:%S:%MS");
     sprintf(name_file, "<%d>-<%s>.dmp", data_dump->PID, timestamp);
     free(timestamp);
+
+    char full_path [256];
+    snprintf(full_path, sizeof(full_path), "%s/%s", dump_dir, name_file);
 
     int size_dump = process_to_dump->size;
     int total_pages = (size_dump + atoi(tam_pagina) - 1) / atoi(tam_pagina);
     int *writed_pages = 0;
 
-    FILE *dump_file = fopen(name_file, "wb");
+    FILE *dump_file = fopen(full_path, "wb");
     if (dump_file == NULL)
     {
       log_error(loggerMemoria, "Error al abrir archivo para dump");
@@ -138,7 +142,6 @@ void *handle_package_kernel(void *arg)
 
     int nsus = count_free_frames() * atoi(tam_pagina);
 
-    log_debug(loggerMemoria, "Memoria libre susp: %d bytes", nsus);
 
     close(socket);
     break;
@@ -219,7 +222,6 @@ void write_pages_in_dump(t_page_table *table, FILE *file, int pages_to_write, in
         memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
         pthread_mutex_unlock(&mutex_write_read_memory);
 
-        log_debug(loggerMemoria, "El valor leido %s", frame_content);
 
         fwrite(frame_content, 1, atoi(tam_pagina), file);
 
@@ -304,6 +306,7 @@ void finalize_process(int pid)
     free(process->instructions[i]);
   }
   free(process->instructions);
+  
   // FUNCION PARA LIBERAR TABLA DE PAGINAS
   free_page_table(process->page_table);
 

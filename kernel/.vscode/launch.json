@@ -7,8 +7,8 @@
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
       "args": [
-        "./scriptstest/MEMORIA_BASE_TLB",
-        "256"
+        "MEMORIA_IO",
+        "90"
       ],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",

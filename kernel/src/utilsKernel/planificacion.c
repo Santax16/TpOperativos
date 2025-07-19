@@ -896,13 +896,13 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     pthread_mutex_lock(&mutex_cpu_list);
     t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
-    pthread_mutex_unlock(&mutex_cpu_list);
+    //pthread_mutex_unlock(&mutex_cpu_list);
 
     //send_package(response_package, cpu_in_use->socket_dispatch);
 
-    pthread_mutex_lock(&mutex_cpu_list);
+    //pthread_mutex_lock(&mutex_cpu_list);
     if (cpu_in_use == NULL)
-        //log_error(loggerKernel, "No se encontro CPU");
+        log_error(loggerKernel, "No se encontro CPU");
 
     send_package(response_package, cpu_in_use->socket_dispatch);
     

@@ -292,7 +292,7 @@ void replace_with_clock(t_cache_entry* to_add){
                     log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
                 }
                 
-                log_info("PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number;
+                log_info("PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number);
             }
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
@@ -444,7 +444,6 @@ t_translate_result translate_logical_to_physical_address_to_read(t_logical_addre
             entry->page_number = logical_addr->page_number;
             result.physical_address = entry->frame_number * PAGE_TAM + logical_addr->offset;
             entry->content = request_full_page((result.physical_address -logical_addr->offset), context->pid);
-            log_debug(loggerCPU, "Voy a agregar el marco %d a la pagina", entry->frame_number);
             add_to_cache(entry,logical_addr->offset,0);
             return result;
         }
