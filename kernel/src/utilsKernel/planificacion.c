@@ -361,7 +361,7 @@ void *ltp_new_ready_FIFO()
         {
 
             pthread_mutex_lock(&mutex_new_list);
-            t_PCB *pcb = list_remove(new_list, 0);
+            t_PCB *pcb = list_get(new_list, 0);
             pthread_mutex_unlock(&mutex_new_list);
 
             int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
@@ -375,6 +375,8 @@ void *ltp_new_ready_FIFO()
             if (strcmp(response, "OK") == 0)
             {
 
+                pcb = list_remove(new_list, 0);
+                
                 change_status(pcb, READY);
 
                 pthread_mutex_lock(&mutex_ready_list);
@@ -388,9 +390,9 @@ void *ltp_new_ready_FIFO()
 
             else
             {
-                pthread_mutex_lock(&mutex_new_list);
-                list_add(new_list, pcb);
-                pthread_mutex_unlock(&mutex_new_list);
+                //pthread_mutex_lock(&mutex_new_list);
+                //list_add(new_list, pcb);
+                //pthread_mutex_unlock(&mutex_new_list);
                 // sem_post(&sem_new_list);
                 //log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
                 sem_wait(&sem_new_list);
