@@ -122,9 +122,11 @@ void *handle_package_kernel(void *arg)
 
     int response = 1;
     send(socket, &response, sizeof(int), 0);
-
+    
+    log_info(loggerMemoria, "## PID: <%d> - Memory Dump solicitado: %s", data_dump->PID, name_file);
+    
     fclose(dump_file);
-    log_info(loggerMemoria, "Memory Dump generado: %s", name_file);
+    
     close(socket);
     break;
 
