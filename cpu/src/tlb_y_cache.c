@@ -292,7 +292,7 @@ void replace_with_clock(t_cache_entry* to_add){
                     log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
                 }
                 
-                log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d\n", to_add->pid, to_add->page_number);
+                log_info("PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number;
             }
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
