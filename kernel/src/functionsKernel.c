@@ -96,7 +96,7 @@ void wait_connections_kernel(int server_socket)
         }
         else
         {
-            log_error(loggerKernel, "Se conectó un cliente desconocido");
+            //log_error(loggerKernel, "Se conectó un cliente desconocido");
         }
 
         send(client_socket, &resultOk, sizeof(uint32_t), 0);
@@ -212,7 +212,7 @@ int connectTwoModules(char *ip, ID module, char *port, char *destiny)
 
     if (connection < 0)
     {
-        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
+        //log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
         return;
     }
 
@@ -223,7 +223,7 @@ int connectTwoModules(char *ip, ID module, char *port, char *destiny)
 
     if (result == -1)
     {
-        log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
+        //log_error(loggerKernel, "No se pudo conectar a %s!", destiny);
         return;
     }
     else
@@ -634,7 +634,7 @@ void end_process_io_disc(t_io_devices *io_device)
             }
             else
             {
-                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
+                //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
                 close(socket);
                 pthread_mutex_unlock(&io_blocked_mutex);
                 return;
@@ -647,7 +647,7 @@ void end_process_io_disc(t_io_devices *io_device)
         }
         else
         {
-            log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
+            //log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
         }
     }
     pthread_mutex_unlock(&io_blocked_mutex);
