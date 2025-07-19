@@ -96,7 +96,7 @@ void execute_instruction(cpu_context_t *context)
 
             memcpy(translate_result.cache_entry->content + offset, value, strlen(value));
             add_to_cache(translate_result.cache_entry, 0, 1);
-            log_debug(loggerCPU, "ESCRIBI EN EL CONTENT %s", translate_result.cache_entry->content);
+            log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR en Cache - %d - Valor: %s", context->pid, value);
             free(value);
             free(address);
             return;
@@ -352,14 +352,14 @@ void run_cpu_cycle(cpu_context_t *context)
 
                 if (fetch_result == NULL)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
+                    // log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
                     return;
                 }
 
                 if (strcmp(fetch_result, "END_OF_INSTRUCTIONS") == 0)
                 {
-                    log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
+                    // log_debug(loggerCPU, "Proceso termino ejecucion: PID %d \n", context->pid);
                     finish_proc = 1;
                     return;
                 }
@@ -415,7 +415,6 @@ void run_cpu_cycle(cpu_context_t *context)
     {
         clean_tlb(context->pid);
         clean_cache_with_pid(context->pid);
-        log_debug(loggerCPU, "Proceso %d - Ciclo finalizado por interrupción", context->pid);
 
         if (strncmp(fetch_result, "IO", 2) == 0)
         {
