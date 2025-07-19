@@ -269,7 +269,7 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
     to_add->modified = wasWrited;
 
     
-    if (list_size(cache) > atoi(entradas_cache)){
+    if (list_size(cache) <= atoi(entradas_cache)){
 
         list_add(cache, to_add);
         log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
@@ -332,7 +332,6 @@ void replace_with_clock_m(t_cache_entry* to_add){
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
             clock_to_cache = (clock_to_cache + 1) % atoi(entradas_cache);
-            candidate->referenced = false;
             return;
         }
         candidate->referenced = false;
