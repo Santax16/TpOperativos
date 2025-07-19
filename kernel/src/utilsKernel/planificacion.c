@@ -239,7 +239,7 @@ void wait_enter()
             }
             else
             {
-                log_error(loggerKernel, "No se presionó ENTER. Inténtelo nuevamente.\n");
+                //log_error(loggerKernel, "No se presionó ENTER. Inténtelo nuevamente.\n");
             }
         }
     }
@@ -759,7 +759,7 @@ void *syscall_interrupt_handler(void *arg)
 
     if (cpu == NULL)
     {
-        log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
+        //log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
         return NULL;
     }
 
@@ -776,7 +776,7 @@ void *syscall_interrupt_handler(void *arg)
 
     if (pcb == NULL)
     {
-        log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
+        //log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
         return NULL;
     }
 
@@ -786,7 +786,7 @@ void *syscall_interrupt_handler(void *arg)
 
         if (package == NULL)
         {
-            log_error(loggerKernel, "Error al recibir paquete de CPU ");
+            //log_error(loggerKernel, "Error al recibir paquete de CPU ");
             break;
         }
 
@@ -872,7 +872,7 @@ void *syscall_interrupt_handler(void *arg)
             break;
 
         default:
-            log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
+            //log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
             return NULL;
             // break;
         }
@@ -888,7 +888,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     if (pcb_exec == NULL)
     {
-        log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
+        //log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
         return;
     }
 
@@ -902,7 +902,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     pthread_mutex_lock(&mutex_cpu_list);
     if (cpu_in_use == NULL)
-        log_error(loggerKernel, "No se encontro CPU");
+        //log_error(loggerKernel, "No se encontro CPU");
 
     send_package(response_package, cpu_in_use->socket_dispatch);
     
@@ -946,7 +946,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     }
     else
     {
-        log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+        //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
     }
 
     log_metrics(pcb_exec);
@@ -964,7 +964,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
 
     if (buffer == NULL)
     {
-        log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
+        //log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
         return;
     }
 
@@ -1072,7 +1072,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         }
         else
         {
-            log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+            //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
         }
 
         log_metrics(pcb_exec);
@@ -1101,7 +1101,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     }
     else
     {
-        log_error(loggerKernel, "No se encontró CPU para el PID %d", pcb_exec->PID);
+        //log_error(loggerKernel, "No se encontró CPU para el PID %d", pcb_exec->PID);
         free(buffer);
         return;
     }
@@ -1200,7 +1200,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             }
             else
             {
-                log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+                //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
             }
 
             log_metrics(pcb_exec);
@@ -1219,7 +1219,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
         if (ret == -1)
         {
-            log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", io_device->io_name, pcb->PID);
+            //log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", io_device->io_name, pcb->PID);
             end_process_io_disc(io_device);
             return;
         }
@@ -1483,7 +1483,7 @@ void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu)
 
     if (err_syscall != 0)
     {
-        log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+        //log_error(loggerKernel, "Error al crear el hilo de Syscalls");
     }
     return;
 }
