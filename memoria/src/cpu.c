@@ -114,7 +114,7 @@ void *handle_package_cpu(int *cpu_socket)
 
             char *content_full_page = read_full_page(address_full_page_read, pid_full_page_read);
 
-            log_debug(loggerMemoria, "HOOLAA ENVIO PAGINA COMPLETA EL CONTENIDO QUE TIENE ES: %s", content_full_page);
+            //log_debug(loggerMemoria, "HOOLAA ENVIO PAGINA COMPLETA EL CONTENIDO QUE TIENE ES: %s", content_full_page);
 
             t_package *package_full_page = create_package_to_send_instruction(PACKAGE, REQUEST_FULL_PAGE);
             t_buffer_PAGE_CONTENT *buffer_page_content = malloc(sizeof(t_buffer_PAGE_CONTENT));
