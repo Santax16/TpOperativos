@@ -73,18 +73,15 @@ void add_to_tlb(int pid, int page, int frame) {
             add_tlb_LRU(pid, page, frame);
         } 
         else {
-            log_error(loggerCPU, "Algoritmo de reemplazo de TLB no válido\n");
             return;
         }
     } 
     else {
         t_tlb_entry *entry_to_add = malloc(sizeof(t_tlb_entry));
         entry_to_add->pid = pid;
-        log_debug(loggerCPU, "Estoy guardando una pagina en TLB con page %d", page);
         entry_to_add->page_number = page;
         entry_to_add->frame_number = frame;
         entry_to_add->timestamp = time(NULL);
-        log_debug(loggerCPU, "Estoy guardando una pagina en TLB con page %d", entry_to_add ->page_number);
         list_add(tlb,entry_to_add);
     }
 }
@@ -166,8 +163,6 @@ char *read_memory(u_int32_t address, int tam, int PID){
     buffer->address = address;
     buffer->size = tam;
 
-    log_debug(loggerCPU, "MANDO A LEER EN: %u, PID: %d, Tamaño: %d", address, PID, tam);
-
     int size_buffer;
     package->buffer = serialize_buffer_ADDRESS_SIZE_TO_MEMORY(buffer, &size_buffer);
     package->buffer_size = size_buffer;
@@ -221,8 +216,6 @@ int write_memory(u_int32_t address, char* value, int pid){
 
 int write_full_page_memory(u_int32_t address, char* value, int pid){
 
-    log_debug(loggerCPU, "hola estoy por mandar una pag a escribir");
-
     t_package* package = create_package(PACKAGE, WRITE_FULL_PAGE);
 
     t_buffer_CONTENT_SIZE_TO_CPU * buffer = malloc(sizeof(t_buffer_CONTENT_SIZE_TO_CPU));
@@ -230,8 +223,6 @@ int write_full_page_memory(u_int32_t address, char* value, int pid){
     buffer->pid = pid;
     buffer->size = address;
     buffer->content = value;
-
-    log_debug(loggerCPU, "VOY A PRINTEAR %s", buffer->content);
 
     if(buffer->content == NULL)
      return 0;
@@ -272,17 +263,13 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
     to_add->pid = entry->pid;
     to_add->page_number = entry->page_number; 
     to_add->frame_number = entry->frame_number;
-    log_debug(loggerCPU, "estoy adentro asdkjdas Añadi el marco %d", entry->frame_number);
-    log_debug(loggerCPU, "MIRA FLACO, MI ENTRY CONTENT ES ESTE %s", entry->content);
     memset(to_add->content, 0, PAGE_TAM);
     memcpy(to_add->content, entry->content, PAGE_TAM);
-    log_debug(loggerCPU, "MIRA FLACO, MI ENTRY CONTENT ES ESTE v2 %s", to_add->content);
     to_add->referenced = 1;
     to_add->modified = wasWrited;
 
     if (list_size(cache) < atoi(entradas_cache)){
 
-        log_debug(loggerCPU, "El pid que agrego %d", to_add->pid);
         list_add(cache, to_add);
         log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
     } else {
@@ -306,7 +293,6 @@ void replace_with_clock(t_cache_entry* to_add){
                 }
                 
                 log_debug(loggerCPU, "PID: %d - Memory Update - Página: %d\n", to_add->pid, to_add->page_number);
-                log_debug(loggerCPU, "ACTUALIZE PAGINA MANDO %s", candidate->content);
             }
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
