@@ -268,7 +268,8 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
     to_add->referenced = 1;
     to_add->modified = wasWrited;
 
-    if (list_size(cache) < atoi(entradas_cache)){
+    
+    if (list_size(cache) > atoi(entradas_cache)){
 
         list_add(cache, to_add);
         log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
