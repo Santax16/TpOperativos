@@ -392,7 +392,7 @@ void *ltp_new_ready_FIFO()
                 list_add(new_list, pcb);
                 pthread_mutex_unlock(&mutex_new_list);
                 // sem_post(&sem_new_list);
-                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+                //log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
                 sem_wait(&sem_new_list);
                 continue;
             }
@@ -446,7 +446,7 @@ void *ltp_new_ready_PMCP()
                 list_add(new_list, pcb);
                 pthread_mutex_unlock(&mutex_new_list);
 
-                log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
+                //log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
                 continue;
             }
             close(socket);
@@ -538,7 +538,7 @@ void *stp_ready_exec_FIFO()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -589,7 +589,7 @@ void *stp_ready_exec_SJF()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -637,7 +637,7 @@ void *stp_ready_exec_SRT()
         if (list_size(ready_list) == 0)
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
