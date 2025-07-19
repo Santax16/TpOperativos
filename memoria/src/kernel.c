@@ -102,18 +102,15 @@ void *handle_package_kernel(void *arg)
 
     char *dump_dir = dump_path;
     char name_file[100];
-    char *timestamp = temporal_get_string_time("%H:%M:%S:%MS");
+    char *timestamp = temporal_get_string_time("%H:%M:%S");
     sprintf(name_file, "<%d>-<%s>.dmp", data_dump->PID, timestamp);
     free(timestamp);
-
-    char full_path [256];
-    snprintf(full_path, sizeof(full_path), "%s/%s", dump_dir, name_file);
 
     int size_dump = process_to_dump->size;
     int total_pages = (size_dump + atoi(tam_pagina) - 1) / atoi(tam_pagina);
     int *writed_pages = 0;
 
-    FILE *dump_file = fopen(full_path, "wb");
+    FILE *dump_file = fopen(name_file, "wb");
     if (dump_file == NULL)
     {
       log_error(loggerMemoria, "Error al abrir archivo para dump");
