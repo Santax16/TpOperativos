@@ -20,7 +20,7 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
   int free_frames = count_free_frames();
   if (free_frames < total_pages)
   {
-    log_error(loggerMemoria, "No hay espacio para el proceso");
+    //log_error(loggerMemoria, "No hay espacio para el proceso");
     send(socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
