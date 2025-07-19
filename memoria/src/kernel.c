@@ -100,10 +100,10 @@ void *handle_package_kernel(void *arg)
       break;
     }
 
-    char *dump_dir = dump_path;
+    char *dump_dir = strdup(dump_path);
     char name_file[100];
-    char *timestamp = temporal_get_string_time("%H:%M:%S");
-    sprintf(name_file, "<%d>-<%s>.dmp", data_dump->PID, timestamp);
+    char *timestamp = temporal_get_string_time("%H:%M:%S:%MS");
+    sprintf(name_file, "%s/<%d>-<%s>.dmp", dump_dir,data_dump->PID, timestamp);
     free(timestamp);
 
     int size_dump = process_to_dump->size;
@@ -398,6 +398,9 @@ void resume_process(int pid)
 
   t_swap_process *swap_proc = find_suspended_process(pid);
 
+if(t_swap_proc == NULL){
+  return;
+}
   int pages_in_swap = list_size(swap_proc->pages);
   int frames_free = count_free_frames();
   if (frames_free < pages_in_swap)
