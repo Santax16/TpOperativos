@@ -17,6 +17,7 @@ bool compareTimestamp(void* a, void* b);
 t_cache_entry *search_cache(int PID, int page);
 void clean_cache_with_pid(int pid);
 void replace_with_clock(t_cache_entry* to_add);
+void replace_with_clock_m(t_cache_entry* to_add);
 
 // Función para traducir dirección virtual a física
 t_translate_result translate_logical_to_physical_address_to_write(t_logical_address* logical_adrr, cpu_context_t* context, char* value); 
