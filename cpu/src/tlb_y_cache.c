@@ -273,7 +273,14 @@ void add_to_cache(t_cache_entry *entry,int whereToWrite, bool wasWrited){
         list_add(cache, to_add);
         log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, entry->page_number);
     } else {
+        if(strcmp(reemplazo_cache, "CLOCK"){
         replace_with_clock(to_add);
+        }
+        else{
+            
+            replace_with_clock_m(to_add);
+            
+        }
     }
     return;
 }
@@ -286,6 +293,33 @@ void replace_with_clock(t_cache_entry* to_add){
         if (candidate->referenced == 0) {
             
             if (candidate->modified == 1) {
+                u_int32_t physical_address = candidate->frame_number * PAGE_TAM;
+                int result = write_full_page_memory(physical_address, candidate->content, candidate->pid);
+                if(result != 0){
+                    log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
+                }
+                
+                log_info("PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number);
+            }
+            log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
+            list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
+            clock_to_cache = (clock_to_cache + 1) % atoi(entradas_cache);
+            return;
+        }
+        candidate->referenced = false;
+        clock_to_cache = (clock_to_cache + 1) % atoi(entradas_cache);
+    }
+    return;
+}
+
+void replace_with_clock_m(t_cache_entry* to_add){
+
+    while (1) {
+        
+        t_cache_entry* candidate = list_get(cache, clock_to_cache);
+        if (candidate->referenced == 0) {
+            
+            if (candidate->modified == 0) {
                 u_int32_t physical_address = candidate->frame_number * PAGE_TAM;
                 int result = write_full_page_memory(physical_address, candidate->content, candidate->pid);
                 if(result != 0){
