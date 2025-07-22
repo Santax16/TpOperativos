@@ -1480,7 +1480,7 @@ void *suspension_timer_IO(t_susp_timer_thread_args *arg)
         send_package(package, socket_kernel);
 
         sem_post(&sem_new_list);
-        sem_post(&sem_ready_list);
+        // sem_post(&sem_ready_list);
         close(socket_kernel);
     }
     return NULL;
