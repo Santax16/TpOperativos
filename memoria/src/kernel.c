@@ -9,18 +9,17 @@ void read_init_package_kernel(t_buffer_PID_SIZE_to_MEMORY *data, int socket)
 
   int pid = data->PID;
   int size = data->size;
-  //char *path_file = data->path_file;
+  // char *path_file = data->path_file;
 
   char path_file[256];
   snprintf(path_file, sizeof(path_file), "%s%s", path_instrucciones, data->path_file);
-  
 
   int total_pages = (size + atoi(tam_pagina) - 1) / atoi(tam_pagina);
   int remaing_pages = total_pages;
   int free_frames = count_free_frames();
   if (free_frames < total_pages)
   {
-    //log_error(loggerMemoria, "No hay espacio para el proceso");
+    // log_error(loggerMemoria, "No hay espacio para el proceso");
     send(socket, "FAIL", strlen("FAIL") + 1, 0);
     return;
   }
@@ -103,7 +102,7 @@ void *handle_package_kernel(void *arg)
     char *dump_dir = strdup(dump_path);
     char name_file[100];
     char *timestamp = temporal_get_string_time("%H:%M:%S");
-    sprintf(name_file, "<%d>-<%s>.dmp",data_dump->PID, timestamp);
+    sprintf(name_file, "%s/<%d>-<%s>.dmp", data_dump->PID, timestamp);
     free(timestamp);
 
     int size_dump = process_to_dump->size;
@@ -123,11 +122,11 @@ void *handle_package_kernel(void *arg)
 
     int response = 1;
     send(socket, &response, sizeof(int), 0);
-    
+
     log_info(loggerMemoria, "## PID: <%d> - Memory Dump solicitado: %s", data_dump->PID, name_file);
-    
+
     fclose(dump_file);
-    
+
     close(socket);
     break;
 
@@ -139,6 +138,7 @@ void *handle_package_kernel(void *arg)
 
     int nsus = count_free_frames() * atoi(tam_pagina);
 
+    log_debug(loggerMemoria, "Memoria libre suspender: %d bytes", nsus);
 
     close(socket);
     break;
@@ -147,8 +147,35 @@ void *handle_package_kernel(void *arg)
     usleep(atoi(retardo_swap) * 1000);
     t_buffer_PID_to_MEMORY_FINALIZE_PROC *data_resume = deserialize_buffer_PID_to_MEMORY_FINALIZE_PROC(package->buffer);
     int pid_resume = data_resume->PID;
-    resume_process(pid_resume);
-    int response_t = 1;
+
+    // Verificar si hay espacio suficiente antes de reanudar
+    t_swap_process *swap_proc = find_suspended_process(pid_resume);
+    int response_t = 0;
+
+    if (swap_proc != NULL)
+    {
+      int pages_in_swap = list_size(swap_proc->pages);
+      int frames_free = count_free_frames();
+
+      if (frames_free >= pages_in_swap)
+      {
+        resume_process(pid_resume);
+        response_t = 1; // Éxito
+        log_info(loggerMemoria, "## PID: <%d> - Proceso reanudado exitosamente", pid_resume);
+      }
+      else
+      {
+        log_debug(loggerMemoria, "No hay espacio suficiente para reanudar proceso %d (necesita %d frames, hay %d libres)",
+                  pid_resume, pages_in_swap, frames_free);
+        response_t = 0; // Fallo - no hay espacio
+      }
+    }
+    else
+    {
+      log_debug(loggerMemoria, "Proceso %d no encontrado en swap", pid_resume);
+      response_t = 0; // Fallo - proceso no encontrado
+    }
+
     send(socket, &response_t, sizeof(int), 0);
     close(socket);
     break;
@@ -218,7 +245,6 @@ void write_pages_in_dump(t_page_table *table, FILE *file, int pages_to_write, in
         pthread_mutex_lock(&mutex_write_read_memory);
         memcpy(frame_content, memory->space_memory + frame_address, atoi(tam_pagina));
         pthread_mutex_unlock(&mutex_write_read_memory);
-
 
         fwrite(frame_content, 1, atoi(tam_pagina), file);
 
@@ -303,7 +329,7 @@ void finalize_process(int pid)
     free(process->instructions[i]);
   }
   free(process->instructions);
-  
+
   // FUNCION PARA LIBERAR TABLA DE PAGINAS
   free_page_table(process->page_table);
 
@@ -398,9 +424,10 @@ void resume_process(int pid)
 
   t_swap_process *swap_proc = find_suspended_process(pid);
 
-if(swap_proc == NULL){
-  return;
-}
+  if (swap_proc == NULL)
+  {
+    return;
+  }
   int pages_in_swap = list_size(swap_proc->pages);
   int frames_free = count_free_frames();
   if (frames_free < pages_in_swap)
