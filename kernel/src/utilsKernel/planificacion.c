@@ -25,6 +25,7 @@ sem_t sem_new_list;
 sem_t sem_exec_list;
 sem_t sem_block_list;
 sem_t sem_ready_list;
+sem_t sem_susp_ready_list;
 sem_t send_package_dispatch_semaphore;
 sem_t sem_cpu_free;
 sem_t sem_io_free;
@@ -97,6 +98,7 @@ void start_semaphores()
     sem_init(&connection_semaphore, 0, 0);
     sem_init(&sem_new_list, 0, 0);
     sem_init(&sem_ready_list, 0, 0);
+    sem_init(&sem_susp_ready_list, 0, 0);
     sem_init(&connections_ready_semaphore, 0, 0);
     sem_init(&syscall_handler_semaphore, 0, 0);
     sem_init(&send_package_dispatch_semaphore, 0, 0);
@@ -124,6 +126,7 @@ void destroy_semaphores()
     sem_destroy(&sem_exec_list);
     sem_destroy(&sem_block_list);
     sem_destroy(&sem_ready_list);
+    sem_destroy(&sem_susp_ready_list);
     sem_destroy(&connections_ready_semaphore);
     sem_destroy(&syscall_handler_semaphore);
     sem_destroy(&send_package_dispatch_semaphore);
@@ -239,7 +242,7 @@ void wait_enter()
             }
             else
             {
-                //log_error(loggerKernel, "No se presionó ENTER. Inténtelo nuevamente.\n");
+                // log_error(loggerKernel, "No se presionó ENTER. Inténtelo nuevamente.\n");
             }
         }
     }
@@ -284,26 +287,32 @@ void *long_term_planning(void *arg)
 
         else
         {
-            // pthread_mutex_lock(&susp_ready_list);
-            // if(list_size(susp_ready_list) != 0)
+            // Planificación de medio plazo: SUSP_READY -> READY
+            // pthread_mutex_lock(&mutex_susp_ready_list);
+            // if (list_size(susp_ready_list) != 0)
             // {
-            //     pthread_mutex_unlock(&susp_ready_list);
+            //     pthread_mutex_unlock(&mutex_susp_ready_list);
 
-            //     if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0)
-            //             mtp_susp_ready_ready_FIFO();
+            //     if (strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0)
+            //         mtp_susp_ready_ready_FIFO();
 
-            //     else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-            //             mtp_susp_ready_ready_PMCP();
+            //     else if (strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+            //         mtp_susp_ready_ready_PMCP();
             // }
-            // pthread_mutex_unlock(&susp_ready_list);
-
-            // pthread_mutex_lock(&mutex_new_list);
-            // if(list_size(new_list) == 0){
-            //     pthread_mutex_unlock(&mutex_new_list);
-            //     log_debug(loggerKernelDebug, "No hay procesos en la cola de NEW\n");
-            //     continue;
+            // else
+            // {
+            //     pthread_mutex_unlock(&mutex_susp_ready_list);
             // }
-            // pthread_mutex_unlock(&mutex_new_list);
+
+            // Planificación de largo plazo: NEW -> READY
+            pthread_mutex_lock(&mutex_new_list);
+            if (list_size(new_list) == 0)
+            {
+                pthread_mutex_unlock(&mutex_new_list);
+                log_debug(loggerKernelDebug, "No hay procesos en la cola de NEW\n");
+                continue;
+            }
+            pthread_mutex_unlock(&mutex_new_list);
 
             if (strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0)
                 ltp_new_ready_FIFO();
@@ -317,16 +326,17 @@ void *long_term_planning(void *arg)
 }
 
 // PLANIFICACION A MEDIANO PLAZO
-// void *mid_term_planning(){
+void *mid_term_planning()
+{
 
-//     if(strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0)
-//         mtp_susp_ready_ready_FIFO();
+    if (strcmp(algoritmo_ingreso_a_ready, "FIFO") == 0)
+        mtp_susp_ready_ready_FIFO();
 
-//     else if(strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
-//         mtp_susp_ready_ready_PMCP();
+    else if (strcmp(algoritmo_ingreso_a_ready, "PMCP") == 0)
+        mtp_susp_ready_ready_PMCP();
 
-//     return NULL;
-// }
+    return NULL;
+}
 
 // PLANIFICACION A CORTO PLAZO
 void *short_term_planning()
@@ -375,8 +385,10 @@ void *ltp_new_ready_FIFO()
             if (strcmp(response, "OK") == 0)
             {
 
+                pthread_mutex_lock(&mutex_new_list);
                 pcb = list_remove(new_list, 0);
-                
+                pthread_mutex_unlock(&mutex_new_list);
+
                 change_status(pcb, READY);
 
                 pthread_mutex_lock(&mutex_ready_list);
@@ -390,14 +402,9 @@ void *ltp_new_ready_FIFO()
 
             else
             {
-                //pthread_mutex_lock(&mutex_new_list);
-                //list_add(new_list, pcb);
-                //pthread_mutex_unlock(&mutex_new_list);
-                // sem_post(&sem_new_list);
-                //log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
-                sem_wait(&sem_new_list);
-                continue;
+                sem_post(&sem_new_list);
             }
+
             close(socket);
         }
     }
@@ -417,7 +424,7 @@ void *ltp_new_ready_PMCP()
 
             pthread_mutex_lock(&mutex_new_list);
             list_sort(new_list, compare_process_size);
-            t_PCB *pcb = list_remove(new_list, 0);
+            t_PCB *pcb = list_get(new_list, 0);
             pthread_mutex_unlock(&mutex_new_list);
 
             int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
@@ -430,6 +437,10 @@ void *ltp_new_ready_PMCP()
 
             if (strcmp(response, "OK") == 0)
             {
+
+                pthread_mutex_lock(&mutex_new_list);
+                pcb = list_remove(new_list, 0);
+                pthread_mutex_unlock(&mutex_new_list);
 
                 change_status(pcb, READY);
 
@@ -444,13 +455,9 @@ void *ltp_new_ready_PMCP()
 
             else
             {
-                pthread_mutex_lock(&mutex_new_list);
-                list_add(new_list, pcb);
-                pthread_mutex_unlock(&mutex_new_list);
-
-                //log_error(loggerKernel, "Proceso %d no pudo ser alojado en memoria", pcb->PID);
-                continue;
+                sem_post(&sem_new_list);
             }
+
             close(socket);
         }
     }
@@ -463,64 +470,131 @@ void *ltp_new_ready_PMCP()
 //--------------------------------------------------------------------------------
 
 // ALGORITMOS DE LA COLA DE SUSP.READY ---> READY
-//  void* mtp_susp_ready_ready_FIFO(){
+void *mtp_susp_ready_ready_FIFO()
+{
+    while (1)
+    {
+        sem_wait(&sem_susp_ready_list);
 
-//     while(1) {
+        pthread_mutex_lock(&mutex_susp_ready_list);
 
-//         sem_wait(&sem_susp_ready_list);
+        if (list_size(susp_ready_list) != 0)
+        {
+            t_PCB *pcb = list_get(susp_ready_list, 0);
+            pthread_mutex_unlock(&mutex_susp_ready_list);
 
-//         pthread_mutex_lock(&mutex_susp_ready_list);
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
-//         if(list_size(susp_ready_list) != 0)
-//         {
-//             t_PCB *pcb = list_remove(susp_ready_list, 0);
-//             pthread_mutex_unlock(&mutex_susp_ready_list);
+            t_package *package = create_package(PACKAGE, RESUME_PROCESS);
+            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+            buffer->PID = pcb->PID;
 
-//             change_status(pcb, READY);
+            int size_buffer;
+            package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+            package->buffer_size = size_buffer;
 
-//             pthread_mutex_lock(&mutex_ready_list);
-//             list_add(ready_list, pcb);
-//             pthread_mutex_unlock(&mutex_ready_list);
+            send_package(package, socket);
 
-//             sem_post(&sem_ready_list);
+            int response = 0;
+            recv(socket, &response, sizeof(int), MSG_WAITALL);
 
-//             log_info(loggerKernel, "## (%d) Pasa del estado SUSP.READY al estado READY \n", pcb->PID);
-//         }
+            close(socket);
 
-//     }
+            if (response == 1)
+            {
+                pthread_mutex_lock(&mutex_susp_ready_list);
+                pcb = list_remove(susp_ready_list, 0);
+                pthread_mutex_unlock(&mutex_susp_ready_list);
 
-//     return NULL;
-// }
+                change_status(pcb, READY);
 
-// void* mtp_susp_ready_ready_PMCP(){
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
 
-//     while(1){
+                sem_post(&sem_ready_list);
 
-//         sem_wait(&sem_susp_ready_list);
+                log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+            }
+            else
+            {
+                sem_post(&sem_susp_ready_list);
+            }
+        }
+        else
+        {
+            pthread_mutex_unlock(&mutex_susp_ready_list);
+            sem_post(&sem_susp_ready_list);
+        }
+    }
 
-//         pthread_mutex_lock(&mutex_susp_ready_list);
+    return NULL;
+}
 
-//         if(list_size(susp_ready_list) != 0)
-//         {
-//             list_sort(susp_ready_list, compare_process_size);
+void *mtp_susp_ready_ready_PMCP()
+{
 
-//             t_PCB *pcb = list_remove(susp_ready_list, 0);
-//             pthread_mutex_unlock(&mutex_susp_ready_list);
+    while (1)
+    {
 
-//             change_status(pcb, READY);
+        sem_wait(&sem_susp_ready_list);
 
-//             pthread_mutex_lock(&mutex_ready_list);
-//             list_add(ready_list, pcb);
-//             pthread_mutex_unlock(&mutex_ready_list);
+        pthread_mutex_lock(&mutex_susp_ready_list);
 
-//             sem_post(&sem_ready_list);
+        if (list_size(susp_ready_list) != 0)
+        {
+            list_sort(susp_ready_list, compare_process_size);
 
-//             log_info(loggerKernel, "## (%d) Pasa del estado SUSP.READY al estado READY \n", pcb->PID);
-//         }
-//     }
+            t_PCB *pcb = list_get(susp_ready_list, 0);
+            pthread_mutex_unlock(&mutex_susp_ready_list);
 
-//     return NULL;
-// }
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+            t_package *package = create_package(PACKAGE, RESUME_PROCESS);
+            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+            buffer->PID = pcb->PID;
+
+            int size_buffer;
+            package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+            package->buffer_size = size_buffer;
+
+            send_package(package, socket);
+
+            int response = 0;
+            recv(socket, &response, sizeof(int), MSG_WAITALL);
+
+            close(socket);
+
+            if (response == 1)
+            {
+                pthread_mutex_lock(&mutex_susp_ready_list);
+                pcb = list_remove(susp_ready_list, 0);
+                pthread_mutex_unlock(&mutex_susp_ready_list);
+
+                change_status(pcb, READY);
+
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb);
+                pthread_mutex_unlock(&mutex_ready_list);
+
+                sem_post(&sem_ready_list);
+
+                log_info(loggerKernel, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->PID);
+            }
+            else
+            {
+                sem_post(&sem_susp_ready_list);
+            }
+        }
+        else
+        {
+            pthread_mutex_unlock(&mutex_susp_ready_list);
+            sem_post(&sem_susp_ready_list);
+        }
+    }
+
+    return NULL;
+}
 
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
@@ -540,7 +614,7 @@ void *stp_ready_exec_FIFO()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            // log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -591,7 +665,7 @@ void *stp_ready_exec_SJF()
         if (list_is_empty(ready_list))
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            // log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -639,7 +713,7 @@ void *stp_ready_exec_SRT()
         if (list_size(ready_list) == 0)
         {
             pthread_mutex_unlock(&mutex_ready_list);
-            //log_debug(loggerKernel, "No hay procesos en la cola de READY");
+            // log_debug(loggerKernel, "No hay procesos en la cola de READY");
             continue;
         }
 
@@ -761,7 +835,7 @@ void *syscall_interrupt_handler(void *arg)
 
     if (cpu == NULL)
     {
-        //log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
+        // log_error(loggerKernel, "No se encontró la CPU para el SOCKET");
         return NULL;
     }
 
@@ -778,7 +852,7 @@ void *syscall_interrupt_handler(void *arg)
 
     if (pcb == NULL)
     {
-        //log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
+        // log_error(loggerKernel, "No se encontró el PCB para el PID %d", cpu->PID_in_exec);
         return NULL;
     }
 
@@ -788,7 +862,7 @@ void *syscall_interrupt_handler(void *arg)
 
         if (package == NULL)
         {
-            //log_error(loggerKernel, "Error al recibir paquete de CPU ");
+            // log_error(loggerKernel, "Error al recibir paquete de CPU ");
             break;
         }
 
@@ -874,7 +948,7 @@ void *syscall_interrupt_handler(void *arg)
             break;
 
         default:
-            //log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
+            // log_error(loggerKernel, "Operación desconocida recibida de CPU: %d", package->op_code);
             return NULL;
             // break;
         }
@@ -890,7 +964,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     if (pcb_exec == NULL)
     {
-        //log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
+        // log_error(loggerKernel, "Error: Syscall EXIT recibida pero no hay procesos en ejecucion");
         return;
     }
 
@@ -898,16 +972,16 @@ void manage_syscall_exit(t_PCB *pcb_exec)
 
     pthread_mutex_lock(&mutex_cpu_list);
     t_cpu *cpu_in_use = search_cpu_for_pid(pcb_exec->PID);
-    //pthread_mutex_unlock(&mutex_cpu_list);
+    // pthread_mutex_unlock(&mutex_cpu_list);
 
-    //send_package(response_package, cpu_in_use->socket_dispatch);
+    // send_package(response_package, cpu_in_use->socket_dispatch);
 
-    //pthread_mutex_lock(&mutex_cpu_list);
+    // pthread_mutex_lock(&mutex_cpu_list);
     if (cpu_in_use == NULL)
         log_error(loggerKernel, "No se encontro CPU");
 
     send_package(response_package, cpu_in_use->socket_dispatch);
-    
+
     cpu_in_use->isFree = 1;
     cpu_in_use->PID_in_exec = -1;
     pthread_mutex_unlock(&mutex_cpu_list);
@@ -948,7 +1022,7 @@ void manage_syscall_exit(t_PCB *pcb_exec)
     }
     else
     {
-        //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+        // log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
     }
 
     log_metrics(pcb_exec);
@@ -966,7 +1040,7 @@ void manage_syscall_init_proc(t_buffer_SIZE_PATH_to_KERNEL_INIT_PROC *buffer, t_
 
     if (buffer == NULL)
     {
-        //log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
+        // log_error(loggerKernel, "Buffer recibido en INIT_PROC es NULL");
         return;
     }
 
@@ -1074,7 +1148,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         }
         else
         {
-            //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+            // log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
         }
 
         log_metrics(pcb_exec);
@@ -1103,7 +1177,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     }
     else
     {
-        //log_error(loggerKernel, "No se encontró CPU para el PID %d", pcb_exec->PID);
+        // log_error(loggerKernel, "No se encontró CPU para el PID %d", pcb_exec->PID);
         free(buffer);
         return;
     }
@@ -1202,7 +1276,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             }
             else
             {
-                //log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
+                // log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb_exec->PID);
             }
 
             log_metrics(pcb_exec);
@@ -1221,7 +1295,7 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
 
         if (ret == -1)
         {
-            //log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", io_device->io_name, pcb->PID);
+            // log_error(loggerKernel, "IO %s desconectada durante envío, proceso %d a EXIT", io_device->io_name, pcb->PID);
             end_process_io_disc(io_device);
             return;
         }
@@ -1333,6 +1407,9 @@ void manage_syscall_dump_memory(t_buffer_PID_to_MEMORY_DUMP_MEMORY *bufferFromCP
             pthread_mutex_lock(&mutex_susp_ready_list);
             list_add(susp_ready_list, pcb_exec);
             pthread_mutex_unlock(&mutex_susp_ready_list);
+
+            // Activar la planificación de medio plazo
+            sem_post(&sem_susp_ready_list);
         }
     }
 
@@ -1486,7 +1563,7 @@ void *send_CPU_process_dispatch(t_PCB *pcb, t_cpu *cpu)
 
     if (err_syscall != 0)
     {
-        //log_error(loggerKernel, "Error al crear el hilo de Syscalls");
+        // log_error(loggerKernel, "Error al crear el hilo de Syscalls");
     }
     return;
 }

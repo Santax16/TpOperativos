@@ -61,6 +61,7 @@ extern sem_t sem_new_list;
 extern sem_t sem_exec_list;
 extern sem_t sem_block_list;
 extern sem_t sem_ready_list;
+extern sem_t sem_susp_ready_list;
 extern sem_t send_package_dispatch_semaphore;
 extern sem_t sem_cpu_free;
 extern sem_t sem_io_free;
