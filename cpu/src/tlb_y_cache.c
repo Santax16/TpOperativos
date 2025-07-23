@@ -18,7 +18,6 @@ int search_tlb(int PID, int page)
 
         if (data->pid == PID && data->page_number == page)
         {
-
             temporal_destroy(data->timestamp);
             data->timestamp = temporal_create();
             log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d\n", data->pid, data->page_number);
@@ -57,13 +56,14 @@ void add_tlb_LRU(int pid, int page, int frame)
         list_sort(tlb, compareTimestamp);
         list_remove(tlb, 0);
     }
-    entry_to_add->timestamp = time(NULL);
     list_add(tlb, entry_to_add);
 }
 
 bool compareTimestamp(void *a, void *b)
 {
-    return ((t_tlb_entry *)a)->timestamp < ((t_tlb_entry *)b)->timestamp;
+    int64_t time1 = temporal_gettime(((t_tlb_entry *)a)->timestamp);
+    int64_t time2 = temporal_gettime(((t_tlb_entry *)b)->timestamp);
+    return time1 > time2;
 }
 
 void add_to_tlb(int pid, int page, int frame)
@@ -82,7 +82,7 @@ void add_to_tlb(int pid, int page, int frame)
         {
             add_tlb_FIFO(pid, page, frame);
         }
-        else if (strcmp(reemplazo_TLB, "LRU"))
+        else if (strcmp(reemplazo_TLB, "LRU") == 0)
         {
             add_tlb_LRU(pid, page, frame);
         }
