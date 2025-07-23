@@ -30,21 +30,21 @@ int search_tlb(int PID, int page)
 
 void add_tlb_FIFO(int pid, int page, int frame)
 {
-
     t_tlb_entry *entry_to_add = malloc(sizeof(t_tlb_entry));
     entry_to_add->pid = pid;
     entry_to_add->page_number = page;
     entry_to_add->frame_number = frame;
 
     if (list_size(tlb) > 0)
+    {
         list_remove(tlb, 0);
-
+    }
+    log_info(loggerCPU, "PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", entry_to_add->pid, entry_to_add->page_number, entry_to_add->frame_number);
     list_add(tlb, entry_to_add);
 }
 
 void add_tlb_LRU(int pid, int page, int frame)
 {
-
     t_tlb_entry *entry_to_add = malloc(sizeof(t_tlb_entry));
     entry_to_add->pid = pid;
     entry_to_add->page_number = page;
@@ -55,6 +55,7 @@ void add_tlb_LRU(int pid, int page, int frame)
     {
         list_sort(tlb, compareTimestamp);
         list_remove(tlb, 0);
+        log_info(loggerCPU, "PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", entry_to_add->pid, entry_to_add->page_number, entry_to_add->frame_number);
     }
     list_add(tlb, entry_to_add);
 }
@@ -341,7 +342,7 @@ void replace_with_clock(t_cache_entry *to_add)
                     log_error(loggerCPU, "Error al escribir en memoria para PID: %d - Página: %d\n", candidate->pid, candidate->page_number);
                 }
             }
-            log_info("PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number);
+            log_info(loggerCPU, "PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", candidate->pid, candidate->page_number, candidate->frame_number);
             log_info(loggerCPU, "PID: %d - Cache Add - Pagina: %d\n", to_add->pid, to_add->page_number);
             list_replace_and_destroy_element(cache, clock_to_cache, to_add, free);
             clock_to_cache = (clock_to_cache + 1) % atoi(entradas_cache);

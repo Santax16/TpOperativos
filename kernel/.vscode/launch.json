@@ -7,7 +7,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
       "args": [
-        "MEMORIA_BASE_TLB",
+        "MEMORIA_BASE",
         "256"
       ],
       "stopAtEntry": false,
