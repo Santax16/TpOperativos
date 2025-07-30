@@ -18,7 +18,7 @@ int search_tlb(int PID, int page)
 
         if (data->pid == PID && data->page_number == page)
         {
-            temporal_destroy(data->timestamp);
+            //temporal_destroy(data->timestamp);
             data->timestamp = temporal_create();
             log_info(loggerCPU, "PID: %d - TLB HIT - Página: %d\n", data->pid, data->page_number);
             return data->frame_number;
