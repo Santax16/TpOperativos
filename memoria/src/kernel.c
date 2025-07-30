@@ -101,8 +101,8 @@ void *handle_package_kernel(void *arg)
 
     char *dump_dir = strdup(dump_path);
     char name_file[100];
-    char *timestamp = temporal_get_string_time("%H:%M:%S");
-    sprintf(name_file, "%s/<%d>-<%s>.dmp", data_dump->PID, timestamp);
+    char *timestamp = temporal_get_string_time("%H:%M:%S:%MS");
+    sprintf(name_file, "%s/<%d>-<%s>.dmp", dump_dir,data_dump->PID, timestamp);
     free(timestamp);
 
     int size_dump = process_to_dump->size;
