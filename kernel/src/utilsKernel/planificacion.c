@@ -401,9 +401,9 @@ void *ltp_new_ready_FIFO()
                 list_add(ready_list, pcb);
                 pthread_mutex_unlock(&mutex_ready_list);
 
-                sem_post(&sem_ready_list);
-
                 log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
+
+                sem_post(&sem_ready_list);
             }
 
             else
@@ -454,9 +454,9 @@ void *ltp_new_ready_PMCP()
                 list_add(ready_list, pcb);
                 pthread_mutex_unlock(&mutex_ready_list);
 
-                sem_post(&sem_ready_list);
-
                 log_info(loggerKernel, "## (%d) Pasa del estado NEW al estado READY", pcb->PID);
+
+                sem_post(&sem_ready_list);
             }
 
             else
