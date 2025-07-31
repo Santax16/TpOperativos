@@ -652,6 +652,75 @@ void end_process_io_disc(t_io_devices *io_device)
     }
     pthread_mutex_unlock(&io_blocked_mutex);
 
+    pthread_mutex_lock(&mutex_blocked_by_io_list);
+    while (list_size(blocked_by_io_list != 0)
+    {
+        t_io_blocked *blocked = list_remove(blocked_process_list, 0);
+        int pid = blocked->pid;
+        free(blocked);
+
+        pthread_mutex_lock(&mutex_block_list);
+        t_PCB *pcb = list_remove_by_pid(block_list, pid);
+        pthread_mutex_unlock(&mutex_block_list);
+
+        if (pcb == NULL)
+        {
+            pthread_mutex_lock(&mutex_susp_block_list);
+            pcb = list_remove_by_pid(susp_block_list, pid);
+            pthread_mutex_unlock(&mutex_susp_block_list);
+        }
+
+        if (pcb != NULL)
+        {
+
+            change_status(pcb, EXIT);
+
+            pthread_mutex_lock(&mutex_exit_queue);
+            queue_push(exit_queue, pcb);
+            pthread_mutex_unlock(&mutex_exit_queue);
+
+            log_info(loggerKernel, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->PID);
+
+            t_package *package = create_package(PACKAGE, FINALIZE_PROCESS);
+
+            t_buffer_PID_to_MEMORY_FINALIZE_PROC *buffer = malloc(sizeof(t_buffer_PID_to_MEMORY_FINALIZE_PROC));
+            buffer->PID = pcb->PID;
+
+            int size_buffer;
+            package->buffer = serialize_buffer_PID_to_MEMORY_FINALIZE_PROC(buffer, &size_buffer);
+            package->buffer_size = size_buffer;
+
+            int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
+
+            send_package(package, socket);
+
+            int response;
+            recv(socket, &response, sizeof(response), MSG_WAITALL);
+
+            if (response == 1)
+            {
+                log_info(loggerKernel, "## (%d) Finaliza el proceso", pcb->PID);
+            }
+            else
+            {
+                // log_error(loggerKernel, "## (%d) Error al finalizar proceso en Memoria", pcb->PID);
+                close(socket);
+                pthread_mutex_unlock(&mutex_blocked_by_io_list);
+                return;
+            }
+
+            log_metrics(pcb);
+
+            // free(pcb);
+            close(socket);
+        }
+        else
+        {
+            // log_error(loggerKernel, "No se encontró PCB para PID %d al desconectar IO %s", pid, io_device->io_name);
+        }
+    }
+    pthread_mutex_unlock(&mutex_blocked_by_io_list);
+
     free(io_device->io_name);
     //list_destroy(io_device->blocked_process);
     free(io_device);
