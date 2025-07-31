@@ -721,7 +721,7 @@ void end_process_io_disc(t_io_devices *io_device)
     }
     pthread_mutex_unlock(&mutex_blocked_by_io_list);
 
-    free(io_device->io_name);
+    //free(io_device->io_name);
     //list_destroy(io_device->blocked_process);
-    free(io_device);
+    //free(io_device);
 }
