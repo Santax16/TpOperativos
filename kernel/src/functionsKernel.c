@@ -584,9 +584,9 @@ void end_process_io_disc(t_io_devices *io_device)
     pthread_mutex_unlock(&mutex_io);
 
     pthread_mutex_lock(&io_blocked_mutex);
-    while (list_size(io_device->blocked_process) != 0)
+    while (list_size(blocked_process_list) != 0)
     {
-        t_io_blocked *blocked = list_remove(io_device->blocked_process, 0);
+        t_io_blocked *blocked = list_remove(blocked_process_list, 0);
         int pid = blocked->pid;
         free(blocked);
 
@@ -653,6 +653,6 @@ void end_process_io_disc(t_io_devices *io_device)
     pthread_mutex_unlock(&io_blocked_mutex);
 
     free(io_device->io_name);
-    list_destroy(io_device->blocked_process);
+    //list_destroy(io_device->blocked_process);
     free(io_device);
 }
