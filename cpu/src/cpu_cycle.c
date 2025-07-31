@@ -96,7 +96,7 @@ void execute_instruction(cpu_context_t *context)
 
             memcpy(translate_result.cache_entry->content + offset, value, strlen(value));
             add_to_cache(translate_result.cache_entry, 0, 1);
-            log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR en Cache - %d - Valor: %s", context->pid, value);
+            log_info(loggerCPU, "PID: %d - Acción: ESCRIBIR en Cache - Valor: %s", context->pid, value);
             free(value);
             free(address);
             return;
