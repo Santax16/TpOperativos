@@ -6,11 +6,13 @@
 pthread_t wait_end_of_io_thread;
 
 t_list *devices_list;
+t_list *blocked_by_io_list;
 
 void start_lists()
 {
-
     devices_list = list_create();
+    blocked_process_list = list_create();
+    blocked_by_io_list = list_create();
 }
 
 void *init_listen_io(int server_socket)
@@ -49,7 +51,7 @@ void manage_io_connection(int io_socket, char *io_name)
     t_io_devices *io_device = malloc(sizeof(t_io_devices));
     io_device->io_name = strdup(io_name);
     io_device->io_socket = io_socket;
-    io_device->blocked_process = list_create();
+    // io_device->blocked_process = list_create();
     io_device->free = 1;
 
     pthread_mutex_lock(&mutex_io);
@@ -63,10 +65,61 @@ void manage_io_connection(int io_socket, char *io_name)
 
 void *wait_end_of_io(t_io_devices *io_device)
 {
-
     while (1)
     {
+        pthread_mutex_lock(&io_blocked_mutex);
+        log_debug(loggerKernel, "voy a entrar al if tam: %d", list_size(blocked_process_list));
+        if ((list_size(blocked_process_list) > 0) && (io_device->free == 1))
+        {
+            log_debug(loggerKernel, "entre al if:");
+            t_io_blocked *blocked_process = list_remove(blocked_process_list, 0);
+            io_device->free == 0;
+            pthread_mutex_unlock(&io_blocked_mutex);
+
+            pthread_mutex_lock(&mutex_block_list);
+            t_PCB *pcb = search_pcb_from_pid(block_list, blocked_process->pid);
+            pthread_mutex_unlock(&mutex_block_list);
+
+            if (pcb == NULL)
+            {
+                pthread_mutex_lock(&mutex_susp_block_list);
+                pcb = search_pcb_from_pid(susp_block_list, blocked_process->pid);
+                pthread_mutex_unlock(&mutex_susp_block_list);
+            }
+
+            if (pcb != NULL)
+            {
+                t_package *package_io = create_package(PACKAGE, SYSCALL_IO);
+                t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+
+                buffer_to_send->pid = pcb->PID;
+                buffer_to_send->pc = pcb->PC;
+                buffer_to_send->time_ms = blocked_process->time;
+                buffer_to_send->io_name = strdup(io_device->io_name);
+
+                int size_buffer_io;
+                package_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer_io);
+                package_io->buffer_size = size_buffer_io;
+
+                send_package(package_io, io_device->io_socket);
+
+                pthread_mutex_lock(&mutex_blocked_by_io_list);
+                list_add(blocked_by_io_list, blocked_process);
+                pthread_mutex_unlock(&mutex_blocked_by_io_list);
+            }
+            // free(blocked_process);
+        }
+        pthread_mutex_unlock(&io_blocked_mutex);
+        // else
+        // {
+        //     io_device->free = 1;
+        //     pthread_mutex_unlock(&io_blocked_mutex);
+        // }
+
+        log_debug(loggerKernel, "esperando el paquete");
         t_package *package = receive_package_with_interrupt_reason(io_device->io_socket);
+
+        // log_debug(loggerKernel, "tam de la lista de blocked_by_io_list %d", list_size(blocked_by_io_list));
 
         if (package == NULL || package->op_code != IO_COMPLETED)
         {
@@ -79,9 +132,12 @@ void *wait_end_of_io(t_io_devices *io_device)
 
         if (package->op_code == IO_COMPLETED)
         {
-            pthread_mutex_lock(&io_blocked_mutex);
-            t_io_blocked *blocked_process = list_remove(io_device->blocked_process, 0);
-            pthread_mutex_unlock(&io_blocked_mutex);
+            pthread_mutex_lock(&mutex_blocked_by_io_list);
+            if (list_size(blocked_by_io_list) > 0)
+            {
+                t_io_blocked *blocked_process = list_remove(blocked_by_io_list, 0);
+            }
+            pthread_mutex_unlock(&mutex_blocked_by_io_list);
 
             pthread_mutex_lock(&mutex_susp_block_list);
             t_PCB *pcb = list_remove_by_pid(susp_block_list, buffer->PID);
@@ -123,9 +179,9 @@ void *wait_end_of_io(t_io_devices *io_device)
             }
 
             pthread_mutex_lock(&io_blocked_mutex);
-            if (list_size(io_device->blocked_process) > 0)
+            if (list_size(blocked_process_list) > 0)
             {
-                t_io_blocked *blocked_process = list_get(io_device->blocked_process, 0);
+                t_io_blocked *blocked_process = list_remove(blocked_process_list, 0);
                 pthread_mutex_unlock(&io_blocked_mutex);
 
                 pthread_mutex_lock(&mutex_block_list);
@@ -154,6 +210,10 @@ void *wait_end_of_io(t_io_devices *io_device)
                     package_io->buffer_size = size_buffer_io;
 
                     send_package(package_io, io_device->io_socket);
+
+                    pthread_mutex_lock(&mutex_blocked_by_io_list);
+                    list_add(blocked_by_io_list, blocked_process);
+                    pthread_mutex_unlock(&mutex_blocked_by_io_list);
                 }
                 // free(blocked_process);
             }

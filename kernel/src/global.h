@@ -80,10 +80,11 @@ extern pthread_mutex_t io_blocked_mutex;
 extern pthread_mutex_t mutex_io;
 extern pthread_mutex_t send_package_dispatch_mutex;
 extern pthread_mutex_t mutex_cpu_list;
+extern pthread_mutex_t mutex_blocked_by_io_list;
 
 // Listas y Colas de Kernel
 extern t_list *new_list;
-extern t_list *blocked_io_devices;
+// extern t_list *blocked_io_devices;
 extern t_list *ready_list;
 extern t_list *exec_list;
 extern t_list *block_list;
@@ -92,5 +93,7 @@ extern t_list *susp_ready_list;
 extern t_queue *exit_queue;
 extern t_list *devices_list;
 extern t_list *cpu_list;
+extern t_list *blocked_by_io_list;
+extern t_list *blocked_process_list;
 
 #endif /* GLOBAL_H */

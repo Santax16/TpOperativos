@@ -46,7 +46,7 @@ typedef struct
 {
     char *io_name;
     int io_socket;
-    t_list *blocked_process;
+    // t_list *blocked_process;
     sem_t sem_from_io;
     pthread_mutex_t mutex_from_io;
     bool free;
@@ -64,6 +64,7 @@ typedef struct
 {
     int pid;
     int time;
+    char *io_name;
 } t_io_blocked;
 
 #endif // STRUCTS_KERNEL_H

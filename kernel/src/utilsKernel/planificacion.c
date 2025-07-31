@@ -41,6 +41,7 @@ pthread_mutex_t io_blocked_mutex;
 pthread_mutex_t send_package_dispatch_mutex;
 pthread_mutex_t mutex_cpu_list;
 pthread_mutex_t mutex_io;
+pthread_mutex_t mutex_blocked_by_io_list;
 
 char *ip_memoria;
 char *puerto_memoria;
@@ -55,7 +56,8 @@ char *tiempo_suspension;
 char *log_level;
 
 t_list *new_list;
-t_list *blocked_io_devices;
+// t_list *blocked_io_devices;
+t_list *blocked_process_list;
 t_list *ready_list;
 t_list *exec_list;
 t_list *block_list;
@@ -76,6 +78,8 @@ void start_queues()
     susp_block_list = list_create();
     susp_ready_list = list_create();
     exit_queue = queue_create();
+
+    blocked_process_list = list_create();
 }
 
 // Destruimos las colas
@@ -114,6 +118,7 @@ void start_semaphores()
     pthread_mutex_init(&io_blocked_mutex, NULL);
     pthread_mutex_init(&send_package_dispatch_mutex, NULL);
     pthread_mutex_init(&mutex_cpu_list, NULL);
+    pthread_mutex_init(&mutex_blocked_by_io_list, NULL);
 }
 
 // Destruimos los semaforos
@@ -142,6 +147,7 @@ void destroy_semaphores()
     pthread_mutex_destroy(&send_package_dispatch_mutex);
     pthread_mutex_destroy(&mutex_cpu_list);
     pthread_mutex_destroy(&mutex_io);
+    pthread_mutex_destroy(&mutex_blocked_by_io_list);
 }
 
 //--------------------------------------------------------------------------------
@@ -1215,33 +1221,45 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
     t_io_blocked *blocked_io = malloc(sizeof(t_io_blocked));
     blocked_io->time = buffer->time_ms;
     blocked_io->pid = pcb_exec->PID;
+    blocked_io->io_name = buffer->io_name;
 
     pthread_mutex_lock(&io_blocked_mutex);
-    list_add(io_device->blocked_process, blocked_io);
+    list_add(blocked_process_list, blocked_io);
     pthread_mutex_unlock(&io_blocked_mutex);
 
     pthread_mutex_lock(&io_blocked_mutex);
-    if (io_device->free == 1 && list_size(io_device->blocked_process) != 0)
+    if (io_device->free == 1 && list_size(blocked_process_list) != 0)
     {
         io_device->free = 0;
 
-        t_io_blocked *next = list_get(io_device->blocked_process, 0);
+        t_io_blocked *next = list_remove(blocked_process_list, 0);
         pthread_mutex_unlock(&io_blocked_mutex);
 
         pthread_mutex_lock(&mutex_block_list);
         t_PCB *pcb = list_get_by_pid(block_list, next->pid);
         pthread_mutex_unlock(&mutex_block_list);
 
-        t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
-        t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
-        buffer_to_send->pid = pcb->PID;
-        buffer_to_send->pc = pcb->PC;
-        buffer_to_send->time_ms = next->time;
-        buffer_to_send->io_name = strdup(io_device->io_name);
+        if (pcb == NULL)
+        {
+            pthread_mutex_lock(&mutex_susp_block_list);
+            pcb = list_get_by_pid(susp_block_list, next->pid);
+            pthread_mutex_unlock(&mutex_susp_block_list);
+        }
 
-        int size_buffer;
-        package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
-        package_to_send_io->buffer_size = size_buffer;
+        t_package *package_to_send_io = create_package(PACKAGE, SYSCALL_IO);
+
+        if (pcb != NULL)
+        {
+            t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer_to_send = malloc(sizeof(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO));
+            buffer_to_send->pid = pcb->PID;
+            buffer_to_send->pc = pcb->PC;
+            buffer_to_send->time_ms = next->time;
+            buffer_to_send->io_name = strdup(io_device->io_name);
+
+            int size_buffer;
+            package_to_send_io->buffer = serialize_buffer_IO_NAME_TIME_MS_SYSCALL_IO(buffer_to_send, &size_buffer);
+            package_to_send_io->buffer_size = size_buffer;
+        }
 
         pthread_mutex_lock(&mutex_io);
         if (list_size(devices_list) == 0)
@@ -1266,6 +1284,8 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
             int socket = connectTwoModules(ip_memoria, HANDSHAKE_KERNEL, puerto_memoria, "memoria");
 
             send_package(package, socket);
+
+            // log_debug(loggerKernel, "tam de la lista de blocked_by_io_list EN PLANI %d", list_size(blocked_by_io_list));
 
             int response;
             recv(socket, &response, sizeof(response), MSG_WAITALL);
@@ -1292,6 +1312,10 @@ void manage_syscall_io(t_buffer_IO_NAME_TIME_MS_SYSCALL_IO *buffer, t_PCB *pcb_e
         log_info(loggerKernel, "## (%d) - Bloqueado por IO: <%s>", pcb_exec->PID, io_device->io_name);
 
         int ret = send_package_safe(package_to_send_io, io_device->io_socket);
+
+        pthread_mutex_lock(&mutex_blocked_by_io_list);
+        list_add(blocked_by_io_list, next);
+        pthread_mutex_unlock(&mutex_blocked_by_io_list);
 
         if (ret == -1)
         {
